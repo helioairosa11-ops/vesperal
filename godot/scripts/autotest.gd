@@ -247,6 +247,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if seq.begins_with("b_") and main.world and main.world.player:
 		main.world.player.hp = main.world.player.max_hp   # no teste dos chefes a protagonista não morre
+		main.world.player.iframes = maxf(main.world.player.iframes, 0.05)   # nem leva golpes que matam de uma vez
 	if idx >= steps.size():
 		return
 	t += delta
