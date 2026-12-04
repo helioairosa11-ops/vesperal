@@ -16,6 +16,10 @@ var fire_tex: Texture2D
 var hero: Dictionary
 var motes: Array = []     # pó nos raios: [u, v, velocidade, fase, raio]
 var embers: Array = []    # faúlhas da chama
+# partículas da chama (px do ecrã relativos ao pé da chama): língua de fogo, faúlhas e fumo
+var fparts: Array = []    # {p, v, life, max, size, kind}
+const FIRE_PAL := [["#fffbe0", "#ffd65a", "#ff9a2a", "#e8501a", "#8a1e10"], ["#fff0ea", "#ffa08a", "#ff5034", "#c8161c", "#5a0810"],
+	["#f2fbff", "#a8e6ff", "#4aa8ff", "#1e5ae0", "#0e1e78"], ["#ffffff", "#fff4c8", "#ffd890", "#f0aa5a", "#8a5428"]]
 var fog: Array = []
 var items: Array = []
 var focus := 0
@@ -72,6 +76,7 @@ func _ready() -> void:
 	var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	add_node.material = m; add_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_node.draw.connect(_draw_light)
+	add_node.z_index = 1      # luz por cima: as partículas de fogo passam à frente da chama
 	add_child(add_node)
 	ui_node = Control.new(); ui_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_node.draw.connect(_draw_ui)
@@ -109,7 +114,41 @@ func _process(delta: float) -> void:
 	for e in embers:
 		e[4] += delta; e[0] += e[2] * delta + sin(t * 1.7 + e[5] * 5.0) * 0.006 * delta; e[1] -= e[3] * delta
 	embers = embers.filter(func(e): return e[4] < e[5])
+	_fire_particles(delta)
 	queue_redraw(); add_node.queue_redraw(); ui_node.queue_redraw(); title_node.queue_redraw()
+
+## partículas da chama: fogo que sobe e encolhe à volta do sprite (dá corpo), faúlhas rápidas que dançam e fumo
+func _fire_particles(dt: float) -> void:
+	if flame_at == Vector2.ZERO:
+		return
+	var s := maxf(1.0, roundf(size.y / 320.0))
+	var spawn := func(kind: String, n: float):
+		var k := n * dt
+		while k > 0:
+			if randf() < k:
+				var q := {"kind": kind, "life": 0.0}
+				match kind:
+					"fire":
+						var sx := randf_range(-1, 1)
+						q["p"] = Vector2(sx * 15 * s, randf_range(-10, 0) * s); q["v"] = Vector2(-sx * randf_range(4, 14) * s, -randf_range(40, 80) * s)
+						q["max"] = randf_range(0.5, 1.0); q["size"] = randf_range(3.0, 6.0) * s
+					"spark":
+						q["p"] = Vector2(randf_range(-6, 6) * s, -randf_range(20, 40) * s); q["v"] = Vector2(randf_range(-18, 18) * s, -randf_range(45, 95) * s)
+						q["max"] = randf_range(0.9, 2.2); q["size"] = (1.0 if randf() < 0.7 else 2.0) * s * 0.5; q["ph"] = randf() * TAU
+					"smoke":
+						q["p"] = Vector2(randf_range(-4, 4) * s, -randf_range(48, 58) * s); q["v"] = Vector2(randf_range(-4, 4) * s, -randf_range(10, 20) * s)
+						q["max"] = randf_range(2.0, 3.4); q["size"] = randf_range(6, 10) * s
+				fparts.append(q)
+			k -= 1.0
+	spawn.call("fire", 60.0); spawn.call("spark", 14.0); spawn.call("smoke", 3.0)
+	for q in fparts:
+		q["life"] += dt
+		if q["kind"] == "spark":
+			q["v"].x += sin(t * 6.0 + q["ph"]) * 60.0 * s * dt; q["v"] *= exp(-0.6 * dt)
+		elif q["kind"] == "smoke":
+			q["v"].x += sin(t * 0.8 + q["p"].y * 0.05) * 6.0 * s * dt
+		q["p"] += q["v"] * dt
+	fparts = fparts.filter(func(q): return q["life"] < q["max"])
 
 # ------------------------------------------------------------------ entrada
 func _gui_input(e: InputEvent) -> void:
@@ -188,6 +227,14 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	_hgrad(Rect2(0, 0, W * 0.25, H), Color(0, 0, 0, 0.65), Color(0, 0, 0, 0))
 	_hgrad(Rect2(W * 0.75, 0, W * 0.25, H), Color(0, 0, 0, 0), Color(0, 0, 0, 0.65))
+	# fumo que sobe da ponta da chama e se desfaz
+	for q in fparts:
+		if q["kind"] != "smoke":
+			continue
+		var k: float = q["life"] / q["max"]
+		var r: float = q["size"] * (1.0 + k * 2.5)
+		var al := sin(k * PI) * 0.16
+		draw_texture_rect(glow, Rect2(flame_at + q["p"] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.32, 0.28, 0.3, al))
 
 ## luz (aditiva): halo da chama a respirar, faúlhas e cinza
 func _draw_light() -> void:
@@ -200,6 +247,22 @@ func _draw_light() -> void:
 	_glow_at(add_node, c, H * 0.15 * fk, flame_col.lightened(0.2), 0.28)
 	_glow_at(add_node, c + Vector2(0, H * 0.03), H * 0.05 * fk, Color(1, 0.95, 0.85), 0.35)
 	var px := maxf(1.0, roundf(H / 450.0))
+	# corpo de fogo à volta da chama: quadrados que sobem, encolhem e passam do claro ao escuro
+	var pal: Array = FIRE_PAL[flame_row]
+	for q in fparts:
+		var k: float = q["life"] / q["max"]
+		if q["kind"] == "fire":
+			var sz: float = maxf(px, roundf(q["size"] * (1.0 - k) / px) * px)
+			var ci := mini(4, int(k * 5.0))
+			var pp: Vector2 = (flame_at + q["p"]).floor()
+			add_node.draw_rect(Rect2(pp - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), Color(Color(pal[ci]), 0.55 * (1.0 - k * 0.6)))
+		elif q["kind"] == "spark":
+			var tw := 0.6 + 0.4 * sin(t * 25.0 + q["ph"] * 5.0)
+			var pp2: Vector2 = (flame_at + q["p"]).floor()
+			var sz2: float = maxf(px, q["size"] * 2.0)
+			var c2 := Color(pal[0 if k < 0.3 else (1 if k < 0.6 else 2)])
+			add_node.draw_rect(Rect2(pp2, Vector2(sz2, sz2)), Color(c2, (1.0 - k) * tw))
+			_glow_at(add_node, pp2, sz2 * 4.0, c2, 0.25 * (1.0 - k) * tw)
 	for e in embers:
 		var a2: float = 1.0 - e[4] / e[5]
 		add_node.draw_rect(Rect2(Vector2(e[0] * W, e[1] * H).floor(), Vector2(px, px)), Color(flame_col.lightened(0.3), a2))
