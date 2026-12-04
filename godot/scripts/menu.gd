@@ -39,7 +39,8 @@ var _fsc := 2.0
 var flame_row := 0
 var flame_at := Vector2.ZERO      # pé da chama no ecrã
 var flame_col := Color(1.0, 0.6, 0.28)
-const TSP := 0.07        # espaço entre as letras do título (fração do tamanho)
+const TSP := 0.16        # espaço entre as letras do título (fração do tamanho)
+const TSX := 1.22        # esticão horizontal das letras do título
 const FLAME_ROWS := {"amber": 0, "red": 1, "blue": 2, "dawn": 3}
 const FLAME_LIGHT := [Color(1.0, 0.6, 0.28), Color(1.0, 0.3, 0.22), Color(0.35, 0.65, 1.0), Color(1.0, 0.88, 0.62)]
 
@@ -59,7 +60,10 @@ func _ready() -> void:
 		flame_row = int(FLAME_ROWS.get(String(cf.get_value("menu", "flame", "amber")), 0))
 	flame_col = FLAME_LIGHT[flame_row]
 	hero = Data.sheet("hero2")
-	f_title = load("res://art/fonts/Cinzel-SemiBold.woff2")
+	# Cinzel fina e esticada na horizontal (letras largas e elegantes, como o logótipo de Elden Ring)
+	var ft := FontVariation.new(); ft.base_font = load("res://art/fonts/Cinzel-Regular.woff2")
+	ft.variation_transform = Transform2D(Vector2(TSX, 0), Vector2(0, 1), Vector2.ZERO)
+	f_title = ft
 	f_sc = load("res://art/fonts/IMFellEnglishSC.woff2")
 	f_body = FontVariation.new(); f_body.base_font = load("res://art/fonts/Alegreya-Medium.woff2")
 	glow = preload("res://scripts/vfx_atk.gd").glow()
@@ -312,8 +316,8 @@ func _draw_ui() -> void:
 	flame_at = Vector2(roundf(cx), roundf(y0 + flh))   # = borda do cálice
 	var fi := int(t * 16.0) % 24
 	cv.draw_texture_rect_region(flame_tex, Rect2(flame_at.x - 40 * fsc, flame_at.y - 92 * fsc + 3 * fsc, 80 * fsc, 100 * fsc), Rect2(fi * 80, flame_row * 100, 80, 100))
-	# título em Cinzel Decorative, aceso de cima pela chama (topo quente, base na sombra) e com sombra funda
-	var tfs := 126.0 * u
+	# título em Cinzel fina e esticada, em ouro gasto aceso de cima pela chama, com sombra funda
+	var tfs := 112.0 * u
 	var title := "VESPERAL"
 	var tw := _spaced_w(f_title, title, tfs, TSP)
 	var ty := flame_at.y + chh + 104 * u
