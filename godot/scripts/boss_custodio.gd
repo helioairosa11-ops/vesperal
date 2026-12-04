@@ -18,13 +18,13 @@ func _def() -> Dictionary:
 	return {"w": 44, "h": 44, "hp": 1500, "music": "b_custodio", "phases": [0.66, 0.33], "flying": true, "center": true, "parry_stagger": 0.0, "eye": Color("#ffe4a0"),
 		"anim_map": {"rays": "atk_charge", "burst": "atk_charge", "blink": "atk_blink", "blades": "atk_cast", "pillars": "atk_cast", "smite": "atk_cast", "eclipse": "atk_charge"},
 		"attacks": {
-			"rays": {"wind": 0.5, "act": 3.2, "rec": 0.7, "tell": "red"},
-			"blades": {"wind": 0.65, "act": 0.9, "rec": 0.55, "tell": "white"},
-			"smite": {"wind": 0.62, "act": 0.14, "rec": 0.4, "dmg": 20, "tell": "white", "sfx": "swing_royal", "hb": [0, -12, 66, 58], "centered_y": true},
-			"pillars": {"wind": 0.55, "act": 1.6, "rec": 0.6, "tell": "", "sfx": "light"},
-			"burst": {"wind": 1.0, "act": 0.3, "rec": 0.8, "tell": "red"},
-			"eclipse": {"wind": 0.85, "act": 0.2, "rec": 0.25, "tell": ""},
-			"blink": {"wind": 0.35, "act": 0.45, "rec": 0.25, "tell": ""},
+			"rays": {"wind": 0.4, "act": 3.0, "rec": 0.5, "tell": "red"},
+			"blades": {"wind": 0.45, "act": 0.7, "rec": 0.4, "tell": "white"},
+			"smite": {"wind": 0.46, "act": 0.12, "rec": 0.3, "dmg": 20, "tell": "white", "sfx": "swing_royal", "hb": [0, -50, 66, 96], "centered_y": true},
+			"pillars": {"wind": 0.4, "act": 1.4, "rec": 0.45, "tell": "", "sfx": "light"},
+			"burst": {"wind": 0.7, "act": 0.25, "rec": 0.55, "tell": "red"},
+			"eclipse": {"wind": 0.6, "act": 0.2, "rec": 0.2, "tell": ""},
+			"blink": {"wind": 0.25, "act": 0.3, "rec": 0.2, "tell": ""},
 		}}
 
 func _hint(k: String) -> void:
@@ -50,6 +50,7 @@ func _beside() -> void:
 		smite_side = -smite_side
 	world.fx.burst(Vector2(cx, cy), 18, Color("#ffe8a0"), 120.0, true)
 	pos = Vector2(clampf(at.call(smite_side), x0, x1), player.bottom - size.y - 4); vel = Vector2.ZERO
+	_keep_above_floor()
 	facing = 1 if player.cx > cx else -1; glint_t = 0.22
 	world.fx.burst(Vector2(cx, cy), 18, Color("#ffe8a0"), 120.0, true); world.audio.sfx("chime", 0.55)
 
@@ -62,7 +63,21 @@ func _blades(n: int, spread: float) -> void:
 			"kind": "bolt", "color": Color("#ffd870"), "life": 4.0, "solid": false, "reflectable": true, "homing": 0.6})
 	world.audio.sfx("chime", 0.5)
 
+## o desenho (o pé do ostensório) desce bem abaixo da caixa: nunca deixa a arte entrar pelo chão
+var _art_below := -1.0
+func _keep_above_floor() -> void:
+	if _art_below < 0:
+		_art_below = 0.0
+		if not sh.is_empty():
+			for fr in sh["meta"]["frames"]:
+				if fr.get("oy") != null:
+					_art_below = maxf(_art_below, Data.frame_rect(sh, fr).end.y * bulk)
+	var lim: float = arena["floor"] - _art_below - size.y / 2.0 - 2.0
+	if pos.y > lim:
+		pos.y = lim; vel.y = minf(vel.y, 0.0)
+
 func _think_boss(dt: float) -> void:
+	_keep_above_floor()
 	if glint_t > 0:
 		glint_t -= dt
 	if eclipse > 0:
@@ -73,7 +88,7 @@ func _think_boss(dt: float) -> void:
 	face()
 	var tx := clampf(player.cx + sin(t * 0.7) * 90.0, arena["x0"] + 40, arena["x1"] - 40)
 	var ty: float = arena["floor"] - 140.0 + sin(t * 1.3) * 18.0
-	fly_to(Vector2(tx, ty), 100.0 + phase * 30.0, dt)
+	fly_to(Vector2(tx, ty), 130.0 + phase * 35.0, dt)
 	if randf() < 0.5:
 		world.fx.emit({"x": cx + randf_range(-24, 24), "y": cy + randf_range(-24, 24), "vx": randf_range(-10, 10), "vy": randf_range(-20, 0), "life": 0.8, "size": randf_range(0.8, 1.6), "color": Color("#ffe8a0"), "add": true})
 	if cool > 0:

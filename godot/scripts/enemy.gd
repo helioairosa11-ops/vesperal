@@ -318,8 +318,9 @@ func walk(dir: int, speed: float, dt: float) -> bool:
 
 func fly_to(target: Vector2, speed: float, dt: float) -> void:
 	var d := target - Vector2(cx, cy)
-	var v := d.normalized() * minf(speed, d.length() * 3.0)
-	vel = vel.lerp(v, 1.0 - exp(-dt * 3.0))
+	var sm: float = K.get("speed_mult", 1.0)
+	var v := d.normalized() * minf(speed * sm, d.length() * 3.0 * sm)
+	vel = vel.lerp(v, 1.0 - exp(-dt * 3.0 * sm))
 
 func attack(nm: String) -> void:
 	var s: Dictionary = K["attacks"][nm]
@@ -1188,6 +1189,10 @@ func _timed(an: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	anim_kt += delta; _land_t += delta
+	if not _flame_on and not sh.is_empty() and sh["meta"].get("name", "") in FLAME_SHEETS:
+		_flames_setup()
+	if _flame_on:
+		_flame_embers(delta)
 	if K.get("center", false):
 		position = draw_anchor(size / 2.0)
 	else:
@@ -1221,11 +1226,73 @@ func _draw() -> void:
 		draw_rect(Rect2(-size.x / 2, -size.y, size.x, size.y), Color(0.3, 0.3, 0.35))
 		return
 	var f := current_frame()
+	var nf: Dictionary = Data.blend_f; var bk: float = Data.blend_k
 	var mod := Color.WHITE
 	var L := _life()
 	draw_set_transform(L[0], L[1], Vector2(facing * bulk * L[2].x, bulk * L[2].y))
 	Data.draw_frame(self, sh, f, mod)
+	# fusão com o quadro seguinte na reta final de cada quadro: a animação parece ter mais quadros (mais suave)
+	if not nf.is_empty() and nf != f and bk > 0.45 and not dead:
+		var w := smoothstep(0.45, 1.0, bk) * 0.85
+		Data.draw_frame(self, sh, nf, Color(1, 1, 1, w))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+## chefes com fogo no corpo (Rei, Seraphine, Autómato...): as chamas tremem (shader) e largam faúlhas
+const FLAME_SHEETS := ["en_b_aldric", "en_b_seraphine", "en_b_automato", "en_b_coveiro_p2", "en_b_hilde", "en_b_vael"]
+static var _flame_mat: ShaderMaterial
+var _flame_on := false
+var _ember_acc := 0.0
+const FLAME_SHADER := """
+shader_type canvas_item;
+varying vec4 vcol;
+void vertex() { vcol = COLOR; }
+bool isf(vec4 c) {
+	float mx = max(c.r, max(c.g, c.b)); float mn = min(c.r, min(c.g, c.b));
+	float sat = (mx - mn) / max(mx, 0.001);
+	return c.a > 0.5 && sat > 0.3 && c.r > 0.6 && c.b < c.g && (c.r - c.b) > 0.2;
+}
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	vec2 px = TEXTURE_PIXEL_SIZE;
+	float row = floor(UV.y / px.y / 3.0);
+	float col = floor(UV.x / px.x / 4.0);
+	float tq = floor(TIME * 11.0);
+	float ox = floor(sin(tq * 1.7 + row * 1.31 + col * 0.37) * 2.6 + 0.5);
+	float oy = 1.0 + mod(tq + row + col, 3.0) * 1.5;
+	vec4 c2 = texture(TEXTURE, UV + vec2(ox, oy) * px);
+	vec4 o = c;
+	if (isf(c2) && (isf(c) || c.a < 0.1)) {
+		float fl = 1.0 + 0.18 * sin(tq * 2.3 + row * 0.9);
+		o = vec4(min(c2.rgb * fl, vec3(1.0)), c2.a);
+	} else if (isf(c) && c2.a < 0.1) {
+		o = vec4(0.0);
+	}
+	COLOR = o * vcol;
+}
+"""
+
+func _flames_setup() -> void:
+	_flame_on = true
+	if _flame_mat == null:
+		var shd := Shader.new(); shd.code = FLAME_SHADER
+		_flame_mat = ShaderMaterial.new(); _flame_mat.shader = shd
+	material = _flame_mat
+
+func _flame_embers(delta: float) -> void:
+	if dead or not visible or world == null:
+		return
+	_ember_acc += delta * (9.0 if size.y > 50 else 5.0)
+	if _ember_acc < 1.0:
+		return
+	_ember_acc -= 1.0
+	var pts = current_frame().get("pts", {})
+	var fl = pts.get("fl") if pts is Dictionary else null
+	if fl == null or fl.is_empty():
+		return
+	var q: Array = fl.pick_random()
+	var at := position + Vector2(q[0] * facing * bulk, q[1] * bulk)
+	world.fx.emit({"x": at.x, "y": at.y, "vx": randf_range(-12, 12), "vy": randf_range(-60, -25), "drag": 1.2, "life": randf_range(0.35, 0.7),
+		"size": randf_range(0.8, 1.5), "color": ["#ffb040", "#ffd27a", "#ff7a20"].pick_random(), "add": true, "shrink": true, "wobble": 4.0})
 
 var _phase := randf() * TAU
 ## vida no desenho: respirar parado, pairar e inclinar no ar, encolher ao levar e ao aterrar
@@ -1328,7 +1395,10 @@ func _draw_slash() -> void:
 	var b: Array = st["hb"]
 	var rr: Rect2 = Rect2(cx + b[0] * bulk, bottom - b[3] * bulk, b[2] * bulk, b[3] * bulk) if st.get("centered", false) else front(b[0] * bulk, b[1] * bulk, b[2] * bulk, b[3] * bulk)
 	rr.position -= position
-	var k: float = clampf(atk["t"] / maxf(0.05, st["act"]), 0.0, 0.999)
+	# o corte é sempre rápido (≤ 0,2 s), mesmo nos golpes de fase "act" longa: nada de marcas paradas no ar
+	var k: float = atk["t"] / clampf(st["act"], 0.05, 0.2)
+	if k >= 1.0:
+		return
 	var col := Color(1, 0.82, 0.5)
 	if st.get("tell", "") == "red":
 		col = Color(1, 0.3, 0.16)
@@ -1344,7 +1414,7 @@ func _draw_slash() -> void:
 
 ## rasto da arma durante o golpe: crescente curvo à volta do punho (ER.smear)
 func _draw_smear(f: Dictionary) -> void:
-	if atk.is_empty() or atk["phase"] != "act" or dead:
+	if atk.is_empty() or atk["phase"] != "act" or dead or atk["t"] > 0.18:
 		_sm = {}; return
 	var g = _pt(f, "grip"); var tp = _pt(f, "tip")
 	if g == null or tp == null:

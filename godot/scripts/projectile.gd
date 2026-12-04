@@ -128,7 +128,7 @@ func _draw_glow() -> void:
 	if c.s < 0.25:   # luz quase branca: dá-lhe calor para não virar uma bola branca
 		c = c.lerp(Color(1, 0.72, 0.32), 0.55)
 	# rasto em píxeis: quadrados que encolhem e esmorecem em degraus atrás do tiro
-	if vel.length() > 40.0:
+	if vel.length() > 40.0 and kind in ENERGY:
 		for i in range(hist.size() - 1, 0, -1):
 			var q := 1.0 - float(i) / hist.size()
 			var p: Vector2 = (hist[i] - position).round()
@@ -167,5 +167,6 @@ func _draw() -> void:
 		"flip": sx = -sc if vel.x < 0 else sc
 		"spin": rot = t * 6.0
 	draw_set_transform(Vector2.ZERO, rot, Vector2(sx, sc))
-	Data.draw_frame(self, sh, f)
+	# penas de luz (Seraphine): claras e quentes, não cinzentas
+	Data.draw_frame(self, sh, f, Color(1.9, 1.7, 1.25) if kind == "feather" else Color.WHITE)
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

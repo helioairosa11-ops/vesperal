@@ -20,9 +20,9 @@ func _def() -> Dictionary:
 			}}
 	return {"w": 26, "h": 60, "hp": 540, "music": "sb_gemeos", "phases": [], "sheet": "en_b_gemeo_a",
 		"attacks": {
-			"cut": {"wind": 0.45, "act": 0.12, "rec": 0.15, "dmg": 16, "tell": "white", "hb": [4, 6, 52, 28], "lunge": 140.0},
-			"cut2": {"wind": 0.3, "act": 0.12, "rec": 0.5, "dmg": 16, "tell": "white", "hb": [4, 4, 52, 32], "lunge": 140.0},
-			"dash": {"wind": 0.5, "act": 0.25, "rec": 0.6, "dmg": 18, "tell": "white", "hb": [0, 10, 48, 20], "lunge": 420.0},
+			"cut": {"wind": 0.3, "act": 0.1, "rec": 0.12, "dmg": 16, "tell": "white", "hb": [4, 6, 52, 28], "lunge": 190.0},
+			"cut2": {"wind": 0.2, "act": 0.1, "rec": 0.35, "dmg": 16, "tell": "white", "hb": [4, 4, 52, 32], "lunge": 190.0},
+			"dash": {"wind": 0.36, "act": 0.22, "rec": 0.4, "dmg": 18, "tell": "white", "hb": [0, 10, 48, 20], "lunge": 520.0},
 		}}
 
 func setup_boss(id: String, d: Dictionary) -> void:
@@ -62,7 +62,7 @@ func tick(dt: float) -> void:
 	super.tick(dt)
 
 func _waiting() -> bool:
-	return partner != null and is_instance_valid(partner) and not partner.dead and not partner.atk.is_empty() and not enraged
+	return partner != null and is_instance_valid(partner) and not partner.dead and not partner.atk.is_empty() and not enraged and partner.atk.get("phase", "") == "wind"
 
 func _think_boss(dt: float) -> void:
 	if not atk.is_empty():
@@ -71,7 +71,8 @@ func _think_boss(dt: float) -> void:
 	var d := absf(dx())
 	if twin == "a":
 		if cool > 0 or _waiting():
-			walk(facing if d > 70 else (-facing if d < 40 else 0), 70, dt); return
+			# o das lâminas nunca fica parado: ronda a protagonista depressa, à distância de bote
+			walk(facing if d > 80 else (-facing if d < 46 else (facing if int(t * 1.3) % 2 == 0 else -facing)), 95, dt); return
 		attack("cut" if d < 60 else "dash")
 	else:
 		if cool > 0 or _waiting():

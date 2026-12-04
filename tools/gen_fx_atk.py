@@ -19,7 +19,7 @@ BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
 def dither(alpha, x, y):
     return alpha > BAYER[y % 4, x % 4]
 
-ROWS = [("slash", 6, 96, 96), ("slashc", 6, 96, 96), ("burst", 5, 40, 40), ("orb", 4, 20, 20), ("orbc", 4, 20, 20), ("ring", 5, 96, 24), ("glow", 1, 32, 32), ("cut", 4, 56, 16), ("cutc", 4, 56, 16)]
+ROWS = [("slash", 6, 96, 96), ("slashc", 6, 96, 96), ("burst", 5, 40, 40), ("orb", 4, 20, 20), ("orbc", 4, 20, 20), ("ring", 5, 96, 24), ("glow", 1, 32, 32), ("cut", 4, 56, 16), ("cutc", 4, 56, 16), ("rock", 8, 12, 12), ("smoke", 6, 32, 32)]
 W = max(n * w for _, n, w, _ in ROWS)
 H = sum(h for *_, h in ROWS)
 sheet = np.zeros((H, W, 4), np.uint8)
@@ -155,6 +155,69 @@ def cut_frame(k, core):
                 img[y, x] = (*(TINT[0] if d < half * 0.6 else TINT[1]), 255)
     return img
 
+def rock_frame(k):
+    # pedaço de pedra (8 formas): polígono irregular, luz em cima à esquerda, contorno escuro; tinge-se com a cor da pedra
+    S = 12; c = S / 2
+    img = np.zeros((S, S, 4), np.uint8)
+    rng = np.random.default_rng(100 + k)
+    R = [2.6, 3.2, 3.8, 4.6, 3.0, 3.5, 4.2, 5.2][k]
+    nv = int(rng.integers(5, 8))
+    ang = (np.arange(nv) / nv * math.tau + rng.uniform(-0.35, 0.35, nv) + rng.uniform(0, 1)) % math.tau; ang = np.sort(ang); rad = R * rng.uniform(0.8, 1.1, nv)
+    pts = [(c + math.cos(a) * r, c + math.sin(a) * r * 0.85) for a, r in zip(ang, rad)]
+    def inside(x, y):
+        n = len(pts); ins = False
+        for i in range(n):
+            x1, y1 = pts[i]; x2, y2 = pts[(i + 1) % n]
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                ins = not ins
+        return ins
+    m = np.zeros((S, S), bool)
+    for y in range(S):
+        for x in range(S):
+            m[y, x] = inside(x + 0.5, y + 0.5)
+    for y in range(S):
+        for x in range(S):
+            if not m[y, x]:
+                continue
+            edge = any(not (0 <= x + dx < S and 0 <= y + dy < S and m[y + dy, x + dx]) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            lit = (x - c) + (y - c)
+            if edge and lit > -1:
+                col = (92, 92, 92)
+            elif lit < -2:
+                col = TINT[0]
+            elif lit < 1.5:
+                col = TINT[1]
+            else:
+                col = TINT[2]
+            img[y, x] = (*col, 255)
+    return img
+
+def smoke_frame(k):
+    # nuvem de fumo/pó em 6 quadros: bolhas que crescem, sobem e se desfazem em pontilhado
+    S = 32; c = S / 2
+    img = np.zeros((S, S, 4), np.uint8)
+    u = k / 5.0
+    rng = np.random.default_rng(11)
+    blobs = [(rng.uniform(-6, 6), rng.uniform(-3, 4), rng.uniform(3.5, 6.0)) for _ in range(5)]
+    dens = [1.0, 1.0, 0.92, 0.72, 0.45, 0.2][k]
+    for y in range(S):
+        for x in range(S):
+            best = 9.0; top = 0.0
+            for bx, by, br in blobs:
+                r = br * (0.55 + 0.75 * u ** 0.7)
+                cx = c + bx * (0.6 + 0.7 * u); cy = c + 5 + by * (0.6 + 0.6 * u) - 7 * u
+                d = math.hypot(x + 0.5 - cx, y + 0.5 - cy) / r
+                if d < best:
+                    best = d; top = (y + 0.5 - cy) / r
+            if best >= 1.0:
+                continue
+            al = dens * (1.0 if best < 0.7 else 0.55)
+            if al < 1.0 and not dither(al, x, y):
+                continue
+            col = TINT[0] if top < -0.35 else (TINT[1] if top < 0.3 else TINT[2])
+            img[y, x] = (*col, 255)
+    return img
+
 def glow_frame():
     S = 32; c = S / 2
     img = np.zeros((S, S, 4), np.uint8)
@@ -182,6 +245,8 @@ for name, n, w, h in ROWS:
         elif name == "ring": f = ring_frame(i)
         elif name == "cut": f = cut_frame(i, False)
         elif name == "cutc": f = cut_frame(i, True)
+        elif name == "rock": f = rock_frame(i)
+        elif name == "smoke": f = smoke_frame(i)
         else: f = glow_frame()
         put(f, y0, i, w)
     meta[name] = {"y": y0, "n": n, "w": w, "h": h}

@@ -199,6 +199,6 @@ func _draw() -> void:
 			var h: Vector2 = hist[int((hist.size() - 1) * (1.0 - i / 4.0))]
 			var o := h - pos
 			draw_set_transform(o + (position - draw_anchor(size / 2.0) if false else Vector2.ZERO), 0, Vector2(facing, 1))
-			Data.draw_frame(self, sh, current_frame(), Color(0.7, 0.6, 1, (0.18 + 0.12 * i) * k))
+			Data.draw_frame(self, sh, current_frame(), Color(1, 0.88, 0.62, (0.1 + 0.07 * i) * k))
 			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	super._draw()

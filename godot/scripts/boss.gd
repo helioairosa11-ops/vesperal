@@ -59,7 +59,8 @@ func setup_boss(id: String, d: Dictionary) -> void:
 	boss_id = id; spawn_d = d
 	kind = "b_" + id; base = id; name_key = "boss_" + id
 	var D := _def()
-	K = {"cfg": D, "attacks": D.get("attacks", {}), "think": "_think_boss", "heavy": D.get("heavy", true), "center": D.get("center", false)}
+	K = {"cfg": D, "attacks": D.get("attacks", {}), "think": "_think_boss", "heavy": D.get("heavy", true), "center": D.get("center", false),
+		"speed_mult": D.get("speed_mult", 1.4)}   # os chefes andam mais depressa que os bichos normais
 	K["attacks"]["_repel"] = REPEL
 	K["attacks"]["_pattern"] = {"wind": 0.65, "act": 3.0, "rec": 0.55, "tell": "red", "armor": true, "sfx": "charge"}
 	size = Vector2(D["w"], D["h"])

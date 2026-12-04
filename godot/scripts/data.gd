@@ -109,16 +109,24 @@ func has_anim(sh: Dictionary, anim: String) -> bool:
 ## quadro pela posição k (em quadros) dentro da animação
 func frame(sh: Dictionary, anim: String, k: float) -> Dictionary:
 	var a: Dictionary = sh["meta"]["anims"].get(anim, sh["meta"]["anims"].get("idle", {}))
+	blend_f = {}
 	if a.is_empty():
 		return {}
 	var fr: Array = a["frames"]
 	var n := fr.size()
 	var i := int(floor(k))
+	var j := i + 1
 	if a.get("loop", false):
-		i = posmod(i, n)
+		i = posmod(i, n); j = posmod(j, n)
 	else:
-		i = clampi(i, 0, n - 1)
+		i = clampi(i, 0, n - 1); j = i + 1 if i + 1 < n and k >= 0 else -1
+	blend_f = sh["meta"]["frames"][int(fr[j])] if j >= 0 and j != i else {}
+	blend_k = k - floor(k)
 	return sh["meta"]["frames"][int(fr[i])]
+
+## o quadro seguinte da última animação pedida e quanto falta para ele (para fundir os quadros: animação mais suave)
+var blend_f: Dictionary = {}
+var blend_k := 0.0
 
 ## quadro pela fase de um ataque (wind/act/rec) e o progresso 0..1 dentro dela
 func phase_frame(sh: Dictionary, anim: String, phase: String, k: float) -> Dictionary:
@@ -130,7 +138,11 @@ func phase_frame(sh: Dictionary, anim: String, phase: String, k: float) -> Dicti
 		return frame(sh, anim, clampf(k, 0, 0.999) * a["frames"].size())
 	var i0: int = int(ph[phase][0])
 	var i1: int = int(ph[phase][1])
-	var i := mini(i1 - 1, i0 + int(floor(clampf(k, 0.0, 0.999) * (i1 - i0))))
+	var kk := clampf(k, 0.0, 0.999) * (i1 - i0)
+	var i := mini(i1 - 1, i0 + int(floor(kk)))
+	var nf: int = a["frames"].size()
+	blend_f = sh["meta"]["frames"][int(a["frames"][i + 1])] if i + 1 < nf else {}
+	blend_k = kk - floor(kk)
 	return sh["meta"]["frames"][int(a["frames"][i])]
 
 func anim_len(sh: Dictionary, anim: String) -> float:

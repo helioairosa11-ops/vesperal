@@ -23,6 +23,7 @@ var step_t := 0.0
 func setup_boss(tx: int, ty: int) -> void:
 	kind = "coveiro"
 	K = {
+		"speed_mult": 1.35,
 		"cfg": {"w": 40, "h": 64, "hp": 520, "ash": 0},
 		"attacks": {
 			"slam": {"wind": 0.8, "act": 0.16, "rec": 1.15, "dmg": 22, "tell": "white", "hb": [10, 0, 64, 62]},

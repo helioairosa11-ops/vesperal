@@ -105,8 +105,8 @@ func sparks_fx(x: float, y: float, n: int, dir: float, o := {}) -> void:
 func dust_fx(x: float, y: float, n: int, col = "#8a7e70", o := {}) -> void:
 	for i in n:
 		var jx: float = o.get("jx", 6.0)
-		emit({"x": x + randf_range(-jx, jx), "y": y + randf_range(-3, 2), "vx": randf_range(-1, 1) * o.get("speed", 50.0), "vy": randf_range(-30, -6), "drag": 3.0,
-			"life": randf_range(0.4, 0.8), "size": randf_range(2.5, 4.5), "grow": o.get("grow", 2.4), "color": col, "alpha": o.get("alpha", 0.5), "kind": "puff"})
+		emit({"x": x + randf_range(-jx, jx), "y": y + randf_range(-3, 2), "vx": randf_range(-1, 1) * o.get("speed", 50.0), "vy": randf_range(-30, -6), "drag": 4.0,
+			"life": randf_range(0.28, 0.45), "size": randf_range(0.5, 0.8), "color": col, "alpha": minf(1.0, o.get("alpha", 0.5) + 0.25), "kind": "smoke", "fade": false})
 
 func art(nm: String, x: float, y: float, o := {}) -> void:
 	var m: Dictionary = ART.get(nm, {})
@@ -183,10 +183,25 @@ func impact(x: float, y: float, mat: String, dir: float, power := 1.0) -> void:
 	if p > 1:
 		for s in [-1, 1]:
 			for i in 3:
-				emit({"x": x + s * randf_range(2, 8), "y": y - 2, "vx": s * randf_range(60, 150), "vy": randf_range(-24, -4), "drag": 3.2, "life": randf_range(0.45, 0.8), "size": randf_range(3, 5), "grow": 2.2, "color": m.get("dust", "#8a7e70"), "alpha": 0.45, "kind": "puff"})
+				emit({"x": x + s * randf_range(2, 8), "y": y - 2, "vx": s * randf_range(70, 160), "vy": randf_range(-24, -4), "drag": 4.5, "life": randf_range(0.3, 0.45), "size": randf_range(0.7, 1.0), "color": m.get("dust", "#8a7e70"), "alpha": 0.8, "kind": "smoke", "fade": false})
 	var fl: Array = m["flakes"] if not m["flakes"].is_empty() else ["#8a7e70"]
 	for i in roundi(3 * p):
-		emit({"x": x, "y": y, "vx": randf_range(-60, 60), "vy": randf_range(-140, -40), "g": 600.0, "life": randf_range(0.4, 0.7), "size": randf_range(1, 1.8), "color": fl.pick_random(), "kind": "shard", "vr": randf_range(-10, 10), "collide": true})
+		emit({"x": x, "y": y, "vx": randf_range(-70, 70), "vy": randf_range(-170, -60), "g": 760.0, "life": randf_range(0.3, 0.5), "size": randi_range(0, 3), "color": fl.pick_random(), "kind": "rock", "vr": randf_range(-14, 14), "collide": true, "fade": false})
+
+## golpe que parte o chão: pedaços de pedra a saltar + nuvens de pó em pixel art (rápido: tudo some em menos de meio segundo)
+func rubble(x: float, y: float, power := 1.0, col = "#8a7e70", dir := 0.0) -> void:
+	var c: Color = _c(col)
+	var n := roundi(7 * power)
+	for i in n:
+		var sx := randf_range(-1, 1) + dir * 0.6
+		emit({"x": x + randf_range(-10, 10) * power, "y": y - 2, "vx": sx * randf_range(50, 150) * (0.8 + 0.3 * power), "vy": -randf_range(150, 300) * (0.8 + 0.25 * power),
+			"g": 980.0, "life": randf_range(0.32, 0.55), "size": randi_range(0, 7) if power > 1.2 else randi_range(0, 4), "color": c.lerp(Color.WHITE, randf_range(0.0, 0.2)),
+			"kind": "rock", "vr": randf_range(-16, 16), "collide": true, "fade": false})
+	for s2 in [-1, 1]:
+		for i in roundi(2 + power * 1.5):
+			emit({"x": x + s2 * randf_range(2, 12) * power, "y": y - randf_range(4, 8), "vx": s2 * randf_range(40, 140) * power, "vy": randf_range(-40, -10), "drag": 5.0,
+				"life": randf_range(0.3, 0.46), "size": clampf(0.7 + 0.3 * power, 0.7, 1.6) * randf_range(0.8, 1.1), "color": c.lerp(Color(0.85, 0.8, 0.72), 0.25), "alpha": 0.85, "kind": "smoke", "fade": false})
+	atk_fx("burst", x, y - 4, {"life": 0.16, "col": Color(1, 0.86, 0.6), "sc": 1.0 + 0.5 * power})
 
 func stun_at(x: float, y: float) -> void:
 	flare(x, y, 16, Color8(255, 236, 190), 0.18)
@@ -206,7 +221,10 @@ func burst(p: Vector2, n: int, c: Color, speed := 100.0, add := false) -> void:
 	burst_o(p.x, p.y, n, {"color": c, "speed": speed, "life": 0.6, "size": 1.6, "add": add})
 
 func dust(p: Vector2, n: int) -> void:
-	dust_fx(p.x, p.y, n, "#6a5e58")
+	if n >= 10:   # pancada no chão: pedras e fumo em pixel art
+		rubble(p.x, p.y, clampf(n / 14.0, 0.8, 2.0), "#7a6e64")
+	else:
+		dust_fx(p.x, p.y, n, "#6a5e58")
 
 func ember(p: Vector2) -> void:
 	emit({"x": p.x, "y": p.y, "vx": randf_range(-15, 15), "vy": randf_range(-70, -35), "drag": 1.0, "life": randf_range(0.25, 0.5), "size": randf_range(1, 2), "color": ["#ff9030", "#ffcf60", "#ff5a10"].pick_random(), "add": true, "shrink": true})
@@ -274,6 +292,17 @@ func _draw_part(ci: CanvasItem, q: Dictionary) -> void:
 			var r: float = q["size"] * (1.0 + (1.0 - t) * (q["grow"] if q["grow"] > 0 else 2.0))
 			c.a *= t
 			ci.draw_circle(p, r, c)
+		"rock":
+			var VAr = preload("res://scripts/vfx_atk.gd")
+			ci.draw_set_transform(p.round(), snappedf(q["rot"], PI / 4), Vector2.ONE)
+			var rr: Dictionary = VAr.ROWS["rock"]
+			var ri := clampi(int(q["size"]), 0, int(rr["n"]) - 1)
+			ci.draw_texture_rect_region(VAr.sheet(), Rect2(-rr["w"] / 2.0, -rr["h"] / 2.0, rr["w"], rr["h"]), Rect2(ri * rr["w"], rr["y"], rr["w"], rr["h"]), Color(c, minf(1.0, t * 4.0)))
+			ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		"smoke":
+			var VAs = preload("res://scripts/vfx_atk.gd")
+			var fi := mini(5, int((1.0 - t) * 6.0))
+			VAs.draw(ci, "smoke", fi, p.round(), maxf(0.5, roundf(q["size"] * 2.0) / 2.0), c, 1.0 if int(q["x"]) % 2 == 0 else -1.0)
 		"shard":
 			ci.draw_set_transform(p, q["rot"], Vector2.ONE)
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(0, -sz * 1.5), Vector2(sz * 0.7, sz), Vector2(-sz * 0.7, sz * 0.6)]), c)
