@@ -82,6 +82,17 @@ func _talk_ione() -> void:
 			world.toast(Data.t("hint_rest"))
 			GameState.save())
 		return
+	# as três cartas: condição do terceiro final
+	var letters := 0
+	for it in GameState.items.keys():
+		if String(it).begins_with("letter_") and GameState.has(String(it)):
+			letters += 1
+	if letters >= 3 and not GameState.flags.get("ione_letters", false):
+		_say([I.call("ione_letters_ask")], ["opt_read_letters", "opt_not_now"], func(c = 0):
+			if c == 0:
+				_say([I.call("ione_letters1"), I.call("ione_letters2"), I.call("ione_letters3"), I.call("ione_letters4")], [], func(_c = 0):
+					GameState.flags["ione_letters"] = true; GameState.save(); world.audio.sfx("secret")))
+		return
 	var k := "ione_hint_end"
 	if not GameState.abilities.get("dash", false): k = "ione_hint_dash"
 	elif not GameState.bosses.get("caedmon", false): k = "ione_hint_r2"
@@ -89,8 +100,11 @@ func _talk_ione() -> void:
 	elif not GameState.bosses.get("elowen", false): k = "ione_hint_r4"
 	elif not GameState.bosses.get("corvin", false): k = "ione_hint_r5"
 	elif not GameState.bosses.get("ozias", false): k = "ione_hint_r6"
-	elif not GameState.bosses.get("aldric", false): k = "ione_hint_r7"
-	_say([I.call(k)])
+	elif not GameState.bosses.get("aldric", false): k = "ione_hint_r7b" if GameState.flags.get("ione_letters", false) else "ione_hint_r7"
+	var lines := [I.call(k)]
+	if letters > 0 and letters < 3:
+		lines.append({"s": "npc_ione", "k": "ione_letters_some", "p": {"n": letters}})
+	_say(lines)
 
 # ------------------------------------------------------------------ HROLF (npcs.js N.hrolf, início)
 func _talk_hrolf() -> void:
@@ -99,6 +113,13 @@ func _talk_hrolf() -> void:
 	if q == 0:
 		_say([H.call("hrolf_meet1"), H.call("hrolf_meet2"), H.call("hrolf_meet3")], [], func(_c):
 			GameState.flags["q_hrolf"] = 1; GameState.save())
+		return
+	# o cálice de Ozias: o Hrolf remenda-o (condição do segundo final)
+	if GameState.has("chalice") and not GameState.has("chalice_mended"):
+		_say([H.call("hrolf_chalice1"), H.call("hrolf_chalice2")], ["opt_mend", "opt_not_now"], func(c = 0):
+			if c == 0:
+				GameState.take("chalice")
+				_got("chalice_mended"); world.audio.sfx("crush"))
 		return
 	_say([H.call("hrolf_idle" if Data.has_key("hrolf_idle") else "hrolf_meet3")])
 
