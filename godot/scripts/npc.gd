@@ -71,6 +71,8 @@ func _say(lines: Array, choices := [], cb := Callable()) -> void:
 # ------------------------------------------------------------------ IONE (npcs.js N.ione)
 func _talk_ione() -> void:
 	var I := func(key: String) -> Dictionary: return {"s": "npc_ione", "k": key}
+	if world.room.id == "r7_throne" and GameState.bosses.get("aldric", false) and not GameState.flags.get("ending", false):
+		world.final_talk(); return
 	if not GameState.flags.get("met_ione", false):
 		# Story.meetIone: música do momento, cinco falas, e a dica do Altar
 		Audio.play_music("event")

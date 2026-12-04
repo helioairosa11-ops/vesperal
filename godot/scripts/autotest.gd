@@ -47,6 +47,17 @@ func _ready() -> void:
 			steps += [[0.05, "room", rp[0]], [0.05, "place", rp[1]], [0.6, "shot", rp[0] + "_a"], [0.7, "shot", rp[0] + "_b"], [0.6, "shot", rp[0] + "_c"]]
 		steps.append([0.3, "quit", ""])
 		seq = "b_x"
+	elif seq == "sera":
+		steps = [[0.05, "defeat", "aldric"], [0.4, "room", "r7_throne"], [0.1, "place", "40"], [0.2, "call", "awaken_seraphine"]]
+		for i in 4: steps.append([0.5, "tap", "interact"])
+		steps += [[1.5, "shot", "s01"], [0.1, "battacks", ""], [1.2, "shot", "s02"], [1.2, "shot", "s03"], [1.0, "boss_hp", "0.5"], [1.5, "shot", "s04"], [1.5, "shot", "s05"],
+			[1.0, "boss_hp", "0.2"], [1.5, "shot", "s06"], [0.5, "boss_hp", "0.0"], [1.0, "shot", "s07"]]
+		for i in 4: steps.append([0.6, "tap", "interact"])
+		steps += [[4.0, "shot", "e1"], [8.0, "shot", "e2"], [10.0, "shot", "e3"], [12.0, "shot", "e4"], [0.3, "quit", ""]]
+		seq = "b_x"
+	elif seq.begins_with("end"):
+		steps = [[0.05, "defeat", "aldric"], [0.4, "room", "r7_throne"], [0.2, "call", "play_ending:" + seq], [5.0, "shot", "e1"], [9.0, "shot", "e2"], [10.0, "shot", "e3"], [12.0, "shot", "e4"], [0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq == "allrooms":
 		# carrega todas as salas, anda um pouco e ataca: apanha erros de script em qualquer sala
 		for rm in Data.rooms.keys():
@@ -251,6 +262,14 @@ func _process(delta: float) -> void:
 				ins.append([0.6, "shot", "a_" + nm])
 			for i in ins.size():
 				steps.insert(idx + i, ins[i])
+		"defeat":
+			GameState.bosses[String(s[2])] = true
+		"call":
+			var parts := String(s[2]).split(":")
+			if parts.size() > 1:
+				w.call(parts[0], parts[1])
+			else:
+				w.call(parts[0])
 		"place":
 			var tx := int(s[2])
 			w.player.pos = Vector2(tx * 20.0 + 4.0, w.room.floor_below(tx * 20.0 + 10.0, 100.0) - w.player.size.y)

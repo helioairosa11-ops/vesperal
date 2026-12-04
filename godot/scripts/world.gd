@@ -562,6 +562,84 @@ func after_boss(id: String) -> void:
 				GameState.flags["chalice_choice"] = "shatter"; GameState.give("r_chalice_shard"); hud.item_get("r_chalice_shard"); audio.sfx("glass")
 			GameState.save())
 
+	if id == "aldric":
+		await get_tree().create_timer(3.6).timeout
+		final_scene()
+	if id == "seraphine":
+		await get_tree().create_timer(2.5).timeout
+		play_ending("end3")
+
+## Story.finalScene: depois de Aldric, a Ione vem ao trono; a escolha fica nas mãos do jogador
+func final_scene() -> void:
+	GameState.flags["final_save"] = true; GameState.save()
+	Audio.play_music("event")
+	var I := func(k: String) -> Dictionary: return {"s": "npc_ione", "k": k}
+	var has_ione := false
+	for n0 in npcs:
+		if is_instance_valid(n0) and n0.nid == "ione":
+			has_ione = true
+	if not has_ione:
+		var n = load("res://scripts/npc.gd").new()
+		n.setup({"t": "npc", "id": "ione", "x": int(player.cx / T) - 4, "y": int((player.bottom - 2) / T), "face": 1}, self)
+		props_node.add_sibling(n)
+		npcs.append(n)
+		interactables.append({"t": "npc", "p": Vector2(n.cx, n.bottom), "node": n})
+	await get_tree().create_timer(1.2).timeout
+	hud.dialogue([I.call("final_ione1"), I.call("final_ione2"), I.call("final_wait")], [], func(_c = 0):
+		toast(Data.t("msg_final_ready")); GameState.save())
+
+## falar com a Ione no trono depois de Aldric: pronto para escolher?
+func final_talk() -> void:
+	hud.dialogue([{"s": "npc_ione", "k": "final_ready_ask"}], ["opt_ready", "opt_not_yet"], func(c = 0):
+		if c == 0:
+			final_choice())
+
+func final_choice() -> void:
+	var opts := ["final_opt1"]; var map := ["end1"]
+	if GameState.has("chalice_mended"):
+		opts.append("final_opt2"); map.append("end2")
+	var letters := 0
+	for k in GameState.items.keys():
+		if String(k).begins_with("letter_"):
+			letters += 1
+	if GameState.flags.get("ione_letters", false) and letters >= 3:
+		opts.append("final_opt3"); map.append("end3")
+	hud.dialogue([{"s": "npc_ione", "k": "final_ask"}], opts, func(c = 0):
+		var e: String = map[maxi(0, c)]
+		if e == "end3":
+			awaken_seraphine()
+		else:
+			play_ending(e))
+
+## Story.awakenSeraphine: as cartas acordam o eco dela
+func awaken_seraphine() -> void:
+	hud.dialogue([{"s": "npc_ione", "k": "final_letters1"}, {"s": "npc_ione", "k": "final_letters2"}], [], func(_c = 0):
+		flash_screen(Color.WHITE, 0.6); shake(0.6); audio.sfx("choir_hit")
+		await get_tree().create_timer(0.8).timeout
+		spawn_boss_live("seraphine", {"boss": "seraphine", "x": int(player.cx / T) + 6, "y": int((player.bottom - 1) / T) - 3, "floor": int((player.bottom) / T)}))
+
+## chefe criado a meio da sala (guião, provações, errante): entra logo em combate
+func spawn_boss_live(id: String, d: Dictionary) -> void:
+	if not ResourceLoader.exists("res://scripts/boss_%s.gd" % id):
+		return
+	boss = load("res://scripts/boss_%s.gd" % id).new()
+	boss.world = self
+	boss.setup_boss(id, d)
+	actors.add_child(boss)
+	boss_trigger_x = 0.0 if not d.get("fromRight", false) else 999999.0
+	boss_from_right = false
+	_boss_logic()
+
+## os finais: cena por cima de tudo; no fim, os créditos e o menu principal
+func play_ending(eid: String) -> void:
+	get_tree().paused = false
+	var layer := CanvasLayer.new(); layer.layer = 50
+	add_child(layer)
+	var e = load("res://scripts/ending.gd").new()
+	e.setup(eid)
+	layer.add_child(e)
+	e.finished.connect(func(): quit_to_menu.emit())
+
 func on_boss_defeated(b) -> void:
 	audio.sfx("boss_die"); audio.sfx("cov_death"); shake(0.8); flash_screen(Color.WHITE, 0.6); hitstop(0.4)
 	fx.burst(Vector2(b.cx, b.cy), 60, Color(1, 0.7, 0.4), 220.0, true)
