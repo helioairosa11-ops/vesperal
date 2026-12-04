@@ -67,8 +67,9 @@ func _ready() -> void:
 	gt.gradient = g; gt.fill = GradientTexture2D.FILL_RADIAL
 	gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1, 0.5); gt.width = 128; gt.height = 128
 	glow = gt
-	for i in 110:
-		motes.append([randf(), randf(), randf_range(0.006, 0.02), randf() * TAU, randf_range(0.6, 1.8)])
+	for i in 160:
+		# [x, y, velocidade, fase, profundidade 0..2]
+		motes.append([randf(), randf(), randf_range(0.006, 0.022), randf() * TAU, [0, 1, 1, 2, 2, 2][randi() % 6]])
 	for i in 14:
 		fog.append([randf(), randf_range(0.45, 0.98), randf_range(0.004, 0.012) * (1 if randf() < 0.5 else -1), randf_range(0.14, 0.32)])
 	# camada aditiva (luz) e camada da interface por cima
@@ -114,7 +115,6 @@ func _process(delta: float) -> void:
 	for e in embers:
 		e[4] += delta; e[0] += e[2] * delta + sin(t * 1.7 + e[5] * 5.0) * 0.006 * delta; e[1] -= e[3] * delta
 	embers = embers.filter(func(e): return e[4] < e[5])
-	_fire_particles(delta)
 	queue_redraw(); add_node.queue_redraw(); ui_node.queue_redraw(); title_node.queue_redraw()
 
 ## partículas da chama: fogo que sobe e encolhe à volta do sprite (dá corpo), faúlhas rápidas que dançam e fumo
@@ -140,7 +140,7 @@ func _fire_particles(dt: float) -> void:
 						q["max"] = randf_range(2.0, 3.4); q["size"] = randf_range(6, 10) * s
 				fparts.append(q)
 			k -= 1.0
-	spawn.call("fire", 60.0); spawn.call("spark", 14.0); spawn.call("smoke", 3.0)
+	spawn.call("spark", 0.0)
 	for q in fparts:
 		q["life"] += dt
 		if q["kind"] == "spark":
@@ -266,11 +266,26 @@ func _draw_light() -> void:
 	for e in embers:
 		var a2: float = 1.0 - e[4] / e[5]
 		add_node.draw_rect(Rect2(Vector2(e[0] * W, e[1] * H).floor(), Vector2(px, px)), Color(flame_col.lightened(0.3), a2))
+	# partículas do fundo em três profundidades: luzes grandes e desfocadas (perto), cinza a flutuar e pontinhos ao longe
 	for m in motes:
-		var mx: float = fposmod(m[0] + t * m[2] * 0.4 + sin(t * 0.3 + m[3]) * 0.01, 1.0)
-		var my: float = fposmod(m[1] - t * m[2] * 0.5, 1.0)
-		var al2 := (0.15 + 0.15 * sin(t * 1.7 + m[3])) * clampf(my * 5.0, 0.0, 1.0)
-		add_node.draw_rect(Rect2(Vector2(mx * W, my * H).floor(), Vector2(px, px)), Color(0.9, 0.85, 0.8, al2))
+		var dp: int = m[4]
+		var spd: float = m[2] * (1.6 if dp == 0 else (1.0 if dp == 1 else 0.55))
+		var mx: float = fposmod(m[0] + sin(t * 0.25 + m[3]) * 0.02 + t * spd * 0.25, 1.0)
+		var my: float = fposmod(m[1] - t * spd, 1.0)
+		var tw := 0.55 + 0.45 * sin(t * (1.2 + dp * 0.7) + m[3] * 3.0)
+		var fade := clampf(my * 6.0, 0.0, 1.0) * clampf((1.0 - my) * 6.0, 0.0, 1.0)
+		var p := Vector2(mx * W, my * H)
+		var near := clampf(1.0 - p.distance_to(flame_at) / (H * 0.8), 0.0, 1.0)
+		var col := Color(0.85, 0.8, 0.75).lerp(flame_col.lightened(0.25), 0.4 + 0.5 * near)
+		match dp:
+			0:
+				_glow_at(add_node, p, H * 0.012, col, 0.22 * tw * fade)
+				_glow_at(add_node, p, H * 0.004, col, 0.35 * tw * fade)
+			1:
+				add_node.draw_rect(Rect2(p.floor(), Vector2(px, px) * 1.5), Color(col, 0.55 * tw * fade))
+				_glow_at(add_node, p, px * 4.0, col, 0.15 * tw * fade)
+			_:
+				add_node.draw_rect(Rect2(p.floor(), Vector2(px, px)), Color(col, 0.35 * tw * fade))
 
 # ------------------------------------------------------------------ interface
 func _draw_ui() -> void:
