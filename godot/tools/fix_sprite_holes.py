@@ -36,6 +36,16 @@ for name in sys.argv[1:]:
             reg[fill, :3] = reg[iy[fill], ix[fill], :3]
             reg[fill, 3] = 255
             filled += int(fill.sum())
+        # 3) frestas pequenas abertas para fora (rachas no contorno da armadura/capa)
+        closed = nd.binary_closing(op, structure=np.ones((3, 3)), iterations=2)
+        add = closed & ~op
+        lab, n = nd.label(add)
+        if n:
+            sz = nd.sum(add, lab, range(1, n + 1))
+            fill = np.isin(lab, np.where(np.array(sz) <= 25)[0] + 1)
+            _, (iy, ix) = nd.distance_transform_edt(~op, return_indices=True)
+            reg[fill, :3] = reg[iy[fill], ix[fill], :3]; reg[fill, 3] = 255
+            filled += int(fill.sum()); op |= fill
         # semi-transparência dentro do corpo vira opaca (sem "véu" na textura)
         reg[(reg[..., 3] > 128), 3] = 255
     Image.fromarray(a, "RGBA").save(path)
