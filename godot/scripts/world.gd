@@ -427,6 +427,8 @@ func _combat() -> void:
 		for box in a.attack_boxes:
 			if box["rect"].intersects(player.hurtbox()) and not player.already_hit(box["id"]):
 				player.receive(box)
+				if a.get("on_hit_cb") is Callable and a.on_hit_cb.is_valid():
+					a.on_hit_cb.call(); a.on_hit_cb = null
 
 func spawn_projectile(o: Dictionary) -> void:
 	var p = preload("res://scripts/projectile.gd").new()

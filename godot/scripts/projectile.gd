@@ -17,6 +17,8 @@ var reflectable := false   # devolve-se com o parry (fere quem o lançou)
 var breakable := false     # corta-se com a arma
 var reflected := false
 var homing := 0.0
+var on_hit_cb = null   # chamado quando acerta na protagonista
+var unblockable := false
 var solid := true
 var on_wall := ""   # "fire": deixa uma poça de fogo onde bate (o metal fundido do Fundidor)
 # igual a PROJ em js/render/enemy_render.js: [animação, modo, tamanho nominal]
@@ -39,6 +41,7 @@ func setup(o: Dictionary) -> void:
 	parryable = o.get("parryable", true); solid = o.get("solid", true); on_wall = o.get("on_wall", "")
 	team = "enemy"
 	reflectable = o.get("reflectable", false); breakable = o.get("breakable", false); homing = o.get("homing", 0.0)
+	on_hit_cb = o.get("on_hit_cb"); unblockable = o.get("unblockable", false)
 	aid = Actor.new_attack_id()
 	sh = Data.sheet("fx_proj")
 
@@ -67,7 +70,7 @@ func tick(dt: float) -> void:
 	attack_boxes.clear()
 	if reflected:
 		return
-	attack_boxes.append({"rect": Rect2(pos, size), "dmg": dmg, "id": aid, "parryable": parryable, "knock": 150.0, "src": self, "projectile": true, "fire": fire})
+	attack_boxes.append({"rect": Rect2(pos, size), "dmg": dmg, "id": aid, "parryable": parryable, "knock": 150.0, "src": self, "projectile": true, "fire": fire, "unblockable": unblockable})
 	if solid and world.room.solid_at(Vector2(cx, cy)):
 		if on_wall == "fire":
 			world.spawn_projectile({"pos": Vector2(cx, cy - 6), "size": Vector2(20, 8), "dmg": 8.0, "kind": "fire", "color": Color("#ff6010"), "life": 1.5, "solid": false, "parryable": false, "fire": true})
