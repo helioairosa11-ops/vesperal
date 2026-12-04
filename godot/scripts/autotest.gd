@@ -97,6 +97,26 @@ func _ready() -> void:
 			steps += [[0.05, "room", rm], [0.05, "place", "3"], [0.05, "press", "right"], [0.35, "tap", "attack"], [0.2, "release", "right"]]
 		steps.append([0.3, "quit", ""])
 		seq = "b_x"
+	elif seq.begins_with("tt_"):
+		# trailer: ataques escolhidos de um chefe, com a protagonista a lutar (tt_<chefe>)
+		var id := seq.substr(3)
+		var L: Dictionary = {"custodio": ["rays", "smite", "eclipse", "burst", "pillars"], "aldric": ["charge", "judgement", "echo_custodio", "echo_matilheira", "echo_carpideira", "overhead"],
+			"corvin": ["dive", "spin", "fan", "_pattern"], "ozias": ["pillars", "orb", "shards", "sweep"], "seraphine": ["stoptime", "beams", "burst", "rewind"],
+			"carpideira": ["scream", "tears", "_pattern"], "vael": ["pillars", "flail2", "_pattern"], "mariposa": ["_pattern", "dust", "gust"]}
+		steps = []
+		if id == "seraphine":
+			steps += [[0.05, "defeat", "aldric"], [0.4, "room", "r7_throne"], [0.1, "place", "40"], [0.2, "call", "awaken_seraphine"]]
+		elif id == "carpideira":
+			steps += [[0.05, "defeat", "caedmon"], [0.0, "defeat", "hilde"], [0.0, "defeat", "elowen"], [0.0, "defeat", "corvin"], [0.0, "flag", "carp_due=1"], [0.4, "room", "r1_street"], [0.1, "place", "30"], [2.6, "release", "right"]]
+		else:
+			steps += [[0.4, "room", BOSS_ROOMS[id]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		if id == "aldric":
+			steps.append([0.1, "set_phase", "2"])
+		for a in L.get(id, []):
+			steps += [[0.2, "face_boss", ""], [0.2, "release_dirs", ""], [0.1, "boss_attack", a], [0.5, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "jump"], [0.4, "tap", "attack"], [0.4, "tap", "parry"]]
+		steps.append([0.6, "quit", ""])
+		seq = "b_x"
 	elif seq.begins_with("pat_"):
 		var id := seq.substr(4)
 		steps = [[0.4, "room", BOSS_ROOMS[id]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
@@ -301,6 +321,9 @@ func _process(delta: float) -> void:
 				ins.append([0.6, "shot", "a_" + nm])
 			for i in ins.size():
 				steps.insert(idx + i, ins[i])
+		"set_phase":
+			if w.boss and is_instance_valid(w.boss):
+				w.boss.phase = int(s[2]); w.boss.set("bar", int(s[2]))
 		"defeat":
 			GameState.bosses[String(s[2])] = true
 		"call":
