@@ -363,6 +363,11 @@ func _draw_ui() -> void:
 	var cfs := 16.0 * u
 	var crw := _spaced_w(f_sc, cred, cfs, 0.2)
 	_spaced(cv, f_sc, cred, Vector2(cx - crw / 2.0, H - 40 * u), cfs, Color(0.84, 0.7, 0.47, 0.6), 0.2)
+	# versão do jogo, discreta no canto inferior direito
+	var ver := "Ver. " + String(ProjectSettings.get_setting("application/config/version", "1.0.0"))
+	var vfs := int(13 * u)
+	var vw := f_body.get_string_size(ver, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x
+	cv.draw_string(f_body, Vector2(W - vw - 22 * u, H - 20 * u), ver, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, Color(0.78, 0.74, 0.66, 0.55))
 	var hint := Data.t("mm_hint")
 	var hw := f_body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u)).x
 	cv.draw_string(f_body, Vector2(cx - hw / 2.0, H - 20 * u), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u), Color(0.78, 0.75, 0.69, 0.45))
@@ -377,17 +382,40 @@ uniform float top;
 uniform float height;
 uniform vec3 lightc = vec3(1.0, 0.6, 0.28);
 uniform float pulse = 1.0;
-varying float vy;
-void vertex() { vy = VERTEX.y; }
+varying vec2 vp;
+void vertex() { vp = VERTEX; }
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) { float s = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { s += vn(p) * a; p *= 2.03; a *= 0.5; } return s; }
 void fragment() {
-	float k = clamp((vy - top) / height, 0.0, 1.0);
-	// luz da chama por cima: o topo das letras aceso e quente, a base a cair na sombra
-	vec3 hot = mix(vec3(1.0, 0.86, 0.62), lightc, 0.3) * pulse;
-	vec3 dark = vec3(0.27, 0.2, 0.17);
-	float lit = pow(1.0 - k, 1.5);
-	vec3 c = min(mix(dark, hot, lit), vec3(1.0));
-	COLOR = vec4(c, texture(TEXTURE, UV).a * COLOR.a);
+	float al = texture(TEXTURE, UV).a;
+	float k = clamp((vp.y - top) / height, 0.0, 1.0);
+	// ouro gasto como o de Elden Ring: manchas largas, grão fino, riscos e picadas; aceso de cima pela chama
+	float patches = fbm(vp * 0.035);
+	float grain = fbm(vp * 0.32 + 7.0);
+	float pits = vn(vp * 0.55 + 3.0);
+	float scr = pow(abs(sin(vp.x * 0.21 + vp.y * 0.07 + patches * 9.0)), 60.0);
+	vec3 gold_d = vec3(0.36, 0.23, 0.1);
+	vec3 gold_l = vec3(0.98, 0.8, 0.48);
+	vec3 c = mix(gold_d, gold_l, smoothstep(0.25, 0.75, patches));
+	c *= 0.72 + 0.4 * grain;
+	c = mix(c, c * 0.55, smoothstep(0.45, 0.2, patches) * 0.6);
+	c += scr * vec3(0.25, 0.2, 0.12);
+	// luz de cima (a chama) e brilho nas arestas de cima das letras
+	float lit = pow(1.0 - k, 1.4);
+	vec3 hot = mix(vec3(1.0, 0.86, 0.6), lightc, 0.3) * pulse;
+	c = mix(c * 0.45, c * hot * 1.35, lit);
+	float above = texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y * 2.0)).a;
+	c += clamp(al - above, 0.0, 1.0) * vec3(0.45, 0.36, 0.22) * (0.5 + lit);
+	c = min(c, vec3(1.0));
+	// picadas: pequenos buracos onde o metal se gastou
+	al *= smoothstep(0.08, 0.16, pits) ;
+	COLOR = vec4(c, al * COLOR.a);
 }"""
+
 	var m := ShaderMaterial.new(); m.shader = sh
 	title_node.material = m
 	title_node.draw.connect(_draw_title)
