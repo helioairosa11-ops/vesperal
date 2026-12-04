@@ -12,7 +12,15 @@ var volley_t := 0.0
 var volley_hint := false
 
 func _def() -> Dictionary:
-	return {"w": 30, "h": 66, "hp": 620, "music": "b_caedmon", "phases": [0.66, 0.33], "eye": Color("#bcd8ff"),
+	var D := _def_base()
+	# mais rápido e sem pausas mortas: preparação -30%, recuperação -40% (a saraivada fica igual)
+	for k in D["attacks"]:
+		if k != "volley":
+			D["attacks"][k]["wind"] *= 0.7; D["attacks"][k]["rec"] *= 0.6
+	return D
+
+func _def_base() -> Dictionary:
+	return {"w": 30, "h": 66, "hp": 620, "music": "b_caedmon", "phases": [0.66, 0.33], "eye": Color("#bcd8ff"), "aggr": [1.9, 2.3, 2.7], "speed_mult": 1.8,
 		"anim_map": {"cut2a": "atk_cut", "combo3a": "atk_cut", "combo3b": "atk_cut2b", "combo3c": "atk_cut"},
 		"attacks": {
 			"cut": {"wind": 0.55, "act": 0.13, "rec": 0.45, "dmg": 18, "tell": "white", "hb": [2, 10, 62, 70], "lunge": 120.0},
@@ -45,9 +53,9 @@ func _think_boss(dt: float) -> void:
 	var d := absf(dx())
 	guarding = true
 	if cool > 0:
-		walk(facing if d > 70 else (-facing if d < 40 else 0), 60, dt); return
+		walk(facing if d > 70 else (-facing if d < 40 else 0), 85, dt); return
 	if d > 110:
-		walk(facing, 90, dt)
+		walk(facing, 130, dt)
 		if phase >= 2 and randf() < 0.01:
 			attack("thrust")
 		return
