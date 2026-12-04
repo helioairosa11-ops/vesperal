@@ -234,7 +234,26 @@ func _on_act(nm: String, s: Dictionary) -> void:
 			GameState.flags["tip_repel"] = true; world.toast(Data.t("tip_repel"))
 		return
 	world.audio.sfx(String(s.get("sfx", "swing_heavy")))
+	_impact_fx(s)
 	_act(nm, s)
+
+## golpe corpo a corpo de chefe: faíscas e, nos pesados, onda no chão e tremor
+func _impact_fx(s: Dictionary) -> void:
+	if not s.has("hb"):
+		return
+	var b: Array = s["hb"]
+	var rr: Rect2 = front(b[0] * bulk, b[1] * bulk, b[2] * bulk, b[3] * bulk)
+	var heavy: bool = s.get("tell", "") == "red" or float(s.get("dmg", 0)) >= 28.0
+	var col := Color(1, 0.45, 0.25) if s.get("tell", "") == "red" else Color(1, 0.86, 0.6)
+	var tip := Vector2(rr.end.x if facing > 0 else rr.position.x, rr.get_center().y)
+	world.fx.sparks_fx(tip.x, tip.y, 10 if heavy else 6, facing, {"speed": 380.0 if heavy else 260.0})
+	world.fx.flare(tip.x, tip.y, 26.0 if heavy else 16.0, col, 0.14)
+	if heavy and on_ground:
+		var gx := rr.get_center().x
+		world.fx.ring(gx, bottom - 1, 58.0, 9.0, col, 0.35, 3.0)
+		world.fx.ring(gx, bottom - 1, 30.0, 5.0, Color(1, 1, 0.9), 0.22, 2.0)
+		world.fx.dust(Vector2(gx, bottom), 12)
+		world.shake(0.22)
 
 func _act(_nm: String, _s: Dictionary) -> void:
 	pass

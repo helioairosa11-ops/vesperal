@@ -1277,13 +1277,61 @@ func _ray(at: Vector2, rot: float, ln: float, w: float, c: Color) -> void:
 	if not Geometry2D.triangulate_polygon(pts).is_empty():
 		fx_add.draw_colored_polygon(pts, c)
 
+## corte de lâmina quando o fotograma não traz punho/ponta: crescente que varre a área do golpe
+func _draw_slash() -> void:
+	var st: Dictionary = atk["s"]
+	if not st.has("hb") or st.get("no_slash", false):
+		return
+	var b: Array = st["hb"]
+	var rr: Rect2 = Rect2(cx + b[0] * bulk, bottom - b[3] * bulk, b[2] * bulk, b[3] * bulk) if st.get("centered", false) else front(b[0] * bulk, b[1] * bulk, b[2] * bulk, b[3] * bulk)
+	rr.position -= position
+	var k: float = clampf(atk["t"] / maxf(0.05, st["act"]), 0.0, 1.0)
+	var heavy: bool = st.get("tell", "") == "red" or float(st.get("dmg", 0)) >= 28.0
+	var c1 := Color(1, 0.97, 0.9)
+	var c2 := Color(1, 0.78, 0.45)
+	if st.get("tell", "") == "red":
+		c1 = Color(1, 0.86, 0.7); c2 = Color(1, 0.25, 0.12)
+	elif st.get("fire", false):
+		c1 = Color(1, 0.9, 0.6); c2 = Color(1, 0.45, 0.1)
+	var R: float = maxf(rr.size.x, rr.size.y) * 0.52 + 6.0
+	var ctr := Vector2(rr.get_center().x - facing * rr.size.x * 0.3, rr.get_center().y - rr.size.y * 0.12)
+	# arco de cima para baixo à frente do corpo; a ponta avança com o golpe
+	var a_from := -1.75; var a_to := 0.95
+	var head: float = lerpf(a_from, a_to, ease(k, 0.45))
+	var tail: float = lerpf(a_from, head, clampf(k * 0.35, 0.0, 1.0)) if k < 1.0 else head - 0.6
+	var fade := 1.0 - maxf(0.0, (k - 0.75) / 0.25)
+	var n := 18
+	var outer := PackedVector2Array(); var cols := PackedColorArray()
+	var wmax := R * (0.42 if heavy else 0.3)
+	for i in n + 1:
+		var u := float(i) / n
+		var a: float = lerpf(tail, head, u)
+		var d := Vector2(cos(a) * facing, sin(a))
+		outer.append(ctr + d * R); cols.append(Color(c1, (0.15 + 0.8 * u) * fade))
+	for i in range(n, -1, -1):
+		var u := float(i) / n
+		var a: float = lerpf(tail, head, u)
+		var d := Vector2(cos(a) * facing, sin(a))
+		outer.append(ctr + d * (R - wmax * sin(u * PI * 0.92 + 0.08))); cols.append(Color(c2, 0.0))
+	if not Geometry2D.triangulate_polygon(outer).is_empty():
+		fx_add.draw_polygon(outer, cols)
+	# fio brilhante na borda e clarão na ponta
+	var edge := PackedVector2Array()
+	for i in n + 1:
+		var a: float = lerpf(tail, head, float(i) / n)
+		edge.append(ctr + Vector2(cos(a) * facing, sin(a)) * R)
+	fx_add.draw_polyline(edge, Color(1, 1, 1, 0.85 * fade), 1.6, true)
+	var hp := ctr + Vector2(cos(head) * facing, sin(head)) * R
+	_glow(hp, 10.0 if heavy else 7.0, Color(c1, 0.9 * fade))
+	_glow(hp, 24.0 if heavy else 16.0, Color(c2, 0.45 * fade))
+
 ## rasto da arma durante o golpe: crescente curvo à volta do punho (ER.smear)
 func _draw_smear(f: Dictionary) -> void:
 	if atk.is_empty() or atk["phase"] != "act" or dead:
 		_sm = {}; return
 	var g = _pt(f, "grip"); var tp = _pt(f, "tip")
 	if g == null or tp == null:
-		_sm = {}; return
+		_sm = {}; _draw_slash(); return
 	var ang := atan2(tp.y - g.y, tp.x - g.x)
 	var r: float = (tp - g).length()
 	if _sm.is_empty() or _sm["id"] != atk["id"]:
@@ -1292,7 +1340,7 @@ func _draw_smear(f: Dictionary) -> void:
 		_sm["a0"] = _sm["a1"]; _sm["a1"] = ang; _sm["f"] = f
 	var dd: float = wrapf(_sm["a1"] - _sm["a0"], -PI, PI)
 	if absf(dd) < 0.25 or r < 12:
-		return
+		_draw_slash(); return
 	var n := 14; var r0 := r * 0.7
 	var pts := PackedVector2Array(); var cols := PackedColorArray()
 	for i in n + 1:

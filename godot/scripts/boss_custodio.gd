@@ -262,3 +262,33 @@ func _draw() -> void:
 			var a0 := -1.4 if facing > 0 else PI + 1.4
 			var a1 := 0.9 if facing > 0 else PI - 0.9
 			draw_arc(o, 40, minf(a0, a1), maxf(a0, a1), 20, Color(1, 0.94, 0.75, 0.8 * k), 9.0 * k + 0.1)
+
+
+## brilho aditivo dos raios e colunas de luz: halo largo que tremeluz e faíscas ao longo
+func _draw_add() -> void:
+	super._draw_add()
+	if dead:
+		return
+	var o := Vector2(cx, cy) - position
+	var fl := 0.85 + 0.15 * sin(t * 40.0)
+	for b in beams:
+		if b["t"] < b["warn"]:
+			continue
+		var k := minf(1.0, (b["t"] - b["warn"]) / 0.12) * minf(1.0, (b["warn"] + b["life"] - b["t"]) / 0.2)
+		var c := Vector2(cos(b["ang"]), sin(b["ang"]))
+		fx_add.draw_line(o + c * 22, o + c * 640, Color(1, 0.6, 0.2, 0.18 * k * fl), 34.0)
+		fx_add.draw_line(o + c * 22, o + c * 640, Color(1, 0.85, 0.5, 0.35 * k * fl), 16.0)
+		_glow(o + c * 24, 30.0, Color(1, 0.9, 0.6, 0.8 * k))
+		for i in 4:
+			var d := randf_range(40, 600)
+			_glow(o + c * d + Vector2(-c.y, c.x) * randf_range(-8, 8), randf_range(2, 5), Color(1, 1, 0.85, 0.9 * k))
+	for p in pillars:
+		if p["t"] < p["delay"]:
+			continue
+		var k := 1.0 if p["t"] < p["delay"] + 0.45 else maxf(0.0, 1.0 - (p["t"] - p["delay"] - 0.45) / 0.4)
+		var x: float = p["x"] - position.x
+		var fy: float = arena["floor"] - position.y
+		fx_add.draw_rect(Rect2(x - 30, -position.y, 60, arena["floor"]), Color(1, 0.6, 0.2, 0.12 * k * fl))
+		_glow(Vector2(x, fy - 4), 46.0, Color(1, 0.85, 0.5, 0.7 * k))
+		for i in 3:
+			_glow(Vector2(x + randf_range(-10, 10), fy - randf_range(0, 300)), randf_range(2, 4), Color(1, 1, 0.9, 0.9 * k))

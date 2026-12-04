@@ -117,6 +117,14 @@ func _ready() -> void:
 			steps += [[0.2, "face_boss", ""], [0.2, "release_dirs", ""], [0.1, "boss_attack", a], [0.5, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "jump"], [0.4, "tap", "attack"], [0.4, "tap", "parry"]]
 		steps.append([0.6, "quit", ""])
 		seq = "b_x"
+	elif seq.begins_with("hit_"):
+		# o chefe ataca uma protagonista parada: regista o dano de cada ataque (hit_<chefe>)
+		var id := seq.substr(4)
+		steps = [[0.4, "room", BOSS_ROOMS[id]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		for i in 80: steps.append([0.07, "shot", "h%02d" % i])
+		steps.append([0.5, "quit", ""])
+		seq = "h_x"
 	elif seq.begins_with("pat_"):
 		var id := seq.substr(4)
 		steps = [[0.4, "room", BOSS_ROOMS[id]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
@@ -248,6 +256,14 @@ func _process(delta: float) -> void:
 	if seq.begins_with("b_") and main.world and main.world.player:
 		main.world.player.hp = main.world.player.max_hp   # no teste dos chefes a protagonista não morre
 		main.world.player.iframes = maxf(main.world.player.iframes, 0.05)   # nem leva golpes que matam de uma vez
+	if seq == "h_x" and main.world and main.world.player:
+		var P = main.world.player
+		if P.hp < P.max_hp:
+			var bb = null
+			for a in main.world.actors.get_children():
+				if a.get("boss_id") != null: bb = a
+			print("HIT ", P.max_hp - P.hp, " atk=", (bb.atk.get("name", "?") if bb and not bb.atk.is_empty() else "-"))
+			P.hp = P.max_hp
 	if idx >= steps.size():
 		return
 	t += delta

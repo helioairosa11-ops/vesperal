@@ -45,8 +45,30 @@ func setup(o: Dictionary) -> void:
 	aid = Actor.new_attack_id()
 	sh = Data.sheet("fx_proj")
 
+const SOLIDS := ["clod", "anvil", "ingot", "tongs", "dust"]
+## tiros de energia: em vez do disco chapado do sprite, desenha-se um orbe vivo (núcleo + halo + cintilação)
+const ENERGY := ["light", "holy", "orb", "orbFire", "spark"]
+static var _rad: Texture2D
+var glow_node: Node2D
+var hist: Array = []
+
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# camada aditiva por trás do sprite: halo, núcleo quente e rasto (dá corpo e vida aos tiros)
+	if _rad == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1)); g.add_point(0.35, Color(1, 1, 1, 0.45)); g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g; gt.fill = GradientTexture2D.FILL_RADIAL; gt.width = 64; gt.height = 64
+		gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1, 0.5)
+		_rad = gt
+	glow_node = Node2D.new()
+	var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glow_node.material = m
+	glow_node.show_behind_parent = true
+	glow_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(glow_node)
+	glow_node.draw.connect(_draw_glow)
 	if kind != "clod":
 		# VS.Gfx.light(cx, cy, 40 + w*2, color, 0.6)
 		light = PointLight2D.new()
@@ -95,13 +117,51 @@ func queue_free_safe() -> void:
 
 func _process(_d: float) -> void:
 	position = draw_anchor(size / 2.0)
+	hist.push_front(position)
+	if hist.size() > 9:
+		hist.pop_back()
 	queue_redraw()
+	if glow_node:
+		glow_node.queue_redraw()
+
+func _draw_glow() -> void:
+	var r: float = maxf(size.x, size.y)
+	var solid_k := kind in SOLIDS
+	var flick := 0.85 + 0.15 * sin(t * 30.0 + spin)
+	var c := color
+	if c.s < 0.25:   # luz quase branca: dá-lhe calor para não virar uma bola branca
+		c = c.lerp(Color(1, 0.72, 0.32), 0.55)
+	# rasto: manchas que encolhem e esmorecem atrás do tiro
+	if vel.length() > 40.0:
+		for i in range(hist.size() - 1, 0, -1):
+			var q := 1.0 - float(i) / hist.size()
+			var p: Vector2 = hist[i] - position
+			var rr := r * (0.35 + 0.65 * q) * (0.7 if solid_k else 1.0)
+			glow_node.draw_texture_rect(_rad, Rect2(p - Vector2(rr, rr), Vector2(rr, rr) * 2.0), false, Color(c, (0.1 if solid_k else 0.2) * q))
+	if solid_k:
+		return
+	# halo largo + núcleo quente quase branco
+	var h := r * 1.5 * flick
+	glow_node.draw_texture_rect(_rad, Rect2(Vector2(-h, -h), Vector2(h, h) * 2.0), false, Color(c, 0.28))
+	var core := r * 0.75
+	glow_node.draw_texture_rect(_rad, Rect2(Vector2(-core, -core), Vector2(core, core) * 2.0), false, Color(c.lerp(Color.WHITE, 0.35), 0.6))
 
 func _draw() -> void:
+	if kind in ENERGY:
+		var rr: float = maxf(size.x, size.y) * 0.5
+		var tw := 0.6 + 0.4 * sin(t * 22.0 + spin)
+		draw_circle(Vector2.ZERO, rr * 0.55, Color(1, 1, 0.96, 0.95))
+		var cc := color.lerp(Color(1, 0.8, 0.4), 0.5 if color.s < 0.25 else 0.0)
+		draw_arc(Vector2.ZERO, rr * 0.8, 0, TAU, 16, Color(cc, 0.9), 1.2)
+		var L := rr * (1.4 + tw)
+		var rot := t * 3.0
+		for i in 2:
+			var d := Vector2(cos(rot + i * PI / 2), sin(rot + i * PI / 2)) * L
+			draw_line(-d, d, Color(1, 1, 0.9, 0.55 * tw), 1.0)
+		return
 	var def: Array = PROJ.get(kind, [])
 	if sh.is_empty() or def.is_empty() or not Data.has_anim(sh, def[0]):
-		draw_circle(Vector2.ZERO, size.x / 2, color)
-		return
+		return   # sem sprite: o halo aditivo já desenha o tiro
 	var an: String = def[0]
 	if kind == "glass":   # vitral: a cor do caco escolhe o vidro
 		an = "glassB" if color.b > color.r and color.b > color.g else ("glassY" if color.g > 0.6 else "glassR")
