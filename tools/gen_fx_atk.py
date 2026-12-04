@@ -19,7 +19,7 @@ BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
 def dither(alpha, x, y):
     return alpha > BAYER[y % 4, x % 4]
 
-ROWS = [("slash", 6, 96, 96), ("slashc", 6, 96, 96), ("burst", 5, 40, 40), ("orb", 4, 20, 20), ("orbc", 4, 20, 20), ("ring", 5, 96, 24), ("glow", 1, 32, 32)]
+ROWS = [("slash", 6, 96, 96), ("slashc", 6, 96, 96), ("burst", 5, 40, 40), ("orb", 4, 20, 20), ("orbc", 4, 20, 20), ("ring", 5, 96, 24), ("glow", 1, 32, 32), ("cut", 4, 56, 16), ("cutc", 4, 56, 16)]
 W = max(n * w for _, n, w, _ in ROWS)
 H = sum(h for *_, h in ROWS)
 sheet = np.zeros((H, W, 4), np.uint8)
@@ -132,6 +132,29 @@ def ring_frame(k):
                 img[y, x] = (*(TINT[0] if d < th * 0.4 else TINT[1]), 255)
     return img
 
+def cut_frame(k, core):
+    # risco do golpe ao acertar: lente afilada na horizontal que cresce e depois afina
+    Wd, Hh = 56, 16; c = (Wd / 2, Hh / 2)
+    img = np.zeros((Hh, Wd, 4), np.uint8)
+    L = [18, 26, 26, 22][k]; T = [3.0, 4.2, 2.6, 1.4][k]
+    for y in range(Hh):
+        for x in range(Wd):
+            u = (x + 0.5 - c[0]) / L
+            if abs(u) >= 1:
+                continue
+            half = T * (1 - u * u) * (1 - 0.35 * u)      # mais grosso atrás, ponta fina à frente
+            d = abs(y + 0.5 - c[1] + u * 1.5)
+            if d > half:
+                continue
+            if core:
+                if d < half * 0.4 and abs(u) < 0.85:
+                    img[y, x] = (*CORE[0], 255)
+            else:
+                if k == 3 and not dither(0.6, x, y):
+                    continue
+                img[y, x] = (*(TINT[0] if d < half * 0.6 else TINT[1]), 255)
+    return img
+
 def glow_frame():
     S = 32; c = S / 2
     img = np.zeros((S, S, 4), np.uint8)
@@ -157,6 +180,8 @@ for name, n, w, h in ROWS:
         elif name == "orb": f = orb_frame(i, False)
         elif name == "orbc": f = orb_frame(i, True)
         elif name == "ring": f = ring_frame(i)
+        elif name == "cut": f = cut_frame(i, False)
+        elif name == "cutc": f = cut_frame(i, True)
         else: f = glow_frame()
         put(f, y0, i, w)
     meta[name] = {"y": y0, "n": n, "w": w, "h": h}

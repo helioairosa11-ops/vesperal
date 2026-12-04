@@ -82,6 +82,33 @@ func _talk_ione() -> void:
 			world.toast(Data.t("hint_rest"))
 			GameState.save())
 		return
+	# brasas novas: a Ione recebe-as; na primeira ensina a Centelha, à terceira dá a fita (npcs.js N.ione)
+	var fresh: Array = []
+	for i in range(1, 7):
+		if GameState.has("ember_%d" % i) and not GameState.flags.get("ember_given_%d" % i, false):
+			fresh.append(i)
+	if not fresh.is_empty():
+		var el: Array = []
+		for i in fresh:
+			el.append(I.call("ione_ember%d" % i))
+		_say(el, [], func(_c = 0):
+			for i in fresh:
+				GameState.flags["ember_given_%d" % i] = true
+			world.audio.sfx("choir_hit"); world.flash_screen(Color("#ffc070"), 0.3)
+			var given := 0
+			for i in range(1, 7):
+				if GameState.flags.get("ember_given_%d" % i, false): given += 1
+			if not GameState.abilities.get("spell", false):
+				_say([I.call("ione_spell1"), I.call("ione_spell2")], [], func(_c2 = 0):
+					GameState.abilities["spell"] = true; GameState.lume = 100.0
+					world.hud.item_get("ab_spell"); world.audio.sfx("pickup_big")
+					world.toast(Data.t("tut_spell")); GameState.save())
+			elif given >= 3 and not GameState.flags.get("ione_ribbon", false):
+				_say([I.call("ione_ribbon")], [], func(_c2 = 0):
+					GameState.flags["ione_ribbon"] = true; _got("r_ione_ribbon"); world.audio.sfx("pickup_big"))
+			else:
+				GameState.save())
+		return
 	# as três cartas: condição do terceiro final
 	var letters := 0
 	for it in GameState.items.keys():

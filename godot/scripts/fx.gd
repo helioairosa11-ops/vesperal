@@ -32,7 +32,7 @@ func _ready() -> void:
 	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	glow.material = m
 	glow.z_index = 20
-	glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	glow.draw.connect(_draw_glow)
 	add_child(glow)
 	pix = Node2D.new()
@@ -48,6 +48,7 @@ func _ready() -> void:
 	gt.gradient = g; gt.fill = GradientTexture2D.FILL_RADIAL; gt.width = 64; gt.height = 64
 	gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1, 0.5)
 	radial = gt
+	radial = preload("res://scripts/vfx_atk.gd").glow()   # brilhos em degraus, do tamanho de píxel da arte
 
 static func _c(v) -> Color:
 	return v if v is Color else Color(v)
@@ -244,12 +245,12 @@ func _draw_glow() -> void:
 		if q["add"]:
 			_draw_part(glow, q)
 	for e in list:
-		if e["type"] != "atk":
+		if not e["type"] in ["atk", "cut"]:
 			_draw_fx(e)
 
 func _draw_pix() -> void:
 	for e in list:
-		if e["type"] == "atk":
+		if e["type"] in ["atk", "cut"]:
 			_draw_fx(e)
 
 func _draw_part(ci: CanvasItem, q: Dictionary) -> void:
@@ -289,21 +290,13 @@ func _draw_fx(e: Dictionary) -> void:
 	var k: float = e["t"] / e["life"]
 	match e["type"]:
 		"cut":
-			# entra depressa (0..30%), depois afina e desvanece
-			var grow := minf(1.0, k / 0.3); var fade := 1.0 if k < 0.3 else 1.0 - (k - 0.3) / 0.7
-			var ln: float = e["len"] * (0.55 + 0.45 * grow); var wd: float = e["wid"] * (0.4 + 0.6 * fade); var b: float = e["bend"]
-			glow.draw_set_transform(Vector2(e["x"], e["y"]), e["ang"], Vector2.ONE)
-			for pass_i in 2:
-				var L := ln * 1.12 if pass_i == 0 else ln
-				var Wd := wd * 2.1 if pass_i == 0 else wd
-				var pts := PackedVector2Array()
-				_qcurve(Vector2(-L / 2, 0), Vector2(0, -b - Wd), Vector2(L / 2, 0), pts)
-				_qcurve(Vector2(L / 2, 0), Vector2(0, -b + Wd * 0.35), Vector2(-L / 2, 0), pts)
-				var col: Color = e["edge"] if pass_i == 0 else e["core"]
-				col.a = (0.45 if pass_i == 0 else 0.95) * fade
-				if pts.size() >= 3 and not Geometry2D.triangulate_polygon(pts).is_empty():
-					glow.draw_colored_polygon(pts, col)
-			glow.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+			# risco do golpe em pixel art (vfx_atk.gd "cut"): cresce, afina e some em 4 quadros
+			var VA2 = preload("res://scripts/vfx_atk.gd")
+			var fi2 := mini(3, int(k * 4.0))
+			var sc2: float = 2.0 if e["len"] > 36.0 else 1.0
+			var at := Vector2(roundf(e["x"]), roundf(e["y"]))
+			VA2.draw(pix, "cut", fi2, at, sc2, e["edge"], 1.0, e["ang"])
+			VA2.draw(pix, "cutc", fi2, at, sc2, Color.WHITE, 1.0, e["ang"])
 		"flare":
 			var r: float = e["r"] * (0.7 + 0.5 * k); var a := (1.0 - k) * (1.0 - k)
 			var p := Vector2(e["x"], e["y"])

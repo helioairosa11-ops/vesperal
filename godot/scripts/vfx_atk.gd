@@ -2,7 +2,7 @@ extends RefCounted
 ## Folha de efeitos de ataque em pixel art (tools/gen_fx_atk.py): 1 píxel = 1 unidade do mundo.
 ## Camadas "slash", "burst", "orb", "ring" são brancas para tingir; "slashc" e "orbc" são o núcleo fixo.
 
-const ROWS := {"slash": {"y": 0, "n": 6, "w": 96, "h": 96}, "slashc": {"y": 96, "n": 6, "w": 96, "h": 96}, "burst": {"y": 192, "n": 5, "w": 40, "h": 40}, "orb": {"y": 232, "n": 4, "w": 20, "h": 20}, "orbc": {"y": 252, "n": 4, "w": 20, "h": 20}, "ring": {"y": 272, "n": 5, "w": 96, "h": 24}, "glow": {"y": 296, "n": 1, "w": 32, "h": 32}}
+const ROWS := {"slash": {"y": 0, "n": 6, "w": 96, "h": 96}, "slashc": {"y": 96, "n": 6, "w": 96, "h": 96}, "burst": {"y": 192, "n": 5, "w": 40, "h": 40}, "orb": {"y": 232, "n": 4, "w": 20, "h": 20}, "orbc": {"y": 252, "n": 4, "w": 20, "h": 20}, "ring": {"y": 272, "n": 5, "w": 96, "h": 24}, "glow": {"y": 296, "n": 1, "w": 32, "h": 32}, "cut": {"y": 328, "n": 4, "w": 56, "h": 16}, "cutc": {"y": 344, "n": 4, "w": 56, "h": 16}}
 static var tex: Texture2D
 static var glow_tex: AtlasTexture
 

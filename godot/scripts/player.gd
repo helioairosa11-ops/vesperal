@@ -106,6 +106,8 @@ func tick(dt: float) -> void:
 	wall_lock = maxf(0.0, wall_lock - dt)
 	parry_flash = maxf(0.0, parry_flash - dt * 3.0)
 	GameState.lume = minf(100.0, GameState.lume + dt * 0.6)
+	if GameState.lume >= 100.0 and not GameState.abilities.get("spell", false) and not GameState.flags.get("tip_lume_full", false):
+		GameState.flags["tip_lume_full"] = true; world.toast(Data.t("tip_lume_full"))
 	heal_glow = maxf(0.0, heal_glow - dt)
 	jump_buf = maxf(0.0, jump_buf - dt)
 	attack_buf = maxf(0.0, attack_buf - dt)
@@ -269,6 +271,8 @@ func _jump(v: float) -> void:
 func _try_actions(ax: float, up: bool, down: bool) -> void:
 	if _jp("heal") and on_ground:
 		_start_heal(); return
+	if _jp("spell") and action.is_empty():
+		_start_spell(); return
 	if _jp("dodge") and dodge_cd <= 0:
 		if on_ground or not air_dash:
 			_start_dodge(ax); return
@@ -292,6 +296,14 @@ func _try_actions(ax: float, up: bool, down: bool) -> void:
 		else:
 			nm = ATK[combo]["next"] if combo in ["l1", "l2"] and combo_t > 0 else "l1"
 		_start_attack(nm)
+
+## Centelha (startSpell do jogo web): gasta um terço do Lume e lança uma faísca de fogo
+func _start_spell() -> void:
+	if not GameState.abilities.get("spell", false):
+		return
+	if GameState.lume < 33:
+		world.toast(Data.t("msg_no_lume")); world.audio.sfx("ui_back"); return
+	action = {"type": "spell", "t": 0.0, "fired": false, "can_turn": false}
 
 func _start_attack(nm: String) -> void:
 	var d: Dictionary = ATK[nm]
@@ -376,6 +388,16 @@ func _update_action(dt: float) -> void:
 					vel.x *= 0.5
 		"parry":
 			if action["t"] >= action["dur"]:
+				action = {}
+		"spell":
+			vel.x = move_toward(vel.x, 0, 900 * dt)
+			if not action["fired"] and action["t"] > 0.14:
+				action["fired"] = true; GameState.lume -= 33.0
+				var dmg := 22.0
+				world.spawn_projectile({"pos": Vector2(cx + facing * 12, cy - 4), "vel": Vector2(facing * 380.0, 0), "size": Vector2(12, 10), "dmg": dmg,
+					"kind": "spark", "color": Color("#ffb040"), "life": 1.4, "trail": true, "player_spell": true})
+				world.audio.sfx("spell"); vel.x = -facing * 60.0
+			if action["t"] > 0.42:
 				action = {}
 		"heal":
 			if randf() < 0.5:

@@ -131,6 +131,18 @@ func _ready() -> void:
 		for i in 16: steps.append([0.4, "tap", "interact"])
 		steps += [[0.5, "boss_attack", "_pattern"], [1.1, "shot", "p1"], [0.8, "shot", "p2"], [0.8, "shot", "p3"], [0.25, "shot", "p4"], [0.25, "shot", "p5"], [0.25, "shot", "p6"], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "spell":
+		steps = [[0.3, "room", "r1_street"], [0.2, "place", "30"], [0.1, "spell_on", ""], [0.3, "tap", "spell"], [0.2, "shot", "s1"], [0.06, "shot", "s2"], [0.12, "shot", "s3"], [0.5, "tap", "spell"], [0.5, "tap", "spell"], [0.5, "tap", "spell"], [0.6, "shot", "s4"], [0.3, "quit", ""]]
+		seq = "b_x"
+	elif seq.begins_with("ts_"):
+		# golpes da protagonista com capturas logo a seguir (efeitos de impacto)
+		var id := seq.substr(3)
+		steps = [[0.4, "room", BOSS_ROOMS[id]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 8: steps.append([0.4, "tap", "interact"])
+		for i in 6:
+			steps += [[0.2, "face_boss", ""], [0.3, "release_dirs", ""], [0.1, "tap", "attack"], [0.06, "shot", "a%da" % i], [0.04, "shot", "a%db" % i], [0.05, "shot", "a%dc" % i], [0.2, "tap", "attack"], [0.06, "shot", "a%dd" % i], [0.05, "shot", "a%de" % i]]
+		steps.append([0.3, "quit", ""])
+		seq = "b_x"
 	elif seq.begins_with("t_"):
 		# trailer: luta a sério com o chefe (avança, golpeia, esquiva-se, salta, apara)
 		var id := seq.substr(2)
@@ -273,6 +285,10 @@ func _process(delta: float) -> void:
 	t = 0.0
 	idx += 1
 	var w = main.world
+	if s[1] == "spell_on":
+		GameState.abilities["spell"] = true; GameState.lume = 100.0
+		print("lume ", GameState.lume)
+		return
 	match s[1]:
 		"shot":
 			var img := get_viewport().get_texture().get_image()

@@ -472,7 +472,8 @@ func _combat() -> void:
 		if not is_instance_valid(pr) or not pr.has_method("reflect"):
 			continue
 		if pr.reflected:
-			var rb := {"rect": Rect2(pr.pos, pr.size), "dmg": pr.dmg * 1.4, "id": pr.aid, "projectile": true, "proj_kind": pr.kind, "kind": "reflect", "knock": 120.0, "src": player}
+			var sp: bool = pr.has_meta("spell")
+			var rb := {"rect": Rect2(pr.pos, pr.size), "dmg": pr.dmg if sp else pr.dmg * 1.4, "id": pr.aid, "projectile": true, "proj_kind": pr.kind, "kind": "spell" if sp else "reflect", "knock": 200.0 if sp else 120.0, "src": player}
 			for a in list:
 				if a == player or a == pr or not is_instance_valid(a) or not a.has_method("on_hit") or a.dead or a.has_method("reflect"):
 					continue
@@ -1092,12 +1093,22 @@ func _draw_props() -> void:
 	var pm: Dictionary = Data.props
 	var ptex := Data.tex("res://art/sprites/props.png")
 	var S: float = pm.get("S", 4)
+	# sombras de contacto: os objetos assentes no chão deixam de parecer a flutuar (também nas salas com arte gravada)
+	for pr in room.def.get("props", []):
+		var its = pm["items"].get(pr["k"])
+		if its != null and _grounded(its[0], S):
+			_shadow(Vector2(pr["x"] * T + T / 2.0, (pr["y"] + 1) * T), its[0][2] / S)
+	for it3 in interactables:
+		if it3["t"] in ["urn", "altar", "inscription"] and not (it3["t"] == "urn" and it3["hp"] <= 0):
+			var its2 = pm["items"].get(it3["t"])
+			if its2 != null:
+				_shadow(it3["p"], its2[0][2] / S)
 	for pr in (room.def.get("props", []) if room.layers.is_empty() else []):
 		var items = pm["items"].get(pr["k"])
 		if items == null:
 			continue
 		var it: Array = items[0]
-		var base := Vector2(pr["x"] * T + T / 2.0, (pr["y"] + 1) * T)
+		var base := Vector2(pr["x"] * T + T / 2.0, (pr["y"] + 1) * T + 1.0)
 		props_node.draw_texture_rect_region(ptex, Rect2(base - Vector2(it[4], it[5]) / S, Vector2(it[2], it[3]) / S), Rect2(it[0], it[1], it[2], it[3]), Color(0.85, 0.82, 0.86))
 	for it2 in interactables:
 		match it2["t"]:
@@ -1164,11 +1175,24 @@ func _draw_props() -> void:
 			_:
 				props_node.draw_rect(Rect2(q, Vector2(w["s"], w["s"])), wc)
 
+## o adereço tem a âncora nos pés (não está pendurado nem preso à parede)
+func _grounded(it: Array, _S: float) -> bool:
+	return float(it[5]) >= float(it[3]) * 0.85
+
+## sombra em píxeis por baixo de um objeto pousado: três degraus, sem gradiente
+func _shadow(p: Vector2, w: float) -> void:
+	var c := Vector2(roundf(p.x), roundf(p.y))
+	var hw := roundf(w * 0.5)
+	props_node.draw_rect(Rect2(c.x - hw - 2, c.y - 1, hw * 2 + 4, 2), Color(0, 0, 0, 0.28))
+	props_node.draw_rect(Rect2(c.x - hw, c.y - 2, hw * 2, 3), Color(0, 0, 0, 0.32))
+	props_node.draw_rect(Rect2(c.x - hw + 3, c.y - 2, hw * 2 - 6, 2), Color(0, 0, 0, 0.3))
+
 func _draw_prop_item(k: String, p: Vector2, ptex: Texture2D, S: float, pm: Dictionary, flip := false) -> void:
 	var items = pm["items"].get(k)
 	if items == null:
 		return
 	var it: Array = items[0]
+	p += Vector2(0, 1)   # assenta um píxel no chão
 	props_node.draw_set_transform(p, 0, Vector2(-1 if flip else 1, 1))
 	props_node.draw_texture_rect_region(ptex, Rect2(-Vector2(it[4], it[5]) / S, Vector2(it[2], it[3]) / S), Rect2(it[0], it[1], it[2], it[3]))
 	props_node.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

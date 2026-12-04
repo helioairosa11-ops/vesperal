@@ -67,7 +67,8 @@ func _draw() -> void:
 	var LW: float = bset.get("LW", 960.0); var LH: float = bset.get("LH", 360.0)
 	for li in layers.size():
 		var L: Dictionary = layers[li]
-		if art and (li == 0 or L["topRow"]):
+		# com pintura da região, as silhuetas lisas do jogo web antigo (reis, arcadas, colunas) já não se desenham
+		if art:
 			continue
 		var ox := -fmod(bx * L["p"], LW)
 		var max_y2 := maxf(0.0, room_h - vh)

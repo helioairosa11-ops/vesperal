@@ -42,6 +42,8 @@ func setup(o: Dictionary) -> void:
 	team = "enemy"
 	reflectable = o.get("reflectable", false); breakable = o.get("breakable", false); homing = o.get("homing", 0.0)
 	on_hit_cb = o.get("on_hit_cb"); unblockable = o.get("unblockable", false)
+	if o.get("player_spell", false):   # Centelha da protagonista: anda do lado dela, como um tiro devolvido
+		reflected = true; team = "player"; set_meta("spell", true)
 	aid = Actor.new_attack_id()
 	sh = Data.sheet("fx_proj")
 
