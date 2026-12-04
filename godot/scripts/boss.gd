@@ -136,6 +136,12 @@ func tick(dt: float) -> void:
 			else:
 				world.hud.dialogue(lines, [], func(_c = 0): self.intro = false)
 		return
+	# ataques sem sinal (feitiços, projéteis): a luz junta-se no boss enquanto se prepara — o jogador vê que vem aí alguma coisa
+	if not atk.is_empty() and atk["phase"] == "wind" and String(atk["s"].get("tell", "")) == "" and atk["name"] != "_repel" and randf() < 0.7:
+		var a := randf() * TAU; var rr := randf_range(26.0, 48.0)
+		var c0 := Vector2(cx, cy - (0.0 if K.get("center", false) else size.y * 0.25))
+		world.fx.emit({"x": c0.x + cos(a) * rr, "y": c0.y + sin(a) * rr, "vx": -cos(a) * rr * 3.0, "vy": -sin(a) * rr * 3.0, "life": 0.3,
+			"size": randf_range(1.0, 1.8), "color": eye_col.lightened(0.3), "add": true, "shrink": true})
 	# fases por percentagem de vida
 	while phase < phases.size() and hp / max_hp <= phases[phase]:
 		phase += 1
