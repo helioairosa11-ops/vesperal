@@ -131,6 +131,9 @@ func _ready() -> void:
 		for i in 16: steps.append([0.4, "tap", "interact"])
 		steps += [[0.5, "boss_attack", "_pattern"], [1.1, "shot", "p1"], [0.8, "shot", "p2"], [0.8, "shot", "p3"], [0.25, "shot", "p4"], [0.25, "shot", "p5"], [0.25, "shot", "p6"], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "padui":
+		steps = [[0.3, "room", "r1_street"], [0.2, "tpos", "26,15"], [0.1, "pad_on", ""], [0.8, "shot", "p1"], [0.2, "tap", "pause"], [0.6, "shot", "p2"], [0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq == "wpn":
 		# vídeo: as seis armas, uma a uma, contra inimigos no salão do trono
 		steps = [[0.1, "spell_on", ""], [0.4, "room", "r7_throne"], [0.2, "place", "14"], [0.8, "release_dirs", ""]]
@@ -319,6 +322,13 @@ func _process(delta: float) -> void:
 	t = 0.0
 	idx += 1
 	var w = main.world
+	if s[1] == "pad_on":
+		Settings.pad = true
+		return
+	if s[1] == "tpos":
+		var xy := String(s[2]).split(",")
+		main.world.player.pos = Vector2(float(xy[0]) * 20.0, float(xy[1]) * 20.0 - main.world.player.size.y); main.world.player.vel = Vector2.ZERO
+		return
 	if s[1] == "weapon":
 		GameState.weapon_id = String(s[2])
 		if not GameState.weapons.has(s[2]): GameState.weapons.append(String(s[2]))

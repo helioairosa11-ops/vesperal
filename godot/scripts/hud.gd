@@ -414,10 +414,10 @@ func _draw_prompt(_W: float) -> void:
 	var u := vs.y / 900.0
 	var sp: Vector2 = world.get_viewport().get_canvas_transform() * (prompt_at + Vector2(0, -16))
 	var bob := sin(Time.get_ticks_msec() / 1000.0 * 3.0) * 3.0 * u
-	var key := Settings.key_label(int(Settings.keys_for("interact")[0])) if not Settings.keys_for("interact").is_empty() else "E"
+	var key := Settings.act_label("interact")
 	var fs := 17.0 * u
 	var tw := UI.text_w(UI.f_label, prompt, fs, 0.04)
-	var kw := UI.text_w(UI.f_label, key, 15 * u) + 16 * u
+	var kw := maxf(24 * u, UI.text_w(UI.f_label, key, 15 * u) + 16 * u)
 	var h := 38.0 * u
 	var ic := 44.0 * u
 	var w := ic * 0.6 + kw + tw + 58.0 * u
@@ -430,9 +430,7 @@ func _draw_prompt(_W: float) -> void:
 		var iw := ic * minf(1.0, asp); var ih := ic / maxf(1.0, asp)
 		c.draw_texture_rect(itex, Rect2(icr.get_center() - Vector2(iw, ih) / 2.0, Vector2(iw, ih)), false)
 	var kr := Rect2(icr.end.x + 6 * u, r.get_center().y - 12 * u, kw, 24 * u)
-	c.draw_rect(kr, Color(0.06, 0.04, 0.06, 0.95))
-	c.draw_rect(kr, Color(UI.GOLD, 0.8), false, maxf(1.0, u * 1.2))
-	UI.text(c, UI.f_label, key, Vector2(kr.get_center().x, kr.get_center().y + 5.5 * u), 15 * u, Color("#ffd8a0"), 1)
+	UI.glyph(c, "interact", kr.get_center(), 24 * u)
 	UI.text(c, UI.f_label, prompt, Vector2(kr.end.x + 12 * u, r.get_center().y + fs * 0.33), fs, Color("#f3e8d6"), 0, 0.04)
 	c.draw_set_transform(Vector2.ZERO, 0, Vector2(K, K))
 

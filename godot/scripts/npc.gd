@@ -102,7 +102,7 @@ func _talk_ione() -> void:
 				_say([I.call("ione_spell1"), I.call("ione_spell2")], [], func(_c2 = 0):
 					GameState.abilities["spell"] = true; GameState.lume = 100.0
 					world.hud.item_get("ab_spell"); world.audio.sfx("pickup_big")
-					world.toast(Data.t("tut_spell")); GameState.save())
+					world.toast(Data.t("tut_spell", {"k": Settings.act_label("spell")})); GameState.save())
 			elif given >= 3 and not GameState.flags.get("ione_ribbon", false):
 				_say([I.call("ione_ribbon")], [], func(_c2 = 0):
 					GameState.flags["ione_ribbon"] = true; _got("r_ione_ribbon"); world.audio.sfx("pickup_big"))

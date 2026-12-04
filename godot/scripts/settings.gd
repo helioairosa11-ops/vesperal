@@ -33,6 +33,39 @@ func _detect_lang() -> String:
 	var l := OS.get_locale_language()
 	return l if l in LANGS else "en"
 
+## comando: fica ativo quando se mexe num comando e volta ao teclado quando se carrega numa tecla ou no rato
+var pad := false
+signal device_changed
+
+func _input(e: InputEvent) -> void:
+	var now := pad
+	if e is InputEventJoypadButton and e.pressed:
+		now = true
+	elif e is InputEventJoypadMotion and absf(e.axis_value) > 0.5:
+		now = true
+	elif (e is InputEventKey and e.pressed) or (e is InputEventMouseButton and e.pressed):
+		now = false
+	if now != pad:
+		pad = now; device_changed.emit()
+
+const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_LEFT_SHOULDER: "LB",
+	JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_BACK: "View", JOY_BUTTON_START: "Menu", JOY_BUTTON_LEFT_STICK: "LS", JOY_BUTTON_RIGHT_STICK: "RS",
+	JOY_BUTTON_DPAD_UP: "↑", JOY_BUTTON_DPAD_DOWN: "↓", JOY_BUTTON_DPAD_LEFT: "←", JOY_BUTTON_DPAD_RIGHT: "→"}
+
+## nome do botão do comando para uma ação (o gatilho RT na Centelha)
+func pad_label(a: String) -> String:
+	if a == "spell":
+		return "RT"
+	var bs: Array = PADS.get(a, [])
+	return PAD_NAMES.get(bs[0], "?") if not bs.is_empty() else ""
+
+## o que mostrar no ecrã para uma ação: botão do comando ou tecla, conforme o que se está a usar
+func act_label(a: String) -> String:
+	if pad:
+		return pad_label(a)
+	var ks: Array = keys_for(a)
+	return key_label(int(ks[0])) if not ks.is_empty() else ""
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	s = defaults()
@@ -135,6 +168,9 @@ func apply_keys() -> void:
 		for b in PADS.get(a, []):
 			var j := InputEventJoypadButton.new(); j.button_index = b as JoyButton
 			InputMap.action_add_event(a, j)
+	# Centelha também no gatilho direito (RT)
+	var rt := InputEventJoypadMotion.new(); rt.axis = JOY_AXIS_TRIGGER_RIGHT; rt.axis_value = 1.0
+	InputMap.action_add_event("spell", rt)
 	for pair in [["left", JOY_AXIS_LEFT_X, -1.0], ["right", JOY_AXIS_LEFT_X, 1.0], ["up", JOY_AXIS_LEFT_Y, -1.0], ["down", JOY_AXIS_LEFT_Y, 1.0]]:
 		var m := InputEventJoypadMotion.new(); m.axis = pair[1]; m.axis_value = pair[2]
 		InputMap.action_add_event(pair[0], m)

@@ -704,6 +704,26 @@ func _draw_credits(_p: Dictionary, vs: Vector2, u: float, a: float) -> void:
 # música licenciada dos chefes (CC-BY: o crédito tem de aparecer)
 const BOSS_MUSIC := "“Leap Into Eternity (Live Orchestra)” — Matthew Pablo (CC-BY 3.0) · “Arcanos, Sorcerer of the Old Banished Woods” — Philémon Weber (Helmet) (CC-BY 4.0) · “Epic Boss Battle” — Juhani Junkala (SubspaceAudio) (CC0) · “Heroic Demise” — Matthew Pablo (CC-BY 3.0) · “The Machine Has Become Self Aware” — HitCtrl (CC-BY 3.0) · “Demon Lord” — Scott Elliott (Scrabbit) (CC-BY 4.0) · “Dark Descent” — Matthew Pablo (CC-BY 3.0) · “Evil Approach” — nene (CC0) · “Fall of Nightmares” — nene, Helena Kesti & Matias Lindgren (CC0) · “Church Combat” — Centurion_of_war (CC-BY 4.0) · “Chapel of Hate” — FoxSynergy (CC-BY 3.0) · “Battle Theme A” — cynicmusic (CC0) · “Wasteland Showdown” — Matthew Pablo (CC-BY 3.0) · “New Sunrise” — nene (CC0) · “Solemn March” — Yubatake (CC-BY 4.0) · “Sigil” — Kistol (CC0) · Voz de esforço: “Effort Sounds (Male)” — VoiceBosch (CC-BY-SA 4.0) · OpenGameArt.org"
 
+## botão de uma ação no ecrã: botão colorido do comando Xbox (A verde, B vermelho, X azul, Y amarelo),
+## pílula escura para LB/RB/RT/View/Menu, ou tecla do teclado — conforme o que se está a usar. Devolve a largura.
+const PAD_COL := {"A": Color("#5fb83a"), "B": Color("#d8443a"), "X": Color("#3a7fd8"), "Y": Color("#e8b830")}
+func glyph(c: CanvasItem, a: String, center: Vector2, h: float, alpha := 1.0) -> float:
+	var lab := Settings.act_label(a)
+	if Settings.pad and PAD_COL.has(lab):
+		var r := h * 0.5
+		c.draw_circle(center, r, Color(0.05, 0.04, 0.05, 0.9 * alpha))
+		c.draw_circle(center, r * 0.86, Color(PAD_COL[lab], alpha))
+		c.draw_arc(center, r * 0.86, 0, TAU, 24, Color(1, 1, 1, 0.35 * alpha), maxf(1.0, h * 0.05), true)
+		text(c, f_label, lab, Vector2(center.x, center.y + h * 0.22), h * 0.62, Color(1, 1, 1, alpha), 1)
+		return h
+	var fs := h * 0.6
+	var w := maxf(h, text_w(f_label, lab, fs) + h * 0.6)
+	var rr := Rect2(center.x - w / 2.0, center.y - h / 2.0, w, h)
+	c.draw_rect(rr, Color(0.06, 0.04, 0.06, 0.95 * alpha))
+	c.draw_rect(rr, Color(GOLD, 0.8 * alpha), false, maxf(1.0, h * 0.05))
+	text(c, f_label, lab, Vector2(center.x, center.y + fs * 0.36), fs, Color(Color("#ffd8a0"), alpha), 1)
+	return w
+
 # ================================================================== ecrãs
 func confirm(msg: String, yes: Callable) -> void:
 	var p := {}
@@ -806,7 +826,8 @@ func open_settings() -> void:
 							"value": func() -> String:
 								var labs: Array = []
 								for code in S.keys_for(act): labs.append(S.key_label(int(code)))
-								return " / ".join(labs)})
+								var pl: String = S.pad_label(act)
+								return " / ".join(labs) + ("   |   " + pl if pl != "" else "")})
 					out.append({"label": Data.t("set_reset_keys"), "action": func(): S.reset_keys()})
 					out.append({"type": "note", "label": Data.t("set_pad_layout_pc")})
 				"access":
