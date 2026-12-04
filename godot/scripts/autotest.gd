@@ -61,6 +61,8 @@ func _ready() -> void:
 			[0.3, "room", "r1_plaza"], [0.1, "place", "4"], [0.4, "tap", "interact"], [0.5, "shot", "d1"], [0.0, "give", "ember_1"], [0.0, "give", "ember_2"], [0.0, "give", "ember_3"], [0.0, "give", "ember_4"], [0.0, "give", "ember_5"],
 			[0.3, "tap", "interact"], [1.2, "shot", "d2"], [0.3, "room", "r1_crypt"], [0.1, "place", "8"], [0.4, "tap", "interact"], [0.6, "shot", "s1"], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "wk":
+		steps = [[0.4, "room", "r2_battlement"], [0.1, "place", "40"], [6.0, "shot", "w1"], [0.1, "room", "r2_wall"], [0.1, "place", "12"], [6.0, "shot", "w2"], [0.3, "quit", ""]]
 	elif seq == "trials":
 		steps = [[0.05, "defeat", "caedmon"], [0.0, "defeat", "hilde"], [0.4, "room", "r1_sanct"], [0.1, "place", "19"], [0.4, "tap", "interact"], [0.8, "shot", "t1"],
 			[0.1, "place", "7"], [0.3, "tap", "interact"], [0.6, "shot", "t2"], [0.3, "call", "start_echo:caedmon"], [1.0, "shot", "t3"], [0.5, "boss_hp", "0.0"], [4.0, "shot", "t4"], [2.0, "shot", "t5"], [0.3, "quit", ""]]

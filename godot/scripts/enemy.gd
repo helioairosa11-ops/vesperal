@@ -313,6 +313,7 @@ func walk(dir: int, speed: float, dt: float) -> bool:
 		vel.x = move_toward(vel.x, 0, 900 * dt); return true
 	if (on_ground and ledge_ahead(dir)) or wall_ahead(dir):
 		vel.x = 0; return false
+	_walk_spd = speed
 	vel.x = move_toward(vel.x, dir * speed * K.get("speed_mult", 1.0), 1100 * dt)
 	return true
 
@@ -1169,11 +1170,15 @@ func current_frame() -> Dictionary:
 		var mv: Dictionary = A["move"]
 		if mv.get("stride", 0.0) > 0 and not flying:
 			return Data.frame(sh, "move", (_dist / (float(mv["stride"]) * bulk)) * mv["frames"].size())
+		if not flying and _walk_spd > 1.0:
+			# sem passada medida: o andar avança com a distância percorrida (mais depressa = passos mais rápidos)
+			return Data.frame(sh, "move", _dist * float(mv.get("fps", 8)) / _walk_spd)
 		return _timed("move")
 	return _timed("idle")
 
 var _death_t := 0.0
 var _dist := 0.0
+var _walk_spd := 0.0
 var _was_air := false
 var _land_t := 9.0
 ## material e cor da cinza (VS.NATURE e cfg.ashCol do jogo web)
@@ -1237,9 +1242,8 @@ func _draw() -> void:
 	draw_set_transform(L[0], L[1], Vector2(facing * bulk * L[2].x, bulk * L[2].y))
 	Data.draw_frame(self, sh, f, mod)
 	# fusão com o quadro seguinte na reta final de cada quadro: a animação parece ter mais quadros (mais suave)
-	if not nf.is_empty() and nf != f and bk > 0.45 and not dead:
-		var w := smoothstep(0.45, 1.0, bk) * 0.85
-		Data.draw_frame(self, sh, nf, Color(1, 1, 1, w))
+	if false and not nf.is_empty() and nf != f and bk > 0.45:
+		Data.draw_frame(self, sh, nf, Color(1, 1, 1, bk))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 ## chefes com fogo no corpo (Rei, Seraphine, Autómato...): as chamas tremem (shader) e largam faúlhas

@@ -192,9 +192,17 @@ func die() -> void:
 	GameState.abilities["dash"] = true
 	world.on_boss_defeated(self)
 
-## o corpo fica no chão (não desaparece como os inimigos comuns)
+## o corpo desfaz-se em cinza e a pá some-se com ele (nada fica parado no chão)
+var _fade := 0.0
 func _process(delta: float) -> void:
 	_proc(delta)
+	if dead:
+		_fade += delta
+		if _fade > 2.2:
+			modulate.a = clampf(1.0 - (_fade - 2.2) / 1.2, 0.0, 1.0)
+			if modulate.a <= 0.0:
+				visible = false
+				if eye_light: eye_light.visible = false
 
 func current_frame() -> Dictionary:
 	if intro:

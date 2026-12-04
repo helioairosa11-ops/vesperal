@@ -71,13 +71,15 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1600, 'height': 900})
     pg.goto('http://127.0.0.1:8765/index.html?debug=1'); pg.wait_for_timeout(3000)
     print('deco corrigido:', pg.evaluate(PATCH, (ROOT / 'js/render/deco.js').read_text(encoding='utf-8')))
+    # as construções grandes do jogo web (torre, trabuco, calvário...) são desenhos lisos da arte antiga: não passam para o Godot
+    pg.evaluate("() => { VS.Deco.drawStructs = () => {}; }")
     pg.evaluate("() => { VS.App.newGame(0); }"); pg.wait_for_timeout(2500)
     pg.evaluate("() => { if (VS.UI.dlg) VS.UI.dlgEnd(-1); VS.App.game.cutscene = false; VS.App.game.script = null; }")
     ids = [k for k in pg.evaluate("() => Object.keys(VS.ROOMS)") if k.startswith(PREFIX)]
     regions = set()
     for rid in ids:
         o = pg.evaluate(JS, [rid, 2.5])
-        png(OUT / f'{rid}_tiles.png', o.pop('tiles')); png(OUT / f'{rid}_back.png', o.pop('back'))
+        o.pop('tiles'); png(OUT / f'{rid}_back.png', o.pop('back'))   # os tiles do Godot já foram retocados: não se tocam
         (OUT / f'{rid}.json').write_text(json.dumps(o, ensure_ascii=False), encoding='utf-8')
         regions.add(o['region'])
         print(rid, o['pw'], o['ph'], 'chamas', len(o['flames']), 'luzes', len(o['lights']), 'frente', len(o['front']))
