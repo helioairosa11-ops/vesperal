@@ -403,6 +403,23 @@ func _combat() -> void:
 				fx.ash_orbs(it["p"] + Vector2(0, -8), 2)
 				GameState.ash += 3
 				audio.sfx("break", 0.8)
+	# projéteis devolvidos com o parry e notas/cacos cortados com a arma
+	for pr in list:
+		if not is_instance_valid(pr) or not pr.has_method("reflect"):
+			continue
+		if pr.reflected:
+			var rb := {"rect": Rect2(pr.pos, pr.size), "dmg": pr.dmg * 1.4, "id": pr.aid, "projectile": true, "proj_kind": pr.kind, "kind": "reflect", "knock": 120.0, "src": player}
+			for a in list:
+				if a == player or a == pr or not is_instance_valid(a) or not a.has_method("on_hit") or a.dead or a.has_method("reflect"):
+					continue
+				if a == boss and not boss_active:
+					continue
+				if rb["rect"].intersects(a.hurtbox()) and not a.already_hit(rb["id"]):
+					a.on_hit(rb); pr.queue_free_safe(); break
+		elif pr.breakable:
+			for box in player.attack_boxes:
+				if box["rect"].intersects(Rect2(pr.pos, pr.size)):
+					audio.sfx("note", 0.4); pr.queue_free_safe(); break
 	# golpes dos inimigos na protagonista
 	for a in list:
 		if a == player or not is_instance_valid(a) or not ("attack_boxes" in a):

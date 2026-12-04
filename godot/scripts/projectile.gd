@@ -13,6 +13,10 @@ var light: PointLight2D
 var color := Color("#ffb060")
 var trail := false
 var parryable := true
+var reflectable := false   # devolve-se com o parry (fere quem o lançou)
+var breakable := false     # corta-se com a arma
+var reflected := false
+var homing := 0.0
 var solid := true
 var on_wall := ""   # "fire": deixa uma poça de fogo onde bate (o metal fundido do Fundidor)
 # igual a PROJ em js/render/enemy_render.js: [animação, modo, tamanho nominal]
@@ -34,6 +38,7 @@ func setup(o: Dictionary) -> void:
 	color = o.get("color", Color("#ffb060")); trail = o.get("trail", false)
 	parryable = o.get("parryable", true); solid = o.get("solid", true); on_wall = o.get("on_wall", "")
 	team = "enemy"
+	reflectable = o.get("reflectable", false); breakable = o.get("breakable", false); homing = o.get("homing", 0.0)
 	aid = Actor.new_attack_id()
 	sh = Data.sheet("fx_proj")
 
@@ -54,9 +59,14 @@ func tick(dt: float) -> void:
 	if life <= 0:
 		queue_free(); return
 	vel.y += grav * dt
+	if homing > 0 and not reflected and is_instance_valid(world.player):
+		var want: Vector2 = (Vector2(world.player.cx, world.player.cy) - Vector2(cx, cy)).normalized() * vel.length()
+		vel = vel.lerp(want, clampf(homing * dt, 0.0, 1.0))
 	pos += vel * dt
 	spin += dt * 8.0
 	attack_boxes.clear()
+	if reflected:
+		return
 	attack_boxes.append({"rect": Rect2(pos, size), "dmg": dmg, "id": aid, "parryable": parryable, "knock": 150.0, "src": self, "projectile": true, "fire": fire})
 	if solid and world.room.solid_at(Vector2(cx, cy)):
 		if on_wall == "fire":
@@ -67,6 +77,14 @@ func tick(dt: float) -> void:
 		world.fx.emit({"x": cx, "y": cy, "vx": randf_range(-10, 10), "vy": randf_range(-10, 10), "life": 0.35, "size": size.x * 0.35, "color": color, "add": true, "shrink": true})
 	elif fire and randf() < 0.6:
 		world.fx.ember(Vector2(cx, cy))
+
+## parry num projétil devolvível: volta para quem o lançou (ou para trás), mais rápido
+func reflect() -> void:
+	reflected = true; team = "player"; homing = 0.0; life = maxf(life, 2.0)
+	var tgt = world.boss if world.boss != null and is_instance_valid(world.boss) and not world.boss.dead else null
+	var sp := maxf(220.0, vel.length() * 1.4)
+	vel = (Vector2(tgt.cx, tgt.cy - 8) - Vector2(cx, cy)).normalized() * sp if tgt != null else -vel * 1.4
+	color = Color(1, 0.95, 0.7); aid = Actor.new_attack_id()
 
 func queue_free_safe() -> void:
 	world.fx.burst(Vector2(cx, cy), 8, color, 90.0, true)

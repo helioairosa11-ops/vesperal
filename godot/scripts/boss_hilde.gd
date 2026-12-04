@@ -149,7 +149,13 @@ func _draw() -> void:
 			var k := (i + 0.5) / 14.0
 			var p := h.lerp(tp, k) + Vector2(0, sin(k * PI) * 6)
 			draw_circle(p, 1.3, Color("#2a2420"))
-		draw_rect(Rect2(tp - Vector2(6, 5), Vector2(12, 10)), Color("#ff8030"))
+		var px := Data.sheet("fx_proj")
+		if not px.is_empty() and Data.has_anim(px, "tongs"):
+			draw_set_transform(tp, 0, Vector2(facing, 1))
+			Data.draw_frame(self, px, Data.frame(px, "tongs", t * 10.0))
+			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		else:
+			draw_circle(tp, 5.0, Color("#ff8030"))
 	if anvil_x >= 0:
 		draw_rect(Rect2(anvil_x - position.x - 16, arena["floor"] - position.y - 3, 32, 3), Color(1, 0.2, 0.1, 0.5 + 0.3 * sin(t * 18)))
 	for c in cols:

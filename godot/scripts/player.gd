@@ -421,7 +421,10 @@ func _parried(box: Dictionary) -> void:
 	if src != null and is_instance_valid(src) and src.has_method("on_parried") and not box.get("projectile", false):
 		src.on_parried()
 	elif box.get("projectile", false) and src != null and is_instance_valid(src):
-		src.queue_free_safe()
+		if src.get("reflectable"):
+			src.reflect()
+		else:
+			src.queue_free_safe()
 
 func is_fire(box: Dictionary) -> bool:
 	if box.get("fire", false):
