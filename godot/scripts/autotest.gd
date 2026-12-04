@@ -42,6 +42,17 @@ func _ready() -> void:
 			steps += [[0.05, "room", rm], [0.05, "place", "3"], [0.15, "press", "right"], [0.5, "tap", "jump"], [0.5, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "attack"], [0.4, "release", "right"]]
 		steps.append([0.3, "quit", ""])
 		seq = "b_x"
+	elif seq == "traps":
+		for rp in [["r1_cemetery", "13"], ["r1_crypt", "29"], ["r2_wall", "36"], ["r2_armory", "21"], ["r3_foundry", "42"], ["r3_foundry", "54"]]:
+			steps += [[0.05, "room", rp[0]], [0.05, "place", rp[1]], [0.6, "shot", rp[0] + "_a"], [0.7, "shot", rp[0] + "_b"], [0.6, "shot", rp[0] + "_c"]]
+		steps.append([0.3, "quit", ""])
+		seq = "b_x"
+	elif seq == "allrooms":
+		# carrega todas as salas, anda um pouco e ataca: apanha erros de script em qualquer sala
+		for rm in Data.rooms.keys():
+			steps += [[0.05, "room", rm], [0.05, "place", "3"], [0.05, "press", "right"], [0.35, "tap", "attack"], [0.2, "release", "right"]]
+		steps.append([0.3, "quit", ""])
+		seq = "b_x"
 	elif seq.begins_with("t_"):
 		# trailer: luta a sério com o chefe (avança, golpeia, esquiva-se, salta, apara)
 		var id := seq.substr(2)

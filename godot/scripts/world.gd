@@ -195,6 +195,11 @@ func _spawn_entities() -> void:
 					boss.setup_boss(e["boss"], e)
 					boss.visible = false
 					actors.add_child(boss)
+			"trap":
+				var tr = preload("res://scripts/trap.gd").new()
+				tr.world = self
+				tr.setup(e)
+				actors.add_child(tr)
 			"door":
 				var d := {"x": x, "y": y, "w": int(e.get("w", 1)), "h": int(e.get("h", 1)), "open": String(e.get("open", "")), "shut": false, "k": 0.0}
 				d["shut"] = _door_shut(d)
