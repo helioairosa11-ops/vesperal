@@ -116,6 +116,16 @@ func rect_solid(r: Rect2) -> bool:
 	return false
 
 ## move um corpo AABB (b.pos = canto superior esquerdo, b.size, b.vel) contra a grelha
+## plataformas móveis da sala (world.gd mexe-as): pisam-se por cima como as de madeira
+var movers: Array = []   # [{"r": Rect2, "d": Vector2}]
+
+func _mover_under(b, was_bottom: float, bottom: float) -> Variant:
+	for m in movers:
+		var r: Rect2 = m["r"]
+		if b.pos.x + b.size.x > r.position.x + 1 and b.pos.x < r.end.x - 1 and was_bottom <= r.position.y + 2.0 and bottom >= r.position.y - 0.01:
+			return m
+	return null
+
 func move_body(b, dt: float) -> Dictionary:
 	var res := {"hit_x": 0, "hit_y": 0, "landed": false, "ceiling": false}
 	var dx: float = b.vel.x * dt
@@ -142,6 +152,12 @@ func move_body(b, dt: float) -> Dictionary:
 		var step := sy * 4.0 if absf(dy) > 4.0 else dy
 		b.pos.y += step
 		var blocked := rect_solid(Rect2(b.pos, b.size))
+		if not blocked and sy > 0 and not b.drop_through and not movers.is_empty():
+			var mv = _mover_under(b, was_bottom, b.pos.y + b.size.y)
+			if mv != null:
+				b.pos.y = mv["r"].position.y - b.size.y
+				res["landed"] = true; b.on_ground = true; b.vel.y = 0.0
+				return _ground_check(b, res)
 		if not blocked and sy > 0 and not b.drop_through:
 			var bottom: float = b.pos.y + b.size.y
 			var ty := floori(bottom / T)
@@ -172,6 +188,8 @@ func _ground_check(b, res: Dictionary) -> Dictionary:
 	if not b.on_ground and b.vel.y >= 0:
 		b.pos.y += 1
 		if rect_solid(Rect2(b.pos, b.size)):
+			b.on_ground = true
+		elif not b.drop_through and not movers.is_empty() and _mover_under(b, b.pos.y + b.size.y - 1.5, b.pos.y + b.size.y) != null:
 			b.on_ground = true
 		elif not b.drop_through:
 			var bottom: float = b.pos.y + b.size.y
@@ -285,6 +303,26 @@ func _draw_layers() -> void:
 ## plataformas (=): tira pintada do material da região (pontas + meio repetido), alinhada pela linha onde se pisa
 const PLAT_MAT := {"r1": "wood", "r2": "stone", "r3": "grate", "r4": "swamp", "r5": "wood", "r6": "cathedral", "r7": "marble"}
 static var _plat_meta: Dictionary = {}
+## uma tábua solta (plataformas móveis) com a mesma arte das plataformas da região
+func draw_plank_at(ci: CanvasItem, x: float, y: float, w: float) -> void:
+	if _plat_meta.is_empty():
+		var fj := FileAccess.open("res://data/platforms.json", FileAccess.READ)
+		if fj: _plat_meta = JSON.parse_string(fj.get_as_text())
+	var mat: String = PLAT_MAT.get(String(def.get("region", "r1")), "wood")
+	var M: Dictionary = _plat_meta.get(mat, {})
+	if M.is_empty():
+		ci.draw_rect(Rect2(x, y, w, 6), Color("#4a3426")); return
+	var tex := Data.tex("res://art/tiles/plat_%s.png" % mat)
+	var dn: float = M["dens"]; var sw: float = M["w"]; var sh2: float = M["h"]; var cap: float = M["cap"]
+	var top := y - float(M["top"]) / dn; var hh := sh2 / dn
+	ci.draw_rect(Rect2(x + 2, y + 4, w - 4, 4), Color(0, 0, 0, 0.22))
+	var capw := minf(cap / dn, w / 2.0)
+	ci.draw_texture_rect_region(tex, Rect2(x, top, capw, hh), Rect2(0, 0, capw * dn, sh2))
+	ci.draw_texture_rect_region(tex, Rect2(x + w - capw, top, capw, hh), Rect2(sw - capw * dn, 0, capw * dn, sh2))
+	var mid := w - capw * 2
+	if mid > 0:
+		ci.draw_texture_rect_region(tex, Rect2(x + capw, top, mid, hh), Rect2(cap, 0, minf(mid * dn, sw - cap * 2), sh2))
+
 func _draw_planks() -> void:
 	if _plat_meta.is_empty():
 		var fj := FileAccess.open("res://data/platforms.json", FileAccess.READ)

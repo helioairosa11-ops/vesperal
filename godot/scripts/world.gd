@@ -196,13 +196,24 @@ func _spawn_entities() -> void:
 					boss.setup_boss(e["boss"], e)
 					boss.visible = false
 					actors.add_child(boss)
+			"platform":
+				var mp := {"a": Vector2(x * T, y * T), "b": Vector2(float(e.get("tx", x)) * T, float(e.get("ty", y)) * T), "w": float(e.get("w", 3)) * T,
+					"period": float(e.get("period", 4.0)), "phase": float(e.get("phase", 0.0)), "t": 0.0}
+				mp["r"] = Rect2(mp["a"], Vector2(mp["w"], 8)); mp["d"] = Vector2.ZERO
+				room.movers.append(mp)
+			"lever":
+				var lid := String(e.get("id", ""))
+				var pulled: bool = GameState.flags.get("lever_" + lid, false) or GameState.flags.get("short_" + String(e.get("door", "")), false)
+				interactables.append({"t": "lever", "p": Vector2(x * T + 10, (y + 1) * T), "id": lid, "door": String(e.get("door", "")), "pulled": pulled})
+			"shrine":
+				interactables.append({"t": "shrine", "p": Vector2(x * T + 10, (y + 1) * T), "item": String(e.get("item", "")), "id": "shrine_%s_%d" % [room.id, x]})
 			"trap":
 				var tr = preload("res://scripts/trap.gd").new()
 				tr.world = self
 				tr.setup(e)
 				actors.add_child(tr)
 			"door":
-				var d := {"x": x, "y": y, "w": int(e.get("w", 1)), "h": int(e.get("h", 1)), "open": String(e.get("open", "")), "shut": false, "k": 0.0}
+				var d := {"x": x, "y": y, "w": int(e.get("w", 1)), "h": int(e.get("h", 1)), "open": String(e.get("open", "")), "shut": false, "k": 0.0, "id": String(e.get("id", ""))}
 				d["shut"] = _door_shut(d)
 				d["k"] = 1.0 if d["shut"] else 0.0
 				doors.append(d)
@@ -264,11 +275,52 @@ func _door_shut(d: Dictionary) -> bool:
 	var o: String = d["open"]
 	if o == "bossgate":
 		return boss_active
-	if o.begins_with("boss:"):
-		return not GameState.bosses.get(o.substr(5), false)
-	if o.begins_with("embers"):
-		return true
+	if GameState.flags.get("short_" + String(d.get("id", "")), false):
+		return false
+	var kv := o.split(":")
+	match kv[0]:
+		"boss": return not GameState.bosses.get(kv[1], false)
+		"flag": return not GameState.flags.get(kv[1], false)
+		"ability": return not GameState.abilities.get(kv[1], false)
+		"key", "embers", "side": return true
 	return false
+
+func embers_count() -> int:
+	var n := 0
+	for i in range(1, 7):
+		if GameState.has("ember_%d" % i) or GameState.flags.get("ember_given_%d" % i, false):
+			n += 1
+	return n
+
+## portas que se abrem à mão: chave, brasas (o portão do palácio) ou atalho por um dos lados
+func _door_interact(d: Dictionary) -> void:
+	var kv: PackedStringArray = String(d["open"]).split(":")
+	var ok := false
+	match kv[0]:
+		"side":
+			ok = true; toast(Data.t("msg_shortcut"))
+		"key":
+			if GameState.has(kv[1]):
+				ok = true; toast(Data.t("msg_unlocked"))
+			else:
+				audio.sfx("ui_back"); toast(Data.t("msg_locked"))
+		"embers":
+			var need := int(kv[1])
+			if embers_count() >= need:
+				ok = true; toast(Data.t("msg_palace_open"))
+			else:
+				audio.sfx("ui_back"); toast(Data.t("msg_need_embers").replace("{n}", str(need)).replace("{have}", str(embers_count())))
+	if ok:
+		GameState.flags["short_" + String(d["id"])] = true; GameState.save()
+		_refresh_doors()
+
+func _pull_lever(it: Dictionary) -> void:
+	it["pulled"] = true
+	GameState.flags["lever_" + String(it["id"])] = true
+	if it["door"] != "":
+		GameState.flags["short_" + String(it["door"])] = true
+	audio.sfx("lever"); toast(Data.t("msg_lever")); GameState.save()
+	_refresh_doors(); props_node.queue_redraw()
 
 func _apply_door(d: Dictionary) -> void:
 	for i in d["w"]:
@@ -346,6 +398,7 @@ func _physics_process(delta: float) -> void:
 	_step(STEP)
 
 func _step(dt: float) -> void:
+	_movers_step(dt)
 	for a in actors.get_children():
 		if is_instance_valid(a) and a.has_method("tick") and (a != boss or boss_active or boss.dead):
 			a.tick(dt)
@@ -467,21 +520,45 @@ func _interact(_dt: float) -> void:
 	var best = null; var bd := 1e9
 	if player.action.is_empty() and player.on_ground and not cutscene:
 		for it in interactables:
-			if not it["t"] in ["altar", "inscription", "npc", "item"]:
+			if not it["t"] in ["altar", "inscription", "npc", "item", "lever", "shrine"]:
+				continue
+			if it["t"] == "lever" and it["pulled"]:
+				continue
+			if it["t"] == "shrine" and GameState.flags.get(it["id"], false):
 				continue
 			var p: Vector2 = it["p"]
 			var d: float = absf(p.x - pp.x) + absf(p.y - pp.y) * 0.5 + (14.0 if (p.x - pp.x) * player.facing < -4 else 0.0)
 			var rng: float = 34.0 if it["t"] == "npc" else 28.0
 			if d < rng and d < bd:
 				best = it; bd = d
+	if player.action.is_empty() and player.on_ground and not cutscene:
+		for d in doors:
+			var kv: PackedStringArray = String(d["open"]).split(":")
+			if not d["shut"] or not kv[0] in ["key", "embers", "side"]:
+				continue
+			var dc := Vector2((d["x"] + d["w"] / 2.0) * T, (d["y"] + d["h"]) * T)
+			if kv[0] == "side" and ((kv[1] == "L") != (pp.x < dc.x)):
+				continue
+			var dd: float = absf(dc.x - pp.x) + absf(dc.y - pp.y) * 0.3
+			if dd < 34 and dd < bd:
+				best = {"t": "door", "p": dc, "d": d}; bd = dd
 	if best != null:
-		var key: String = {"altar": "act_rest", "inscription": "act_read", "npc": "act_talk", "item": "act_take"}[best["t"]]
+		var key: String = {"altar": "act_rest", "inscription": "act_read", "npc": "act_talk", "item": "act_take", "lever": "act_pull", "shrine": "act_take", "door": "act_open"}[best["t"]]
 		var top: float = best["node"].top_y() if best["t"] == "npc" else best["p"].y - 30.0
 		hud.prompt = Data.t(key)
-		hud.prompt_kind = {"altar": "interact", "inscription": "examine", "npc": "talk", "item": "interact"}[best["t"]]
+		hud.prompt_kind = {"altar": "interact", "inscription": "examine", "npc": "talk", "item": "interact", "lever": "interact", "shrine": "interact", "door": "interact"}[best["t"]]
 		hud.prompt_at = Vector2(best["p"].x, top)
 		if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("up"):
 			match best["t"]:
+				"lever":
+					_pull_lever(best)
+				"door":
+					_door_interact(best["d"])
+				"shrine":
+					GameState.flags[best["id"]] = true
+					if best["item"] != "":
+						GameState.give(best["item"]); hud.item_get(best["item"]); audio.sfx("pickup_big")
+					GameState.save(); props_node.queue_redraw()
 				"altar":
 					GameState.flags["altar_" + String(best["id"])] = true
 					GameState.altar_room = room.id
@@ -631,6 +708,28 @@ func spawn_boss_live(id: String, d: Dictionary) -> void:
 	boss_trigger_x = 0.0 if not d.get("fromRight", false) else 999999.0
 	boss_from_right = false
 	_boss_logic()
+
+# ------------------------------------------------------------------ plataformas móveis (objects.js MovingPlatform)
+func _movers_step(dt: float) -> void:
+	if room == null or room.movers.is_empty():
+		return
+	for m in room.movers:
+		m["t"] += dt
+		var k: float = (1.0 - cos((m["t"] / m["period"] + m["phase"]) * TAU)) / 2.0
+		var np: Vector2 = m["a"].lerp(m["b"], k)
+		var d: Vector2 = np - m["r"].position
+		# quem está em cima vai com ela
+		for a in [player] + actors.get_children():
+			if not is_instance_valid(a) or not ("on_ground" in a) or not a.on_ground or a.get("flying"):
+				continue
+			var r: Rect2 = m["r"]
+			var bt: float = a.pos.y + a.size.y
+			if absf(bt - r.position.y) < 1.6 and a.pos.x + a.size.x > r.position.x + 1 and a.pos.x < r.end.x - 1:
+				a.pos += d
+				if a == player:
+					a.prev_pos += d
+		m["r"].position = np; m["d"] = d
+	props_node.queue_redraw()
 
 # ------------------------------------------------------------------ a Carpideira errante (wanderer.js)
 var wander_t := 0.0
@@ -857,6 +956,29 @@ func _draw_props() -> void:
 				for q in 4:
 					var an := tt * 1.5 + q * PI / 2.0
 					props_node.draw_rect(Rect2(ip + Vector2(cos(an), sin(an)) * 5.0 - Vector2(0.5, 0.5), Vector2(1, 1)), Color("#fff6e0"))
+	# plataformas móveis: correntes até ao carril e a tábua da região
+	for m in room.movers:
+		var r: Rect2 = m["r"]
+		for cx0 in [r.position.x + 6, r.end.x - 6]:
+			var yy: float = r.position.y - 2
+			while yy > r.position.y - 90:
+				props_node.draw_rect(Rect2(cx0 - 1, yy - 3, 2, 3), Color("#4a4650") if int(yy) % 6 < 3 else Color("#6a6670"))
+				yy -= 3
+		room.draw_plank_at(props_node, r.position.x, r.position.y, r.size.x)
+	for it3 in interactables:
+		if it3["t"] == "lever":
+			var lp: Vector2 = it3["p"]
+			props_node.draw_rect(Rect2(lp.x - 6, lp.y - 4, 12, 4), Color("#3a3438"))
+			var ang: float = 0.7 if it3["pulled"] else -0.7
+			var tip: Vector2 = lp + Vector2(sin(ang), -cos(ang)) * 16
+			props_node.draw_line(lp + Vector2(0, -3), tip, Color("#6a5a4a"), 2.0)
+			props_node.draw_circle(tip, 2.5, Color("#c8a050"))
+		elif it3["t"] == "shrine":
+			var sp: Vector2 = it3["p"]
+			props_node.draw_rect(Rect2(sp.x - 10, sp.y - 30, 20, 30), Color("#3a3238"))
+			props_node.draw_rect(Rect2(sp.x - 12, sp.y - 32, 24, 3), Color("#5a5058"))
+			if not GameState.flags.get(it3["id"], false):
+				props_node.draw_circle(sp + Vector2(0, -18), 3.0, Color("#c8d8ff"))
 	var gtex := Data.tex("res://art/sprites/grate.png")
 	for d in doors:
 		if d["k"] <= 0.01:
