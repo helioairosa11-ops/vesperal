@@ -47,6 +47,15 @@ func _freeze(on: bool) -> void:
 		elif not on and p.has_meta("fv"):
 			p.vel = p.get_meta("fv"); p.homing = p.get_meta("fh", 0.0); p.remove_meta("fv"); p.remove_meta("fh")
 
+## quando ela acorda, a sala muda: luz fria e dourada, o tempo parado (a arena dela não é a do Rei)
+func begin() -> void:
+	super.begin()
+	# o tempo parado: a sala perde o fogo e fica prata-azulada, com as luzes douradas (shader do cenário)
+	for n in [world.room, world.backdrop, world.bg_rect, world.props_node]:
+		if n and n.material is ShaderMaterial:
+			n.material = n.material.duplicate()
+			world.create_tween().tween_method(func(v: float): n.material.set_shader_parameter("cold", v), 0.0, 0.8, 1.6)
+
 func attack(nm: String) -> void:
 	super.attack(nm)
 	# o grito dela nos golpes grandes (não em todos, para não cansar)

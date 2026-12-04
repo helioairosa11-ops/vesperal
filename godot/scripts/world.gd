@@ -18,6 +18,18 @@ var cam: Camera2D
 var modulate_node: CanvasModulate
 const BG_REGION := {"city": "city", "sanct": "sanct", "ramparts": "ramparts", "forge": "forge", "garden": "garden",
 	"tower": "tower", "cathedral": "cathedral", "crypt": "crypt", "palace": "throne"}
+## arenas dos chefes que partilhavam a pintura da região: cada uma ganha a sua (outra pintura, espelho e luz própria)
+## até chegarem as ilustrações definitivas
+const BOSS_BG := {
+	"r1_coveiro": {"art": "crypt", "tint": Color(0.85, 0.9, 0.95)},
+	"r2_kennels": {"art": "ramparts", "flip": true, "tint": Color(0.72, 0.78, 1.05)},
+	"r3_hilde": {"art": "forge", "flip": true, "tint": Color(1.2, 0.82, 0.66)},
+	"r4_elowen": {"art": "garden", "flip": true, "tint": Color(0.78, 1.08, 0.82)},
+	"r5_crown": {"art": "tower", "flip": true, "tint": Color(0.88, 0.86, 1.08)},
+	"r6_ozias": {"art": "cathedral", "flip": true, "tint": Color(1.06, 0.88, 1.18)},
+	"r7_twins": {"art": "sanct", "flip": true, "tint": Color(0.95, 0.74, 0.7)},
+}
+const SERAPHINE_TINT := Color(0.9, 0.95, 1.35)   # o trono quando ela acorda: luz fria e dourada, o tempo parado
 const BG_ROOM := {"r7_throne": "throne", "r6_dome": "dome", "r1_trials": "trials", "trials": "trials", "trials_bells": "trials",
 	"trials_dodge": "trials", "trials_echoes": "trials"}
 var bg_rect: TextureRect
@@ -118,9 +130,13 @@ func load_room(id: String, global_pos: Vector2) -> void:
 	modulate_node.color = Color(1, 1, 1).lerp(dc, minf(0.96, dk))
 	hud.tint = Data.color(reg.get("tint", "rgba(0,0,0,0)"))
 	# pintura de fundo de cada região (e das salas que têm a sua), como no jogo web (backgrounds.js: ART e ROOM_ART)
-	var bgk := String(BG_ROOM.get(id, BG_REGION.get(String(reg.get("bg", "city")), "city")))
+	var bfx: Dictionary = BOSS_BG.get(id, {})
+	var bgk := String(bfx.get("art", BG_ROOM.get(id, BG_REGION.get(String(reg.get("bg", "city")), "city"))))
 	var bgp := "res://art/bg/%s.jpg" % bgk
 	bg_rect.texture = Data.tex(bgp) if ResourceLoader.exists(bgp) else Data.tex("res://art/bg/city.jpg")
+	bg_rect.flip_h = bfx.get("flip", false)
+	bg_rect.self_modulate = bfx.get("tint", Color.WHITE)
+	backdrop.art_flip = bfx.get("flip", false); backdrop.art_tint = bfx.get("tint", Color.WHITE)
 	# câmara presa à sala
 	var sz: Vector2 = room.size_px()
 	cam.limit_left = 0; cam.limit_top = 0; cam.limit_right = int(sz.x); cam.limit_bottom = int(sz.y)
@@ -260,7 +276,7 @@ func _spawn_entities() -> void:
 			room.add_child(PL)
 		backdrop.use_region(String(room.layers["region"]))
 		# salas com pintura própria (Cúpula, Trono, Provações)
-		var rk := String(BG_ROOM.get(room.id, ""))
+		var rk := String(BOSS_BG.get(room.id, {}).get("art", BG_ROOM.get(room.id, "")))
 		if rk != "" and ResourceLoader.exists("res://art/bg/%s.jpg" % rk):
 			backdrop.art = Data.tex("res://art/bg/%s.jpg" % rk); backdrop.region_key = ""
 		front.items = room.layers.get("front", []); front.region = String(room.layers["region"])

@@ -8,6 +8,7 @@ uniform bool flames = true;
 uniform bool glows = true;
 uniform bool stepped = true;     // tremor em degraus (pixel art) ou contínuo (pinturas)
 uniform float amp = 1.0;         // tamanho do tremor em texels
+uniform float cold = 0.0;        // 0..1: o tempo parado (Seraphine) — tira a cor quente, fica prata-azulado com luzes douradas
 varying vec4 vcol;
 void vertex() { vcol = COLOR; }
 bool isf(vec4 c) {
@@ -46,6 +47,12 @@ void fragment() {
 		float p = 0.9 + 0.16 * sin(TIME * 2.6 + zx * 1.7 + zy * 2.3) + 0.06 * sin(TIME * 9.0 + zx * 3.1);
 		o.rgb = o.rgb * p;
 		float m2 = max(o.r, max(o.g, o.b)); if (m2 > 1.0) { o.rgb /= m2; }
+	}
+	if (cold > 0.0) {
+		float lum = dot(o.rgb, vec3(0.3, 0.59, 0.11));
+		vec3 frozen = vec3(lum * 0.72, lum * 0.82, lum * 1.18);
+		vec3 gild = vec3(1.0, 0.88, 0.6) * lum * 1.25;
+		o.rgb = mix(o.rgb, mix(frozen, gild, smoothstep(0.45, 0.8, lum)), cold);
 	}
 	COLOR = o * vcol;
 }

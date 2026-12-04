@@ -18,6 +18,7 @@ var dyn: Dictionary = {}      # tiles sólidos dinâmicos (portões fechados)
 var stone_tex: Texture2D
 var layers: Dictionary = {}
 var back_tex: Texture2D
+var back_tint := Color.WHITE   # luz da pintura da sala (a Seraphine muda-a quando acorda)
 var tiles_tex: Texture2D
 var time := 0.0
 
@@ -287,7 +288,7 @@ func _draw() -> void:
 # ------------------------------------------------------------------ camadas do jogo web
 func _draw_layers() -> void:
 	var sz := size_px()
-	draw_texture_rect(back_tex, Rect2(Vector2.ZERO, sz), false)
+	draw_texture_rect(back_tex, Rect2(Vector2.ZERO, sz), false, back_tint)
 	# chamas dos adereços (Deco.flame / fireArt), animadas
 	for f in layers["flames"]:
 		if f["t"] == "flame":

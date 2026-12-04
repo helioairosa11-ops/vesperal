@@ -11,6 +11,8 @@ var sky: Array = []
 var haze := Color(0, 0, 0, 0)
 var stone_dark := Color.BLACK
 var region_key := ""
+var art_flip := false            # arena de chefe com a pintura espelhada (para não repetir a do outro chefe da região)
+var art_tint := Color.WHITE      # e com outra luz
 
 func use_region(key: String) -> void:
 	if key == region_key:
@@ -63,7 +65,10 @@ func _draw() -> void:
 		var x := -(span * 2.0 - px if px > span else px)
 		var max_y := maxf(0.0, room_h - vh)
 		var y := -(h - vh) * (clampf(cam.y / max_y, 0, 1) if max_y > 0 else 0.6)
-		draw_texture_rect(art, Rect2(x, y, w, h), false)
+		if art_flip:
+			draw_set_transform(Vector2(vw, 0), 0, Vector2(-1, 1))
+		draw_texture_rect(art, Rect2(x, y, w, h), false, art_tint)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	var LW: float = bset.get("LW", 960.0); var LH: float = bset.get("LH", 360.0)
 	for li in layers.size():
 		var L: Dictionary = layers[li]
