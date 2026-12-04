@@ -55,6 +55,11 @@ func _ready() -> void:
 		for i in 4: steps.append([0.6, "tap", "interact"])
 		steps += [[4.0, "shot", "e1"], [8.0, "shot", "e2"], [10.0, "shot", "e3"], [12.0, "shot", "e4"], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "carp":
+		steps = [[0.05, "defeat", "caedmon"], [0.0, "defeat", "hilde"], [0.0, "defeat", "elowen"], [0.0, "defeat", "corvin"], [0.0, "flag", "carp_due=1"], [0.4, "room", "r1_street"], [0.1, "place", "30"], [3.0, "shot", "c00"]]
+		for i in 6: steps.append([0.5, "tap", "interact"])
+		steps += [[1.0, "shot", "c01"], [0.1, "battacks", ""], [1.0, "boss_hp", "0.4"], [2.0, "shot", "c02"], [2.0, "shot", "c03"], [0.5, "boss_hp", "0.0"], [1.5, "shot", "c04"], [0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq.begins_with("end"):
 		steps = [[0.05, "defeat", "aldric"], [0.4, "room", "r7_throne"], [0.2, "call", "play_ending:" + seq], [5.0, "shot", "e1"], [9.0, "shot", "e2"], [10.0, "shot", "e3"], [12.0, "shot", "e4"], [0.3, "quit", ""]]
 		seq = "b_x"

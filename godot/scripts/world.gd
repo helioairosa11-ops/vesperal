@@ -140,6 +140,7 @@ func load_room(id: String, global_pos: Vector2) -> void:
 	_spawn_entities()
 	props_node.queue_redraw()
 	_init_weather()
+	_wander_enter()
 	Audio.play_music(String(room.def.get("music", reg.get("music", "r1"))))
 	Audio.set_ambience(String(room.def.get("amb", reg.get("amb", "r1"))))
 	if room.def.get("area", "") != "":
@@ -351,6 +352,7 @@ func _step(dt: float) -> void:
 	_combat()
 	_interact(dt)
 	_boss_logic()
+	_wander_update(dt)
 	_check_exit()
 	fx.step(dt)
 	for d in doors:
@@ -629,6 +631,85 @@ func spawn_boss_live(id: String, d: Dictionary) -> void:
 	boss_trigger_x = 0.0 if not d.get("fromRight", false) else 999999.0
 	boss_from_right = false
 	_boss_logic()
+
+# ------------------------------------------------------------------ a Carpideira errante (wanderer.js)
+var wander_t := 0.0
+var wander_spot := {}
+
+func _wander_unlocked() -> bool:
+	var n := 0
+	for k in GameState.bosses:
+		if GameState.bosses[k] and k != "carpideira":
+			n += 1
+	return n >= 4
+
+func _wander_eligible() -> bool:
+	var d: Dictionary = room.def
+	if d.get("noWanderer", false) or room.w < 64:
+		return false
+	for e in d["ents"]:
+		if e["t"] in ["boss", "altar", "npc", "shrine"]:
+			return false
+	return true
+
+func _wander_spot() -> Dictionary:
+	var ptx := int(player.cx / T); var pty := int((player.bottom - 2) / T)
+	var best := {}
+	for ty in range(2, room.h - 1):
+		for tx in range(3, room.w - 3):
+			if not room.is_solid_tile(tx, ty + 1) or room.is_hazard(tx, ty + 1):
+				continue
+			var free := true
+			for ddx in range(-1, 2):
+				for ddy in 6:
+					if room.is_solid_tile(tx + ddx, ty - ddy) or room.is_hazard(tx + ddx, ty - ddy):
+						free = false
+			if not free:
+				continue
+			var dist := absi(tx - ptx); var lvl := absi(ty - pty)
+			if dist < 9:
+				continue
+			var score := -lvl * 6 - absi(dist - 14)
+			if best.is_empty() or score > best["score"]:
+				best = {"tx": tx, "ty": ty, "score": score}
+	return best
+
+func _wander_enter() -> void:
+	wander_t = 0.0
+	if GameState.bosses.get("carpideira", false) or not _wander_unlocked():
+		return
+	var f := GameState.flags
+	f["carp_steps"] = int(f.get("carp_steps", 0)) + 1
+	if not f.has("carp_due"):
+		f["carp_due"] = 5 + randi() % 4
+	var left: int = int(f["carp_due"]) - int(f["carp_steps"])
+	if left > 0:
+		if left == 1 or (left <= 3 and randf() < 0.8):
+			get_tree().create_timer(0.7 + randf() * 1.5).timeout.connect(func(): audio.sfx("wail_far", 0.35 + (3 - left) * 0.15))
+			if not f.get("carp_heard", false):
+				f["carp_heard"] = true; toast(Data.t("msg_wail_far"))
+		return
+	if not _wander_eligible():
+		return
+	var sp := _wander_spot()
+	if sp.is_empty():
+		return
+	f["carp_steps"] = 0; f["carp_due"] = 6 + randi() % 5
+	wander_spot = {"room": room.id, "x": sp["tx"], "y": sp["ty"]}; wander_t = 2.4
+	audio.sfx("wail_far", 0.9); toast(Data.t("msg_wail_near"))
+
+func _wander_update(dt: float) -> void:
+	if wander_t <= 0:
+		return
+	wander_t -= dt
+	if wander_t > 0:
+		return
+	if wander_spot.get("room", "") != room.id or (boss != null and is_instance_valid(boss) and not boss.dead) or hud.dialogue_open():
+		return
+	spawn_boss_live("carpideira", {"boss": "carpideira", "x": wander_spot["x"], "y": wander_spot["y"], "floor": wander_spot["y"] + 1})
+	var hp0: float = GameState.flags.get("carp_hp", 0.0)
+	if boss != null and hp0 > 0 and hp0 < boss.max_hp:
+		boss.hp = hp0
 
 ## os finais: cena por cima de tudo; no fim, os créditos e o menu principal
 func play_ending(eid: String) -> void:
