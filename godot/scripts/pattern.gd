@@ -48,6 +48,8 @@ var fire_k := 0.0
 var floor_y := 0.0
 var x0 := 0.0
 var x1 := 0.0
+static var _rad: Texture2D
+var gl: Node2D
 
 static func spec_for(id: String, phase: int) -> Dictionary:
 	if id == "aldric":
@@ -88,6 +90,63 @@ func setup(owner_, s: Dictionary, phase: int, fl: float, ax0: float, ax1: float)
 			for i in n:
 				cycles.append({"t0": i * (wn + fi), "warn": wn, "fire": fi, "set": i % 2, "boom": false, "id": 0})
 			dur = n * (wn + fi) + 0.3
+
+func _ready() -> void:
+	# camada aditiva: brilho dos avisos, labaredas, anéis e do foco que conjura
+	if _rad == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1)); g.add_point(0.4, Color(1, 1, 1, 0.4)); g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g; gt.fill = GradientTexture2D.FILL_RADIAL; gt.width = 64; gt.height = 64
+		gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1, 0.5)
+		_rad = gt
+	gl = Node2D.new()
+	var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	gl.material = m
+	gl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(gl)
+	gl.draw.connect(_draw_glow)
+
+func _g(at: Vector2, r: float, c: Color, sy := 1.0) -> void:
+	gl.draw_texture_rect(_rad, Rect2(at - Vector2(r, r * sy), Vector2(r, r * sy) * 2.0), false, c)
+
+func _draw_glow() -> void:
+	var col: Color = spec.get("color", Color.WHITE)
+	var hot := col.lerp(Color(1, 0.75, 0.35), 0.5) if col.s < 0.25 else col
+	var ty := String(spec["type"])
+	# avisos: poça de luz no chão que pulsa e cresce até rebentar
+	for x in warn_xs:
+		var pk := 0.6 + 0.4 * sin(t * 18.0 + x * 0.1)
+		_g(Vector2(x, floor_y), 22.0, Color(hot, 0.45 * pk), 0.28)
+		_g(Vector2(x, floor_y - 1), 8.0, Color(1, 1, 0.9, 0.6 * pk), 0.4)
+		if ty == "rain":
+			var top := _view().position.y
+			gl.draw_rect(Rect2(x - 5, top, 10, floor_y - top), Color(hot, 0.06 * pk))
+	# labaredas da grelha: clarão largo na base e no corpo
+	if not fire_xs.is_empty():
+		var h := 96.0 * minf(1.0, fire_k * 5.0) * (maxf(0.0, 1.0 - (fire_k - 0.7) / 0.3) if fire_k > 0.7 else 1.0)
+		for x in fire_xs:
+			_g(Vector2(x, floor_y - h * 0.45), 34.0, Color(hot, 0.35), h / 68.0)
+			_g(Vector2(x, floor_y), 30.0, Color(hot, 0.6), 0.3)
+	# anéis: aura larga que acompanha a onda
+	for g in live_rings:
+		var k: float = 1.0 - g["r"] / g["max"]
+		var a0: float = g["gap"] + g["gw"] / 2.0
+		var a1: float = g["gap"] - g["gw"] / 2.0 + TAU
+		gl.draw_arc(g["o"], g["r"], a0, a1, 64, Color(hot, 0.16 * k), 22.0)
+		gl.draw_arc(g["o"], g["r"], a0, a1, 64, Color(hot, 0.35 * k), 8.0)
+		# pontas da abertura bem marcadas: é por ali que se passa
+		for e in [a0, a1]:
+			_g(g["o"] + Vector2(cos(e), sin(e)) * g["r"], 9.0, Color(1, 1, 0.9, 0.8 * k))
+	# espiral: foco que gira por cima de quem conjura
+	if ty == "spiral" and t < dur - 0.3:
+		var c := _c()
+		var pk := 0.75 + 0.25 * sin(t * 14.0)
+		_g(c, 40.0 * pk, Color(hot, 0.35))
+		_g(c, 14.0, Color(1, 1, 0.92, 0.7))
+		for i in arms:
+			var an := a + i * TAU / arms
+			gl.draw_line(c + Vector2(cos(an), sin(an)) * 10, c + Vector2(cos(an), sin(an)) * 34, Color(hot, 0.6 * pk), 2.0)
 
 func _c() -> Vector2:
 	if src != null and is_instance_valid(src):
@@ -208,6 +267,12 @@ func on_hit(_b: Dictionary) -> bool:
 func _process(_d: float) -> void:
 	position = Vector2.ZERO
 	queue_redraw()
+	if gl:
+		gl.queue_redraw()
+	# brasas a subir das labaredas
+	for x in fire_xs:
+		if randf() < 0.35:
+			world.fx.emit({"x": x + randf_range(-6, 6), "y": floor_y - randf_range(10, 70), "vx": randf_range(-15, 15), "vy": randf_range(-90, -40), "life": 0.5, "size": 1.6, "color": spec.get("color", Color.WHITE), "add": true, "shrink": true})
 
 func _draw() -> void:
 	var col: Color = spec.get("color", Color.WHITE)
