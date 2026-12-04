@@ -1,94 +1,88 @@
-"""Chama do menu em pixel art, animada (12 quadros que repetem sem costura), com 4 cores:
+"""Chama do menu em pixel art, animada (16 quadros que repetem sem costura), com 4 cores:
 âmbar (antes de acabar o jogo), vermelha (fim "A Nova Chama"), azul (fim "O Cálice de Cinza") e branca-dourada (fim "Aurora").
-Feita por código (ruído que sobe dentro de uma silhueta de gota), sem IA. Escreve godot/art/ui/flame.png (linhas = cores)."""
+Desenho clássico de fogo em pixel art: várias línguas que sobem e balançam com fases diferentes, faixas de cor bem
+definidas (núcleo claro, amarelo, laranja, vermelho e contorno escuro), pedaços que se soltam da ponta e brasas na base.
+Feita por código, sem IA. Escreve godot/art/ui/flame.png (uma linha por cor)."""
 import math, sys
 import numpy as np
 from PIL import Image
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "godot/art/ui/flame.png"
-FW, FH, N = 44, 64, 12
-BASE = 58            # pé da chama
-P = 64               # período vertical do ruído (= repetição da animação)
-BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
-
-def vnoise_wrap(h, w, sx, sy, seed):
-    r = np.random.default_rng(seed)
-    gx = w // sx + 2; gy = h // sy
-    g = r.random((gy, gx))
-    def at(yy, xx): return g[yy % gy, xx % gx]
-    ys = np.arange(h) / sy; xs = np.arange(w) / sx
-    y0 = np.floor(ys).astype(int); x0 = np.floor(xs).astype(int); fy = ys - y0; fx = xs - x0
-    fy = fy * fy * (3 - 2 * fy); fx = fx * fx * (3 - 2 * fx)
-    Y0, X0 = np.meshgrid(y0, x0, indexing="ij"); FY, FX = np.meshgrid(fy, fx, indexing="ij")
-    a = at(Y0, X0); b = at(Y0, X0 + 1); c = at(Y0 + 1, X0); d = at(Y0 + 1, X0 + 1)
-    return (a * (1 - FX) + b * FX) * (1 - FY) + (c * (1 - FX) + d * FX) * FY
-
-# campo de ruído alto (2 períodos) que se desloca para cima: o quadro f lê-o com deslocamento P*f/N
-NOISE = (vnoise_wrap(P * 2, FW, 8, 8, 3) * 0.6 + vnoise_wrap(P * 2, FW, 4, 4, 9) * 0.3 + vnoise_wrap(P * 2, FW, 2, 2, 17) * 0.1)
-
+FW, FH, N = 48, 72, 16
+BASE = 64
 PAL = {
-    "amber": ["#fffbe8", "#ffe08a", "#ffb03c", "#f0701e", "#b8381a", "#5a1810"],
-    "red":   ["#fff2ee", "#ffb0a0", "#ff5a40", "#e0201e", "#8a0c18", "#3e0610"],
-    "blue":  ["#f4fcff", "#b0ecff", "#58c0ff", "#2a78f0", "#1a3aa8", "#0c1648"],
-    "dawn":  ["#ffffff", "#fff6d8", "#ffe6a0", "#ffc870", "#d8904a", "#6a4024"],
+    "amber": ["#fffdf0", "#ffe9a0", "#ffc246", "#ff8a24", "#e04a18", "#8c1e10", "#3a0a08"],
+    "red":   ["#fff4f0", "#ffc4b4", "#ff7a5a", "#f43a2a", "#c0141c", "#6a0814", "#2a040a"],
+    "blue":  ["#f6fdff", "#c4f0ff", "#7ad2ff", "#3a96ff", "#1e58e0", "#12288a", "#060a38"],
+    "dawn":  ["#ffffff", "#fffbe6", "#fff0b8", "#ffd88a", "#f0aa5a", "#9a5a2a", "#3a200e"],
 }
-def hexc(s): return [int(s[i:i + 2], 16) for i in (1, 3, 5)]
+def hexc(s): return np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)], np.uint8)
 
-def frame(f, pal):
+# línguas: (x da base, altura, meia-largura, fase, balanço)
+TONGUES = [(0, 50, 9.5, 0.0, 2.6), (-5, 34, 6.5, 1.9, 2.0), (5, 38, 6.5, 3.7, 2.2), (-9, 20, 4.5, 0.9, 1.5), (9, 23, 4.5, 4.6, 1.6)]
+
+def frame(f):
     th = f / N * math.tau
-    img = np.zeros((FH, FW, 4), np.uint8)
-    off = int(round(P * f / N))
+    heat = np.zeros((FH, FW))
     cx = FW / 2
-    rng = np.random.default_rng(100 + f)
-    for y in range(FH):
-        hgt = (BASE - y) / 50.0                      # 0 no pé, 1 na ponta
-        if hgt < -0.06 or hgt > 1.15:
-            continue
-        sway = math.sin(th + y * 0.18) * 2.2 * max(0, hgt) ** 1.3 + math.sin(th * 2 + y * 0.31) * 0.8 * max(0, hgt)
-        # largura da gota: redonda em baixo, afunila em língua
-        half = 10.5 * (max(0.0, 1 - max(0, hgt) ** 1.1)) ** 0.85 * math.sqrt(max(0.0, 1 - (max(0, -hgt) / 0.07) ** 2))
-        for x in range(FW):
-            u = (x + 0.5 - cx - sway) / max(0.5, half)
-            env = 1 - u * u
-            if env <= -0.6:
+    for bx, hh, w, ph, sw in TONGUES:
+        h = hh * (1 + 0.13 * math.sin(th + ph) + 0.06 * math.sin(th * 2 + ph * 1.3))
+        for y in range(FH):
+            k = (BASE - y) / h               # 0 no pé, 1 na ponta
+            if k < -0.12 or k > 1:
                 continue
-            nz = NOISE[(y + off) % (P * 2), x]
-            heat = env * (1.0 - 0.7 * max(0, hgt)) - (nz - 0.5) * (0.95 + 0.7 * max(0, hgt))
-            heat += 0.25 * max(0, 0.25 - abs(hgt - 0.05)) * 4 * (1 - abs(u))        # brasa na base
-            levels = [0.9, 0.7, 0.5, 0.33, 0.18, 0.08]
-            idx = next((i for i, lv in enumerate(levels) if heat > lv), None)
-            if idx is None:
+            kk = max(0.0, k)
+            sway = (math.sin(th + ph + y * 0.16) * sw + math.sin(th * 2 + ph + y * 0.29) * sw * 0.35) * kk ** 1.2
+            ww = w * (1 - kk) ** 0.8 * (1 + 0.5 * kk * (1 - kk))
+            if k < 0:
+                ww = w * math.sqrt(max(0.0, 1 - (k / 0.12) ** 2))
+            if ww < 0.3:
                 continue
-            if idx == 5 and BAYER[y % 4, x % 4] > 0.5:          # orla de fumo pontilhada
-                continue
-            img[y, x] = (*hexc(pal[idx]), 255 if idx < 5 else 200)
-    # contorno: o píxel da orla ganha o tom mais escuro (dá forma e textura)
-    a = img[..., 3] > 0
-    edge = a & ~(np.roll(a, 1, 0) & np.roll(a, -1, 0) & np.roll(a, 1, 1) & np.roll(a, -1, 1))
-    dark = np.array(hexc(pal[4]))
-    for yy, xx in zip(*np.nonzero(edge)):
-        if tuple(img[yy, xx, :3]) in (tuple(hexc(pal[0])), tuple(hexc(pal[1]))):
-            img[yy, xx, :3] = hexc(pal[3])
-        elif tuple(img[yy, xx, :3]) != tuple(hexc(pal[5])):
-            img[yy, xx, :3] = dark
-    # brasas na base
-    for k in range(9):
-        bx = int(cx - 8 + k * 2 + (1 if (k + f) % 3 == 0 else 0)); by = BASE + 1 + (k % 2)
-        if 0 <= by < FH:
-            img[by, bx] = (*hexc(pal[2 if (k + f // 2) % 3 else 1]), 255); img[by, bx + 1] = (*hexc(pal[4]), 255)
-    # faúlhas que sobem e repetem com o ciclo
-    for k in range(5):
-        ph = (f / N + k / 5) % 1.0
-        sx = int(cx + math.sin(k * 2.3 + ph * 6) * (4 + k) )
-        sy = int(BASE - 40 - ph * 22)
-        if 0 <= sy < FH and 0 <= sx < FW and ph < 0.85:
-            img[sy, sx] = (*hexc(pal[1 if ph < 0.4 else 2]), 255)
+            for x in range(FW):
+                d = abs(x + 0.5 - (cx + bx + sway)) / ww
+                if d < 1:
+                    v = (1 - d ** 1.6) * (1 - 0.55 * kk) * (0.62 + 0.38 * min(1.0, max(0.0, k) / 0.22))
+                    heat[y, x] = max(heat[y, x], v)
+    # pedaços soltos que sobem da ponta e encolhem (3 em fila, desfasados)
+    for j in range(3):
+        ph = (f / N + j / 3) % 1.0
+        r = 2.6 * (1 - ph)
+        yy = BASE - 50 - ph * 16
+        xx = cx + math.sin(th + j * 2.1) * 2.5 + (j - 1) * 1.5
+        for y in range(FH):
+            for x in range(FW):
+                d = math.hypot(x + 0.5 - xx, (y + 0.5 - yy) * 0.8) / max(0.1, r)
+                if d < 1:
+                    heat[y, x] = max(heat[y, x], (1 - d) * 0.55)
+    img = np.zeros((FH, FW, 4), np.uint8)
+    bands = [0.87, 0.68, 0.47, 0.27, 0.1]
+    idx = np.full((FH, FW), -1)
+    for i, b in reversed(list(enumerate(bands))):
+        idx[heat > b] = i
+    return idx
+
+def paint(idx, pal, f):
+    img = np.zeros((FH, FW, 4), np.uint8)
+    a = idx >= 0
+    for i in range(5):
+        img[idx == i] = (*hexc(pal[i]), 255)
+    # contorno escuro de 1 píxel (dá a forma do pixel art)
+    out = (~a) & (np.roll(a, 1, 0) | np.roll(a, -1, 0) | np.roll(a, 1, 1) | np.roll(a, -1, 1))
+    img[out] = (*hexc(pal[5]), 255)
+    # faúlhas
+    for k in range(6):
+        ph = (f / N + k / 6) % 1.0
+        sx = int(FW / 2 + math.sin(k * 2.3 + ph * 7) * (5 + k * 1.5))
+        sy = int(BASE - 30 - ph * 38)
+        if 0 <= sy < FH and 0 <= sx < FW and ph < 0.9:
+            img[sy, sx] = (*hexc(pal[1 if ph < 0.35 else (2 if ph < 0.7 else 3)]), 255)
     return img
 
+frames = [frame(f) for f in range(N)]
 rows = list(PAL)
 sheet = np.zeros((FH * len(rows), FW * N, 4), np.uint8)
 for r, nm in enumerate(rows):
     for f in range(N):
-        sheet[r * FH:(r + 1) * FH, f * FW:(f + 1) * FW] = frame(f, PAL[nm])
+        sheet[r * FH:(r + 1) * FH, f * FW:(f + 1) * FW] = paint(frames[f], PAL[nm], f)
 Image.fromarray(sheet, "RGBA").save(OUT)
 print(OUT, rows, FW, FH, N)

@@ -218,13 +218,13 @@ func _draw_ui() -> void:
 	var cx := W / 2.0
 	var cv := ui_node
 	# bloco ao centro: chama, título, subtítulo e opções juntos
-	var fsc := maxf(1.0, roundf(H / 450.0))           # chama a escala inteira (píxeis certinhos)
-	var flh := 64.0 * fsc
-	var block := flh + 92 * u + 74 * u + 64 * u + items.size() * 48 * u
+	var fsc := maxf(1.0, roundf(H / 320.0))           # chama a escala inteira (píxeis certinhos)
+	var flh := 72.0 * fsc
+	var block := flh - 8 * fsc + 92 * u + 74 * u + 64 * u + items.size() * 48 * u
 	var y0 := (H - block) / 2.0
 	flame_at = Vector2(roundf(cx), roundf(y0 + flh))
-	var fi := int(t * 12.0) % 12
-	cv.draw_texture_rect_region(flame_tex, Rect2(flame_at.x - 22 * fsc, flame_at.y - flh, 44 * fsc, flh), Rect2(fi * 44, flame_row * 64, 44, 64))
+	var fi := int(t * 12.0) % 16
+	cv.draw_texture_rect_region(flame_tex, Rect2(flame_at.x - 24 * fsc, flame_at.y - flh + 8 * fsc, 48 * fsc, flh), Rect2(fi * 48, flame_row * 72, 48, 72))
 	# título sóbrio (à Dark Souls / Elden Ring): serifas finas, espaçado, cor de osso; só uma sombra e um brilho ténue
 	var tfs := 100.0 * u
 	var title := "VESPERAL"
