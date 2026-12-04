@@ -35,7 +35,6 @@ var _title_at := Vector2.ZERO
 var _title_fs := 0.0
 var _img := Rect2()
 var flame_tex: Texture2D
-var chalice_tex: Texture2D
 var _fsc := 2.0
 var flame_row := 0
 var flame_at := Vector2.ZERO      # pé da chama no ecrã
@@ -54,7 +53,6 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	fire_tex = load("res://art/sprites/fx_art.png")
 	flame_tex = load("res://art/ui/flame.png")
-	chalice_tex = load("res://art/ui/chalice.png")
 	var cf := ConfigFile.new()
 	if cf.load("user://meta.cfg") == OK:
 		flame_row = int(FLAME_ROWS.get(String(cf.get_value("menu", "flame", "amber")), 0))
@@ -250,11 +248,6 @@ func _draw_light() -> void:
 	_glow_at(add_node, c, H * 0.15 * fk, flame_col.lightened(0.2), 0.28)
 	_glow_at(add_node, c + Vector2(0, H * 0.03), H * 0.05 * fk, Color(1, 0.95, 0.85), 0.35)
 	var px := maxf(1.0, roundf(H / 450.0))
-	var gp := flame_at + Vector2(0.5 * _fsc, 20.5 * _fsc)    # gema do medalhão
-	_glow_at(add_node, gp, 12 * _fsc, Color(1.0, 0.15, 0.2), 0.35 + 0.12 * sin(t * 2.0))
-	# brilho a correr na borda de ouro (reflexo da chama)
-	var sx := sin(t * 0.9) * 26.0 * _fsc
-	_glow_at(add_node, flame_at + Vector2(sx, 0), 6 * _fsc, Color(1.0, 0.9, 0.6), 0.35)
 	# corpo de fogo à volta da chama: quadrados que sobem, encolhem e passam do claro ao escuro
 	var pal: Array = FIRE_PAL[flame_row]
 	for q in fparts:
@@ -303,19 +296,16 @@ func _draw_ui() -> void:
 	var u := H / 900.0
 	var cx := W / 2.0
 	var cv := ui_node
-	# bloco ao centro: a chama no cálice, título, subtítulo e opções juntos
+	# bloco ao centro: a chama, título, subtítulo e opções juntos
 	var fsc := maxf(1.0, roundf(H / 450.0))           # escala inteira (píxeis certinhos)
 	_fsc = fsc
 	var flh := 80.0 * fsc                              # da ponta da chama à borda do cálice
-	var chh := 74.0 * fsc                              # da borda ao fundo do cálice
+	var chh := 12.0 * fsc                              # espaço por baixo da chama
 	var block := flh + chh + 62 * u + 74 * u + 56 * u + items.size() * 46 * u
 	var y0 := (H - block) / 2.0
 	flame_at = Vector2(roundf(cx), roundf(y0 + flh))   # = borda do cálice
-	var fi := int(t * 14.0) % 24
+	var fi := int(t * 16.0) % 24
 	cv.draw_texture_rect_region(flame_tex, Rect2(flame_at.x - 40 * fsc, flame_at.y - 92 * fsc + 3 * fsc, 80 * fsc, 100 * fsc), Rect2(fi * 80, flame_row * 100, 80, 100))
-	var fk2 := 0.9 + 0.07 * sin(t * 5.3) + 0.03 * sin(t * 13.7)
-	var ctop := flame_at.y - 14 * fsc
-	cv.draw_texture_rect(chalice_tex, Rect2(flame_at.x - 48 * fsc, ctop, 96 * fsc, 88 * fsc), false, Color(fk2, fk2 * 0.96, fk2 * 0.92))
 	# título sóbrio (à Dark Souls / Elden Ring): serifas finas, espaçado, cor de osso; só uma sombra e um brilho ténue
 	var tfs := 100.0 * u
 	var title := "VESPERAL"

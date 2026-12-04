@@ -26,13 +26,13 @@ def frame(f):
     heat = np.zeros((FH, FW))
     cx = FW / 2
     for bx, hh, w, ph, sw in TONGUES:
-        h = hh * (1 + 0.13 * math.sin(th + ph) + 0.06 * math.sin(th * 2 + ph * 1.3))
+        h = hh * (1 + 0.2 * math.sin(th + ph) + 0.1 * math.sin(th * 2 + ph * 1.3) + 0.06 * math.sin(th * 3 + ph * 2.1))
         for y in range(FH):
             k = (BASE - y) / h               # 0 no pé, 1 na ponta
             if k < -0.12 or k > 1:
                 continue
             kk = max(0.0, k)
-            sway = (math.sin(th + ph + y * 0.16) * sw + math.sin(th * 2 + ph + y * 0.29) * sw * 0.35) * kk ** 1.2
+            sway = (math.sin(th + ph + y * 0.16) * sw * 1.3 + math.sin(th * 2 + ph + y * 0.29) * sw * 0.5) * kk ** 1.2
             ww = w * (1 - kk) ** 0.8 * (1 + 0.5 * kk * (1 - kk))
             if k < 0:
                 ww = w * math.sqrt(max(0.0, 1 - (k / 0.12) ** 2))
@@ -43,12 +43,19 @@ def frame(f):
                 if d < 1:
                     v = (1 - d ** 1.6) * (1 - 0.55 * kk) * (0.62 + 0.38 * min(1.0, max(0.0, k) / 0.22))
                     heat[y, x] = max(heat[y, x], v)
-    # pedaços soltos que sobem da ponta e encolhem (3 em fila, desfasados)
-    for j in range(3):
-        ph = (f / N + j / 3) % 1.0
+    # fundo arredondado em gota (a chama flutua, não está cortada)
+    for y in range(FH):
+        kg = (BASE - y) / 26.0
+        lim = 2 + 31 * min(1.0, max(0.0, kg + 0.08)) ** 0.5 if kg > -0.08 else -1
+        for x in range(FW):
+            if abs(x + 0.5 - cx) > lim:
+                heat[y, x] = 0
+    # pedaços soltos que sobem das pontas e encolhem (4, desfasados)
+    for j in range(4):
+        ph = (f / N + j / 4) % 1.0
         r = 3.4 * (1 - ph)
-        yy = BASE - 70 - ph * 14
-        xx = cx + math.sin(th + j * 2.1) * 2.5 + (j - 1) * 1.5
+        yy = BASE - (64 if j % 2 == 0 else 48) - ph * 18
+        xx = cx + math.sin(th + j * 2.1) * 3 + [-1, 0, 1, -0.5][j] * (2 if j % 2 == 0 else 14)
         for y in range(FH):
             for x in range(FW):
                 d = math.hypot(x + 0.5 - xx, (y + 0.5 - yy) * 0.8) / max(0.1, r)
