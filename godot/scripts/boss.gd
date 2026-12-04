@@ -246,12 +246,11 @@ func _impact_fx(s: Dictionary) -> void:
 	var heavy: bool = s.get("tell", "") == "red" or float(s.get("dmg", 0)) >= 28.0
 	var col := Color(1, 0.45, 0.25) if s.get("tell", "") == "red" else Color(1, 0.86, 0.6)
 	var tip := Vector2(rr.end.x if facing > 0 else rr.position.x, rr.get_center().y)
-	world.fx.sparks_fx(tip.x, tip.y, 10 if heavy else 6, facing, {"speed": 380.0 if heavy else 260.0})
-	world.fx.flare(tip.x, tip.y, 26.0 if heavy else 16.0, col, 0.14)
+	world.fx.atk_fx("burst", roundf(tip.x), roundf(tip.y), {"life": 0.26 if heavy else 0.2, "col": col, "sc": 1.0})
+	world.fx.sparks_fx(tip.x, tip.y, 6 if heavy else 3, facing, {"speed": 300.0 if heavy else 220.0})
 	if heavy and on_ground:
-		var gx := rr.get_center().x
-		world.fx.ring(gx, bottom - 1, 58.0, 9.0, col, 0.35, 3.0)
-		world.fx.ring(gx, bottom - 1, 30.0, 5.0, Color(1, 1, 0.9), 0.22, 2.0)
+		var gx := roundf(rr.get_center().x)
+		world.fx.atk_fx("ring", gx, bottom - 10, {"life": 0.34, "col": col, "sc": 1.0})
 		world.fx.dust(Vector2(gx, bottom), 12)
 		world.shake(0.22)
 

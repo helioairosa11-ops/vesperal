@@ -119,6 +119,10 @@ Sons de impacto (golpes, pancadas, aparar, ser atingida), em camadas a partir de
 (`tools/build_impacts.py`): Independent.nu (“37 hits/punches”, “8 wet squish, slurp impacts”), qubodup (“Impact”, “Punch”),
 rubberduck (“75 CC0 breaking / falling / hit sfx”) e StarNinjas (“20 Sword Sound Effects”).
 
+Voz de esforço da protagonista nos golpes (`godot/audio/sfx/grunt*.ogg`) — “EFFORT SOUNDS (Male) - Audio Pack”, de VoiceBosch,
+[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) — https://opengameart.org/content/effort-sounds-male-audio-pack
+(oito sons cortados no início, com o volume normalizado; estes ficheiros adaptados ficam sob a mesma licença CC-BY-SA 4.0).
+
 ## Licença
 
 [CC BY-NC-SA 4.0](LICENSE) — podes jogar, partilhar e adaptar o jogo, desde que dês o crédito ao autor, não o uses para fins comerciais e partilhes as adaptações com a mesma licença. As fontes (Cinzel e EB Garamond) têm a sua própria licença, a SIL Open Font License 1.1 (`assets/fonts/OFL-*.txt`).

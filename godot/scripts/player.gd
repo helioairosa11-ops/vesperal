@@ -337,6 +337,10 @@ func _update_action(dt: float) -> void:
 				action["phase"] = "act"; action["t"] = 0.0
 				action["lunge_v"] = facing * d.get("lunge", 0.0) if on_ground else 0.0
 				world.audio.sfx("swing")
+				# esforço na voz: sempre no golpe forte, às vezes nos rápidos
+				var big: bool = action["name"] in ["l3", "riposte"]
+				if big or randf() < 0.55:
+					world.audio.sfx("grunt", 0.85 if big else 0.55)
 			elif action["phase"] == "act":
 				var b: Array = d["box"]
 				var r: Rect2

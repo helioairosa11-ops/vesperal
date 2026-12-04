@@ -22,6 +22,17 @@ func _ready() -> void:
 	music_b = AudioStreamPlayer.new(); music_b.bus = "Music"; add_child(music_b)
 	amb = AudioStreamPlayer.new(); amb.bus = "Amb"; add_child(amb)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	call_deferred("_preload_sfx")
+
+## carrega todos os efeitos logo no arranque: o primeiro golpe não espera pelo disco
+func _preload_sfx() -> void:
+	var d := DirAccess.open("res://audio/sfx")
+	if d == null:
+		return
+	for f in d.get_files():
+		var nm := f.trim_suffix(".import").trim_suffix(".remap")
+		if nm.ends_with(".ogg"):
+			_stream("res://audio/sfx/" + nm)
 
 func _stream(path: String, loop := false) -> AudioStream:
 	if cache.has(path):

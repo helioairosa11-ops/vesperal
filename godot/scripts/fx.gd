@@ -21,6 +21,7 @@ const BLADE := {"core": Color8(255, 250, 236), "edge": Color8(255, 196, 140), "l
 var parts: Array = []
 var list: Array = []       # efeitos (cortes, clarões, anéis, arte)
 var glow: Node2D
+var pix: Node2D   # efeitos em pixel art: aditivos mas sem filtro (píxeis nítidos)
 var art_tex: Texture2D
 var radial: Texture2D
 var world
@@ -34,6 +35,11 @@ func _ready() -> void:
 	glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	glow.draw.connect(_draw_glow)
 	add_child(glow)
+	pix = Node2D.new()
+	var m2 := CanvasItemMaterial.new(); m2.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	pix.material = m2; pix.z_index = 21; pix.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pix.draw.connect(_draw_pix)
+	add_child(pix)
 	z_index = 15
 	art_tex = load("res://art/sprites/fx_art.png")
 	var g := Gradient.new()
@@ -108,6 +114,11 @@ func art(nm: String, x: float, y: float, o := {}) -> void:
 	var fo = o.get("follow")
 	_add({"type": "art", "name": nm, "m": m, "x": x, "y": y, "h": o.get("h", 40.0), "life": o.get("life", 0.4), "add": o.get("add", true), "follow": fo,
 		"oy": (y - fo.pos.y) if fo else 0.0, "ox": (x - fo.cx) if fo else 0.0, "dir": o.get("dir", 1), "loop": o.get("loop", 0.0), "alpha": o.get("alpha", 1.0)})
+
+## efeito animado da folha em pixel art (vfx_atk.gd): o = {life, col, core, sc, dir, add}
+func atk_fx(nm: String, x: float, y: float, o := {}) -> void:
+	_add({"type": "atk", "name": nm, "x": x, "y": y, "life": o.get("life", 0.3), "col": o.get("col", Color.WHITE), "core": o.get("core", ""),
+		"sc": o.get("sc", 1.0), "dir": o.get("dir", 1.0), "add": o.get("add", true)})
 
 ## impacto de um golpe: o = {x, y, mat, ang, dir, power, heavy}
 func hit_fx(o: Dictionary) -> void:
@@ -221,6 +232,7 @@ func step(dt: float) -> void:
 		e["t"] += dt
 	list = list.filter(func(e): return e["t"] < e["life"])
 	queue_redraw(); glow.queue_redraw()
+	if pix: pix.queue_redraw()
 
 func _draw() -> void:
 	for q in parts:
@@ -232,7 +244,13 @@ func _draw_glow() -> void:
 		if q["add"]:
 			_draw_part(glow, q)
 	for e in list:
-		_draw_fx(e)
+		if e["type"] != "atk":
+			_draw_fx(e)
+
+func _draw_pix() -> void:
+	for e in list:
+		if e["type"] == "atk":
+			_draw_fx(e)
 
 func _draw_part(ci: CanvasItem, q: Dictionary) -> void:
 	var t: float = q["life"] / q["max"]
@@ -298,6 +316,14 @@ func _draw_fx(e: Dictionary) -> void:
 				var an := TAU * i / 32.0
 				pts2.append(Vector2(e["x"] + cos(an) * e["rx"] * s, e["y"] + sin(an) * e["ry"] * s))
 			glow.draw_polyline(pts2, Color(e["col"], 0.8 * a2), e["width"] * (1.0 - k * 0.7), true)
+		"atk":
+			var VA = preload("res://scripts/vfx_atk.gd")
+			var nf: int = VA.ROWS[e["name"]]["n"]
+			var fi := mini(nf - 1, int(k * nf))
+			var ci2: CanvasItem = pix if e["add"] else self
+			VA.draw(ci2, e["name"], fi, Vector2(e["x"], e["y"]), e["sc"], e["col"], e["dir"])
+			if e["core"] != "":
+				VA.draw(ci2, e["core"], fi, Vector2(e["x"], e["y"]), e["sc"], Color.WHITE, e["dir"])
 		"art":
 			var m: Dictionary = e["m"]
 			var nf: int = m["n"]

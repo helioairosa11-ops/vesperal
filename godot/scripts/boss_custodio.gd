@@ -235,8 +235,10 @@ func _draw() -> void:
 			draw_dashed_line(o + c * 26, o + c * 640, Color(1, 0.92, 0.67, 0.2 + k * 0.4), 1.0, 6.0)
 		else:
 			var k := minf(1.0, (b["t"] - b["warn"]) / 0.12) * minf(1.0, (b["warn"] + b["life"] - b["t"]) / 0.2)
-			draw_line(o + c * 22, o + c * 640, Color(1, 0.8, 0.35, 0.35 * k), 14.0)
-			draw_line(o + c * 22, o + c * 640, Color(1, 0.98, 0.9, 0.9 * k), 5.0)
+			# raio em píxeis: degraus quadrados ao longo da linha (sem traço liso)
+			if k > 0.5:
+				_pix_beam(self, o, c, 640.0, 5.0, Color(1, 0.98, 0.88))
+			_pix_beam(self, o, c, 640.0, 3.0 if k > 0.5 else 2.0, Color(1, 1, 1))
 	for p in pillars:
 		var x: float = p["x"] - position.x
 		var fl: float = arena["floor"] - position.y
@@ -276,19 +278,33 @@ func _draw_add() -> void:
 			continue
 		var k := minf(1.0, (b["t"] - b["warn"]) / 0.12) * minf(1.0, (b["warn"] + b["life"] - b["t"]) / 0.2)
 		var c := Vector2(cos(b["ang"]), sin(b["ang"]))
-		fx_add.draw_line(o + c * 22, o + c * 640, Color(1, 0.6, 0.2, 0.18 * k * fl), 34.0)
-		fx_add.draw_line(o + c * 22, o + c * 640, Color(1, 0.85, 0.5, 0.35 * k * fl), 16.0)
-		_glow(o + c * 24, 30.0, Color(1, 0.9, 0.6, 0.8 * k))
+		_pix_beam(fx_add, o, c, 640.0, 14.0, Color(1, 0.55, 0.18, 0.22 * k * fl), 14.0)
+		_pix_beam(fx_add, o, c, 640.0, 8.0, Color(1, 0.8, 0.4, 0.3 * k * fl), 8.0)
+		_glow((o + c * 24).round(), 16.0, Color(1, 0.9, 0.6, 0.8 * k))
 		for i in 4:
 			var d := randf_range(40, 600)
-			_glow(o + c * d + Vector2(-c.y, c.x) * randf_range(-8, 8), randf_range(2, 5), Color(1, 1, 0.85, 0.9 * k))
+			var q: Vector2 = (o + c * d + Vector2(-c.y, c.x) * randf_range(-8, 8)).round()
+			fx_add.draw_rect(Rect2(q, Vector2(2, 2)), Color(1, 1, 0.85, 0.9 * k))
 	for p in pillars:
 		if p["t"] < p["delay"]:
 			continue
 		var k := 1.0 if p["t"] < p["delay"] + 0.45 else maxf(0.0, 1.0 - (p["t"] - p["delay"] - 0.45) / 0.4)
 		var x: float = p["x"] - position.x
 		var fy: float = arena["floor"] - position.y
-		fx_add.draw_rect(Rect2(x - 30, -position.y, 60, arena["floor"]), Color(1, 0.6, 0.2, 0.12 * k * fl))
-		_glow(Vector2(x, fy - 4), 46.0, Color(1, 0.85, 0.5, 0.7 * k))
+		x = roundf(x)
+		fx_add.draw_rect(Rect2(x - 28, -position.y, 56, arena["floor"]), Color(1, 0.6, 0.2, 0.1 * k * fl))
+		fx_add.draw_rect(Rect2(x - 22, -position.y, 4, arena["floor"]), Color(1, 0.85, 0.5, 0.25 * k))
+		fx_add.draw_rect(Rect2(x + 18, -position.y, 4, arena["floor"]), Color(1, 0.85, 0.5, 0.25 * k))
+		_glow(Vector2(x, roundf(fy) - 4), 32.0, Color(1, 0.85, 0.5, 0.6 * k))
 		for i in 3:
-			_glow(Vector2(x + randf_range(-10, 10), fy - randf_range(0, 300)), randf_range(2, 4), Color(1, 1, 0.9, 0.9 * k))
+			fx_add.draw_rect(Rect2(Vector2(x + randi_range(-10, 10), roundf(fy) - randi_range(0, 300)), Vector2(2, 2)), Color(1, 1, 0.9, 0.9 * k))
+
+
+## linha em degraus de píxeis (passo = largura quando é aditiva, para não somar brilho)
+func _pix_beam(ci: CanvasItem, o: Vector2, c: Vector2, ln: float, w: float, col: Color, step := 2.0) -> void:
+	var d := 22.0
+	var hw := Vector2(w, w) / 2.0
+	while d < ln:
+		var p: Vector2 = (o + c * d).round()
+		ci.draw_rect(Rect2(p - hw, Vector2(w, w)), col)
+		d += step * maxf(absf(c.x), absf(c.y)) if step > 2.0 else step

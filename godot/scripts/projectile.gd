@@ -56,17 +56,12 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# camada aditiva por trás do sprite: halo, núcleo quente e rasto (dá corpo e vida aos tiros)
 	if _rad == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1)); g.add_point(0.35, Color(1, 1, 1, 0.45)); g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
-		var gt := GradientTexture2D.new()
-		gt.gradient = g; gt.fill = GradientTexture2D.FILL_RADIAL; gt.width = 64; gt.height = 64
-		gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1, 0.5)
-		_rad = gt
+		_rad = preload("res://scripts/vfx_atk.gd").glow()
 	glow_node = Node2D.new()
 	var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	glow_node.material = m
 	glow_node.show_behind_parent = true
-	glow_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	glow_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(glow_node)
 	glow_node.draw.connect(_draw_glow)
 	if kind != "clod":
@@ -127,37 +122,33 @@ func _process(_d: float) -> void:
 func _draw_glow() -> void:
 	var r: float = maxf(size.x, size.y)
 	var solid_k := kind in SOLIDS
-	var flick := 0.85 + 0.15 * sin(t * 30.0 + spin)
 	var c := color
 	if c.s < 0.25:   # luz quase branca: dá-lhe calor para não virar uma bola branca
 		c = c.lerp(Color(1, 0.72, 0.32), 0.55)
-	# rasto: manchas que encolhem e esmorecem atrás do tiro
+	# rasto em píxeis: quadrados que encolhem e esmorecem em degraus atrás do tiro
 	if vel.length() > 40.0:
 		for i in range(hist.size() - 1, 0, -1):
 			var q := 1.0 - float(i) / hist.size()
-			var p: Vector2 = hist[i] - position
-			var rr := r * (0.35 + 0.65 * q) * (0.7 if solid_k else 1.0)
-			glow_node.draw_texture_rect(_rad, Rect2(p - Vector2(rr, rr), Vector2(rr, rr) * 2.0), false, Color(c, (0.1 if solid_k else 0.2) * q))
+			var p: Vector2 = (hist[i] - position).round()
+			var sz := maxf(1.0, roundf(r * 0.45 * q))
+			var al := 0.6 if q > 0.66 else (0.35 if q > 0.33 else 0.18)
+			glow_node.draw_rect(Rect2(p - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), Color(c, al * (0.4 if solid_k else 1.0)))
 	if solid_k:
 		return
-	# halo largo + núcleo quente quase branco
-	var h := r * 1.5 * flick
-	glow_node.draw_texture_rect(_rad, Rect2(Vector2(-h, -h), Vector2(h, h) * 2.0), false, Color(c, 0.28))
-	var core := r * 0.75
-	glow_node.draw_texture_rect(_rad, Rect2(Vector2(-core, -core), Vector2(core, core) * 2.0), false, Color(c.lerp(Color.WHITE, 0.35), 0.6))
+	# halo em degraus, a 1 píxel por unidade (ou 2 nos tiros grandes)
+	var h := 16.0 if r < 13 else 32.0
+	var fl := 0.32 if int(t * 12.0) % 2 == 0 else 0.26
+	glow_node.draw_texture_rect(_rad, Rect2(Vector2(-h, -h), Vector2(h, h) * 2.0), false, Color(c, fl))
 
 func _draw() -> void:
 	if kind in ENERGY:
-		var rr: float = maxf(size.x, size.y) * 0.5
-		var tw := 0.6 + 0.4 * sin(t * 22.0 + spin)
-		draw_circle(Vector2.ZERO, rr * 0.55, Color(1, 1, 0.96, 0.95))
-		var cc := color.lerp(Color(1, 0.8, 0.4), 0.5 if color.s < 0.25 else 0.0)
-		draw_arc(Vector2.ZERO, rr * 0.8, 0, TAU, 16, Color(cc, 0.9), 1.2)
-		var L := rr * (1.4 + tw)
-		var rot := t * 3.0
-		for i in 2:
-			var d := Vector2(cos(rot + i * PI / 2), sin(rot + i * PI / 2)) * L
-			draw_line(-d, d, Color(1, 1, 0.9, 0.55 * tw), 1.0)
+		# orbe em pixel art: halo tingido com a cor do tiro + núcleo quente que cintila
+		var VA = preload("res://scripts/vfx_atk.gd")
+		var cc := color.lerp(Color(1, 0.78, 0.4), 0.55) if color.s < 0.25 else color
+		var sc := 1.0 if maxf(size.x, size.y) < 13 else 2.0
+		var fi := int(t * 10.0 + spin) % 4
+		VA.draw(self, "orb", fi, Vector2.ZERO, sc, cc)
+		VA.draw(self, "orbc", fi, Vector2.ZERO, sc, Color.WHITE)
 		return
 	var def: Array = PROJ.get(kind, [])
 	if sh.is_empty() or def.is_empty() or not Data.has_anim(sh, def[0]):
