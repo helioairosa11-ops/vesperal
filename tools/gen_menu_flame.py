@@ -8,8 +8,8 @@ import numpy as np
 from PIL import Image
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "godot/art/ui/flame.png"
-FW, FH, N = 56, 72, 16
-BASE = 64
+FW, FH, N = 80, 100, 24
+BASE = 92
 PAL = {
     "amber": ["#fffdf0", "#ffe9a0", "#ffc246", "#ff8a24", "#e04a18", "#8c1e10", "#3a0a08"],
     "red":   ["#fff4f0", "#ffc4b4", "#ff7a5a", "#f43a2a", "#c0141c", "#6a0814", "#2a040a"],
@@ -19,7 +19,7 @@ PAL = {
 def hexc(s): return np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)], np.uint8)
 
 # línguas: (x da base, altura, meia-largura, fase, balanço)
-TONGUES = [(0, 52, 11.5, 0.0, 2.6), (-7, 38, 8.0, 1.9, 2.2), (7, 41, 8.0, 3.7, 2.4), (-13, 24, 6.0, 0.9, 1.6), (13, 27, 6.0, 4.6, 1.7), (-17, 13, 4.0, 2.7, 1.0), (17, 15, 4.0, 5.3, 1.0)]
+TONGUES = [(0, 76, 15, 0.0, 3.4), (-9, 56, 10.5, 1.9, 3.0), (9, 60, 10.5, 3.7, 3.1), (-18, 38, 8.0, 0.9, 2.2), (18, 41, 8.0, 4.6, 2.3), (-25, 22, 5.5, 2.7, 1.4), (25, 24, 5.5, 5.3, 1.4), (-4, 44, 7, 5.9, 2.6), (5, 47, 7, 2.3, 2.6)]
 
 def frame(f):
     th = f / N * math.tau
@@ -46,8 +46,8 @@ def frame(f):
     # pedaços soltos que sobem da ponta e encolhem (3 em fila, desfasados)
     for j in range(3):
         ph = (f / N + j / 3) % 1.0
-        r = 2.6 * (1 - ph)
-        yy = BASE - 50 - ph * 16
+        r = 3.4 * (1 - ph)
+        yy = BASE - 70 - ph * 14
         xx = cx + math.sin(th + j * 2.1) * 2.5 + (j - 1) * 1.5
         for y in range(FH):
             for x in range(FW):
@@ -68,12 +68,13 @@ def paint(idx, pal, f):
         img[idx == i] = (*hexc(pal[i]), 255)
     # contorno escuro de 1 píxel (dá a forma do pixel art)
     out = (~a) & (np.roll(a, 1, 0) | np.roll(a, -1, 0) | np.roll(a, 1, 1) | np.roll(a, -1, 1))
+    out[0, :] = False; out[-1, :] = False; out[:, 0] = False; out[:, -1] = False   # o np.roll dá a volta: sem contorno nas bordas
     img[out] = (*hexc(pal[5]), 255)
     # faúlhas
     for k in range(6):
         ph = (f / N + k / 6) % 1.0
         sx = int(FW / 2 + math.sin(k * 2.3 + ph * 7) * (5 + k * 1.5))
-        sy = int(BASE - 30 - ph * 38)
+        sy = int(BASE - 50 - ph * 46)
         if 0 <= sy < FH and 0 <= sx < FW and ph < 0.9:
             img[sy, sx] = (*hexc(pal[1 if ph < 0.35 else (2 if ph < 0.7 else 3)]), 255)
     return img

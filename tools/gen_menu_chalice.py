@@ -1,76 +1,108 @@
-"""Cálice gótico de ferro e bronze em pixel art (para a chama do menu): taça larga com coroa de espinhos na borda,
-faixa com três gemas, nó trabalhado na haste e pé em degraus. Luz quente vinda de cima (da chama).
-Feito por código, sem IA. Escreve godot/art/ui/chalice.png (64x60)."""
+"""Cálice gótico em ouro velho, pixel art (para a chama do menu): taça canelada (gomos verticais com brilho metálico),
+coroa de espinhos na borda, asas em voluta dos dois lados, medalhão com gema vermelha ao centro, nó com anel na haste
+e pé largo com friso gravado. Luz quente de cima (da chama) e contorno escuro.
+Feito por código, sem IA. Escreve godot/art/ui/chalice.png (96x88)."""
 import math, sys
 import numpy as np
 from PIL import Image
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "godot/art/ui/chalice.png"
-W, H = 64, 60
+W, H = 96, 88
 cx = W / 2
-img = np.zeros((H, W, 4), np.uint8)
+GOLD = ["#140a04", "#341c0a", "#5e3612", "#94601e", "#c88e34", "#ecbe5c", "#fff0b4"]
 def hexc(s): return np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)], np.uint8)
-TONES = ["#120c0a", "#2a1c14", "#46301e", "#6e4a2a", "#a2723c", "#dca460", "#ffd890"]
-mask = np.zeros((H, W), bool)
-shade = np.zeros((H, W))      # 0 escuro .. 1 claro
+shade = np.full((H, W), -1.0)
 
 def put(x, y, v):
+    x = int(x); y = int(y)
     if 0 <= x < W and 0 <= y < H:
-        mask[y, x] = True; shade[y, x] = v
+        shade[y, x] = max(shade[y, x], v)
 
-# taça: de y=10 (borda) a y=30, largura a diminuir em curva
-for y in range(9, 31):
-    k = (y - 9) / 21.0
-    hw = 22 * (1 - k ** 1.8) + 4 * k
+RIM = 14
+# taça canelada
+for y in range(RIM, 44):
+    k = (y - RIM) / 30.0
+    hw = 31 * (1 - k ** 2.1) + 5 * k
     for x in range(int(cx - hw), int(cx + hw) + 1):
         u = (x + 0.5 - cx) / max(1, hw)
-        light = 0.55 + 0.35 * (1 - k) - 0.45 * u * u - 0.25 * max(0, u)     # luz de cima e da esquerda
+        ang = math.asin(max(-1, min(1, u)))
+        rib = math.cos(ang * 9) * 0.5 + 0.5                       # gomos
+        light = 0.5 + 0.3 * (1 - k) - 0.35 * u * u - 0.18 * u + 0.22 * (rib - 0.5)
+        if abs(u) < 0.2 and k < 0.5: light += 0.12                  # reflexo da chama ao centro
         put(x, y, light)
-# borda (elipse fina) com brilho forte
-for x in range(int(cx - 23), int(cx + 24)):
-    u = (x + 0.5 - cx) / 23
+# borda: lábio grosso com brilho
+for x in range(int(cx - 33), int(cx + 34)):
+    u = (x + 0.5 - cx) / 33
     if abs(u) <= 1:
-        put(x, 9, 0.95 - 0.3 * u * u); put(x, 10, 0.75 - 0.3 * u * u)
-# coroa de espinhos na borda
-for i in range(9):
-    sx = cx - 20 + i * 5
-    h = 5 if i % 2 == 0 else 3
-    for j in range(h):
-        put(int(sx), 8 - j, 0.85 - j * 0.1)
-    put(int(sx) - 1, 8, 0.6); put(int(sx) + 1, 8, 0.6)
-# faixa ornamentada
-for x in range(int(cx - 19), int(cx + 20)):
-    if mask[17, x]:
-        shade[17, x] = 0.25; shade[19, x] = 0.25
-        shade[18, x] = 0.62 if (x // 2) % 2 == 0 else 0.45
-# haste com nó
-for y in range(30, 46):
-    hw = 2.5 + (2.5 if 35 <= y <= 39 else 0) * math.sin((y - 35) / 4 * math.pi)
+        put(x, RIM - 1, 0.9 - 0.25 * u * u); put(x, RIM, 0.98 - 0.3 * u * u); put(x, RIM + 1, 0.55 - 0.2 * u * u); put(x, RIM + 2, 0.4)
+# coroa de espinhos
+for i in range(13):
+    sx = cx - 30 + i * 5
+    hgt = [6, 3, 8, 3, 6, 3, 9, 3, 6, 3, 8, 3, 6][i]
+    for j in range(hgt):
+        put(sx, RIM - 2 - j, 0.85 - j * 0.07)
+        if j < hgt // 2: put(sx + 1, RIM - 2 - j, 0.55 - j * 0.05)
+# friso com bolinhas a meio da taça
+for x in range(int(cx - 24), int(cx + 25)):
+    y = 26
+    if shade[y, x] >= 0:
+        shade[y, x] = 0.22; shade[y + 3, x] = 0.22
+        shade[y + 1, x] = 0.7 if (x // 3) % 2 == 0 else 0.48; shade[y + 2, x] = 0.6 if (x // 3) % 2 == 0 else 0.4
+# asas em voluta (pegas)
+for s in (-1, 1):
+    for i in range(70):
+        tt = i / 69
+        r = 9 * (1 - tt * 0.75)
+        a = tt * 4.2
+        x = cx + s * (31 + 6 - math.cos(a) * r * 0.9 + tt * 4)
+        y = RIM + 6 + math.sin(a) * r + tt * 12
+        for d in (0, 1, 2):
+            put(x + s * d, y, 0.78 - 0.35 * tt + (0.15 if d == 0 else 0) - 0.12 * d)
+            put(x, y + 1, 0.35)
+# haste com nó e anéis
+for y in range(44, 66):
+    nk = math.exp(-((y - 54) / 3.2) ** 2)
+    hw = 4 + 6 * nk + (2 if y in (47, 61) else 0)
     for x in range(int(cx - hw), int(cx + hw) + 1):
         u = (x + 0.5 - cx) / max(1, hw)
-        put(x, y, 0.5 - 0.4 * u * u - 0.2 * max(0, u) + (0.25 if 35 <= y <= 39 else 0))
-# pé em degraus
-for y in range(46, 58):
-    k = (y - 46) / 11
-    hw = 6 + 14 * k ** 0.7
+        put(x, y, 0.45 - 0.3 * u * u - 0.15 * u + 0.3 * nk + (0.2 if y in (47, 61) else 0))
+# pé largo em dois degraus com friso
+for y in range(66, 84):
+    k = (y - 66) / 17
+    hw = 8 + 24 * k ** 0.6
     for x in range(int(cx - hw), int(cx + hw) + 1):
         u = (x + 0.5 - cx) / hw
-        top = 0.25 if y in (46, 51) else 0.0
-        put(x, y, 0.42 - 0.3 * u * u - 0.15 * max(0, u) + top - 0.15 * k)
+        v = 0.48 - 0.32 * u * u - 0.12 * u - 0.12 * k
+        if y in (66, 75): v += 0.3
+        if y == 79 and (x // 2) % 2 == 0: v += 0.2
+        put(x, y, v)
+for x in range(int(cx - 33), int(cx + 34)):
+    put(x, 84, 0.3); put(x, 85, 0.18)
 
-for y in range(H):
-    for x in range(W):
-        if mask[y, x]:
-            i = int(np.clip(shade[y, x], 0, 0.999) * 6) + 0
-            img[y, x] = (*hexc(TONES[min(6, max(1, i))]), 255)
-# gemas vermelhas na faixa (o engine fá-las brilhar)
-for gx in (int(cx - 12), int(cx), int(cx + 12)):
-    for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (0, -1), (1, -1)):
-        img[18 + dy, gx + dx] = (*hexc("#c0182a" if dy >= 0 else "#ff6a6a"), 255)
-    img[17, gx] = (*hexc("#ffd0c0"), 255)
-# contorno de 1 píxel
+img = np.zeros((H, W, 4), np.uint8)
+m = shade >= 0
+idx = np.clip((shade * 7).astype(int), 1, 6)
+for i in range(7):
+    img[m & (idx == i)] = (*hexc(GOLD[i]), 255)
+# medalhão com gema ao centro da taça
+gy = 34
+for dy in range(-5, 6):
+    for dx in range(-5, 6):
+        r = math.hypot(dx, dy)
+        if r <= 5.2:
+            img[gy + dy, int(cx) + dx] = (*hexc(GOLD[5] if r > 4 else GOLD[2]), 255)
+for dy in range(-3, 4):
+    for dx in range(-3, 4):
+        r = math.hypot(dx, dy)
+        if r <= 3.3:
+            c = "#ffb0a0" if (dx, dy) in ((-1, -2), (-2, -1)) else ("#e01c30" if r < 2.2 else "#8a0a1c")
+            img[gy + dy, int(cx) + dx] = (*hexc(c), 255)
+# gemas pequenas no friso
+for gx in (-18, -9, 9, 18):
+    img[27:29, int(cx) + gx:int(cx) + gx + 2] = (*hexc("#c0182a"), 255); img[27, int(cx) + gx] = (*hexc("#ff8a8a"), 255)
+# contorno
 a = img[..., 3] > 0
 out = (~a) & (np.roll(a, 1, 0) | np.roll(a, -1, 0) | np.roll(a, 1, 1) | np.roll(a, -1, 1))
-img[out] = (*hexc(TONES[0]), 255)
+img[out] = (*hexc(GOLD[0]), 255)
 Image.fromarray(img, "RGBA").save(OUT)
-print(OUT)
+print(OUT, "gema", int(cx), gy, "borda", RIM)

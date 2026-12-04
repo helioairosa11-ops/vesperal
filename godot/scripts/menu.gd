@@ -245,14 +245,16 @@ func _draw_light() -> void:
 	if W < 2 or flame_at == Vector2.ZERO:
 		return
 	var fk := 0.9 + 0.07 * sin(t * 5.3) + 0.03 * sin(t * 13.7)
-	var c := flame_at - Vector2(0, 26 * _fsc)
+	var c := flame_at - Vector2(0, 34 * _fsc)
 	_glow_at(add_node, c, H * 0.42 * fk, flame_col, 0.16)
 	_glow_at(add_node, c, H * 0.15 * fk, flame_col.lightened(0.2), 0.28)
 	_glow_at(add_node, c + Vector2(0, H * 0.03), H * 0.05 * fk, Color(1, 0.95, 0.85), 0.35)
 	var px := maxf(1.0, roundf(H / 450.0))
-	for gx in [-12.0, 0.0, 12.0]:
-		var gp := flame_at + Vector2((gx + 0.5) * _fsc, 8.5 * _fsc)
-		_glow_at(add_node, gp, 7 * _fsc, Color(1.0, 0.2, 0.25), 0.35 + 0.15 * sin(t * 2.0 + gx))
+	var gp := flame_at + Vector2(0.5 * _fsc, 20.5 * _fsc)    # gema do medalhão
+	_glow_at(add_node, gp, 12 * _fsc, Color(1.0, 0.15, 0.2), 0.35 + 0.12 * sin(t * 2.0))
+	# brilho a correr na borda de ouro (reflexo da chama)
+	var sx := sin(t * 0.9) * 26.0 * _fsc
+	_glow_at(add_node, flame_at + Vector2(sx, 0), 6 * _fsc, Color(1.0, 0.9, 0.6), 0.35)
 	# corpo de fogo à volta da chama: quadrados que sobem, encolhem e passam do claro ao escuro
 	var pal: Array = FIRE_PAL[flame_row]
 	for q in fparts:
@@ -302,18 +304,18 @@ func _draw_ui() -> void:
 	var cx := W / 2.0
 	var cv := ui_node
 	# bloco ao centro: a chama no cálice, título, subtítulo e opções juntos
-	var fsc := maxf(1.0, roundf(H / 300.0))           # escala inteira (píxeis certinhos)
+	var fsc := maxf(1.0, roundf(H / 450.0))           # escala inteira (píxeis certinhos)
 	_fsc = fsc
-	var flh := 64.0 * fsc                              # da ponta da chama à borda do cálice
-	var chh := 50.0 * fsc                              # do pé da chama ao fundo do cálice
+	var flh := 80.0 * fsc                              # da ponta da chama à borda do cálice
+	var chh := 74.0 * fsc                              # da borda ao fundo do cálice
 	var block := flh + chh + 62 * u + 74 * u + 56 * u + items.size() * 46 * u
 	var y0 := (H - block) / 2.0
-	flame_at = Vector2(roundf(cx), roundf(y0 + flh))
-	var fi := int(t * 12.0) % 16
-	cv.draw_texture_rect_region(flame_tex, Rect2(flame_at.x - 28 * fsc, flame_at.y - 64 * fsc, 56 * fsc, 72 * fsc), Rect2(fi * 56, flame_row * 72, 56, 72))
+	flame_at = Vector2(roundf(cx), roundf(y0 + flh))   # = borda do cálice
+	var fi := int(t * 14.0) % 24
+	cv.draw_texture_rect_region(flame_tex, Rect2(flame_at.x - 40 * fsc, flame_at.y - 92 * fsc + 3 * fsc, 80 * fsc, 100 * fsc), Rect2(fi * 80, flame_row * 100, 80, 100))
 	var fk2 := 0.9 + 0.07 * sin(t * 5.3) + 0.03 * sin(t * 13.7)
-	var ctop := flame_at.y - 10 * fsc
-	cv.draw_texture_rect(chalice_tex, Rect2(flame_at.x - 32 * fsc, ctop, 64 * fsc, 60 * fsc), false, Color(fk2, fk2 * 0.95, fk2 * 0.9))
+	var ctop := flame_at.y - 14 * fsc
+	cv.draw_texture_rect(chalice_tex, Rect2(flame_at.x - 48 * fsc, ctop, 96 * fsc, 88 * fsc), false, Color(fk2, fk2 * 0.96, fk2 * 0.92))
 	# título sóbrio (à Dark Souls / Elden Ring): serifas finas, espaçado, cor de osso; só uma sombra e um brilho ténue
 	var tfs := 100.0 * u
 	var title := "VESPERAL"
