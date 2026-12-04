@@ -309,6 +309,8 @@ func _tick_dead(dt: float) -> void:
 		queue_free()
 
 func reward() -> void:
+	if world.trial_echo != "":
+		world.echo_won(boss_id); return
 	var R: Dictionary = REWARDS.get(boss_id, {})
 	GameState.ash += int(R.get("ash", 0))
 	var w = world

@@ -205,6 +205,10 @@ func _spawn_entities() -> void:
 				var lid := String(e.get("id", ""))
 				var pulled: bool = GameState.flags.get("lever_" + lid, false) or GameState.flags.get("short_" + String(e.get("door", "")), false)
 				interactables.append({"t": "lever", "p": Vector2(x * T + 10, (y + 1) * T), "id": lid, "door": String(e.get("door", "")), "pulled": pulled})
+			"trialgate":
+				interactables.append({"t": "trialgate", "p": Vector2(x * T + 10, (y + 1) * T), "to": String(e.get("to", ""))})
+			"trialbell":
+				interactables.append({"t": "trialbell", "p": Vector2(x * T + 10, (y + 1) * T)})
 			"shrine":
 				interactables.append({"t": "shrine", "p": Vector2(x * T + 10, (y + 1) * T), "item": String(e.get("item", "")), "id": "shrine_%s_%d" % [room.id, x]})
 			"trap":
@@ -520,7 +524,7 @@ func _interact(_dt: float) -> void:
 	var best = null; var bd := 1e9
 	if player.action.is_empty() and player.on_ground and not cutscene:
 		for it in interactables:
-			if not it["t"] in ["altar", "inscription", "npc", "item", "lever", "shrine"]:
+			if not it["t"] in ["altar", "inscription", "npc", "item", "lever", "shrine", "trialgate", "trialbell"]:
 				continue
 			if it["t"] == "lever" and it["pulled"]:
 				continue
@@ -543,15 +547,19 @@ func _interact(_dt: float) -> void:
 			if dd < 34 and dd < bd:
 				best = {"t": "door", "p": dc, "d": d}; bd = dd
 	if best != null:
-		var key: String = {"altar": "act_rest", "inscription": "act_read", "npc": "act_talk", "item": "act_take", "lever": "act_pull", "shrine": "act_take", "door": "act_open"}[best["t"]]
+		var key: String = {"altar": "act_rest", "inscription": "act_read", "npc": "act_talk", "item": "act_take", "lever": "act_pull", "shrine": "act_take", "door": "act_open", "trialgate": "act_enter_trials" if best.get("to", "") == "r1_trials" else "act_leave_trials", "trialbell": "act_trial_bell"}[best["t"]]
 		var top: float = best["node"].top_y() if best["t"] == "npc" else best["p"].y - 30.0
 		hud.prompt = Data.t(key)
-		hud.prompt_kind = {"altar": "interact", "inscription": "examine", "npc": "talk", "item": "interact", "lever": "interact", "shrine": "interact", "door": "interact"}[best["t"]]
+		hud.prompt_kind = {"altar": "interact", "inscription": "examine", "npc": "talk", "item": "interact", "lever": "interact", "shrine": "interact", "door": "interact", "trialgate": "interact", "trialbell": "interact"}[best["t"]]
 		hud.prompt_at = Vector2(best["p"].x, top)
 		if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("up"):
 			match best["t"]:
 				"lever":
 					_pull_lever(best)
+				"trialgate":
+					_go_trialgate(best["to"])
+				"trialbell":
+					_trial_menu()
 				"door":
 					_door_interact(best["d"])
 				"shrine":
@@ -730,6 +738,77 @@ func _movers_step(dt: float) -> void:
 					a.prev_pos += d
 		m["r"].position = np; m["d"] = d
 	props_node.queue_redraw()
+
+# ------------------------------------------------------------------ Torre das Provações (trials.js: os ecos dos guardiões)
+var trial_echo := ""
+
+func _go_trialgate(to: String) -> void:
+	if to == "":
+		return
+	var from := room.id
+	audio.sfx("door")
+	load_room(to, Vector2.INF)
+	for e in room.def["ents"]:
+		if e["t"] == "trialgate" and String(e.get("to", "")) == from:
+			player.pos = Vector2(e["x"] * T + 24, (e["y"] + 1) * T - player.size.y); player.vel = Vector2.ZERO
+	if to == "r1_trials" and not GameState.flags.get("trials_seen", false):
+		GameState.flags["trials_seen"] = true; toast(Data.t("trials_welcome"))
+
+func _trial_menu() -> void:
+	audio.sfx("bell_small")
+	var ids: Array = []
+	for id in ["coveiro", "matilheira", "caedmon", "automato", "hilde", "mariposa", "elowen", "sineiro", "corvin", "vael", "ozias", "gemeos", "aldric", "seraphine", "carpideira", "custodio"]:
+		if GameState.bosses.get(id, false) and ResourceLoader.exists("res://scripts/boss_%s.gd" % id):
+			ids.append(id)
+	if ids.is_empty():
+		hud.dialogue([{"k": "trials_echo_none"}], [], Callable()); return
+	var opts: Array = []
+	for id in ids:
+		opts.append("boss_" + id)
+	opts.append("back")
+	hud.dialogue([{"k": "trials_echo_text"}], opts, func(c = 0):
+		if c >= 0 and c < ids.size():
+			start_echo(ids[c]))
+
+func _boss_room(id: String) -> Dictionary:
+	for rid in Data.rooms:
+		for e in Data.rooms[rid]["ents"]:
+			if e["t"] == "boss" and e.get("boss", "") == id:
+				return {"room": rid, "d": e}
+	return {}
+
+func start_echo(id: String) -> void:
+	trial_echo = id
+	var br := _boss_room(id)
+	if br.is_empty():
+		load_room("r1_trials", Vector2.INF)
+		spawn_boss_live(id, {"boss": id, "x": int(player.cx / T) + 9, "y": int(player.bottom / T) - (4 if id == "seraphine" else 1), "floor": int(player.bottom / T)})
+	else:
+		load_room(br["room"], Vector2.INF)
+		var d: Dictionary = br["d"]
+		var trig: int = int(d.get("trigger", d["x"]))
+		var tx: int = trig - 3 if d.get("fromRight", false) else trig + 3
+		player.pos = Vector2(tx * T + 4, room.floor_below(tx * T + 10, 60.0) - player.size.y); player.vel = Vector2.ZERO
+		spawn_boss_live(id, d)
+	if boss != null and is_instance_valid(boss):
+		boss.max_hp *= 1.5; boss.hp = boss.max_hp
+	toast(Data.t("echo_start").replace("{name}", Data.t("boss_" + id)))
+
+func echo_won(id: String) -> void:
+	var D: Dictionary = GameState.flags.get("trials_echoes", {})
+	var first := not D.has(id)
+	D[id] = true; GameState.flags["trials_echoes"] = D
+	if first:
+		GameState.ash += 700
+		toast(Data.t("echo_won_first").replace("{name}", Data.t("boss_" + id)).replace("{n}", str(D.size())).replace("{m}", "16"))
+	else:
+		toast(Data.t("echo_won").replace("{name}", Data.t("boss_" + id)))
+	trial_echo = ""
+	GameState.save()
+	await get_tree().create_timer(3.2).timeout
+	GameState.hp = GameState.max_hp; GameState.flasks = GameState.max_flasks
+	load_room("r1_trials", Vector2.INF)
+	player.hp = player.max_hp
 
 # ------------------------------------------------------------------ a Carpideira errante (wanderer.js)
 var wander_t := 0.0
