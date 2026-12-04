@@ -1,40 +1,71 @@
 extends Control
-## Menu principal minimalista: fundo escuro desenhado (sem ilustração), cinza a subir devagar e uma névoa quente;
-## ao centro o emblema (a última chama sobre o horizonte, dentro de um anel), VESPERAL em degradê, ornamento,
-## subtítulo, opções centradas (a escolhida acende-se com um ponto de brasa), assinatura e dica.
-## As medidas estão em px de CSS para um ecrã de 900 de altura e escalam com a janela.
+## Menu principal: uma cena viva da catedral em pixel art (luz dos vitrais a pulsar, pó a dançar nos raios, névoa,
+## velas do altar a tremer) com a protagonista ajoelhada diante da última chama. Título gótico em ouro ao alto
+## e opções ao centro; a escolhida acende-se com uma faixa de luz e dois losangos.
+## As medidas estão em px de um ecrã de 900 de altura e escalam com a janela.
 
 signal start_new(slot: int, fresh: bool)
 signal continue_game
 
+const SCENE := "res://art/bg/cathedral.jpg"
+# pontos da ilustração (fração da imagem): janelas, velas, onde ela se ajoelha e a chama
+const WINDOWS := [[0.045, 0.13, 0.06, 0.56], [0.19, 0.26, 0.13, 0.56]]
+const CANDLES := [[0.784, 0.583], [0.796, 0.607], [0.851, 0.574], [0.862, 0.6], [0.766, 0.648], [0.842, 0.66], [0.757, 0.728], [0.81, 0.565]]
+const KNEEL := Vector2(0.655, 0.872)
+const FLAME := Vector2(0.695, 0.872)
+
 var t := 0.0
 var glow: Texture2D
-var ash: Array = []   # [x, y, tamanho, velocidade, fase] em fração do ecrã
+var scene: Texture2D
+var fire_tex: Texture2D
+var hero: Dictionary
+var motes: Array = []     # pó nos raios: [u, v, velocidade, fase, raio]
+var embers: Array = []    # faúlhas da chama
+var fog: Array = []
 var items: Array = []
 var focus := 0
-var f_title: FontVariation
+var f_title: Font
+var f_sc: Font
 var f_body: FontVariation
 var panel := ""
 var title_node: Control
+var add_node: Node2D
+var ui_node: Control
 var _rects: Array = []
 var _title_at := Vector2.ZERO
 var _title_fs := 0.0
+var _img := Rect2()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_fit()
 	get_viewport().size_changed.connect(_fit)
-	for i in 70:
-		ash.append([randf(), randf(), randf_range(0.4, 1.6), randf_range(0.006, 0.02), randf() * TAU])
-	f_title = FontVariation.new(); f_title.base_font = load("res://art/fonts/Cinzel-VF.woff")
-	f_title.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 500}
+	scene = load(SCENE)
+	fire_tex = load("res://art/sprites/fx_art.png")
+	hero = Data.sheet("hero2")
+	f_title = load("res://art/fonts/UnifrakturMaguntia.woff2")
+	f_sc = load("res://art/fonts/IMFellEnglishSC.woff2")
 	f_body = FontVariation.new(); f_body.base_font = load("res://art/fonts/Alegreya-Medium.woff2")
+	glow = preload("res://scripts/vfx_atk.gd").glow()
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 1)); g.set_color(1, Color(1, 1, 1, 0))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g; gt.fill = GradientTexture2D.FILL_RADIAL
 	gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1, 0.5); gt.width = 128; gt.height = 128
 	glow = gt
+	for i in 90:
+		motes.append([randf(), randf(), randf_range(0.004, 0.014), randf() * TAU, randf_range(0.6, 1.6)])
+	for i in 7:
+		fog.append([randf(), randf_range(0.78, 0.95), randf_range(0.004, 0.01) * (1 if randf() < 0.5 else -1), randf_range(0.16, 0.3)])
+	# camada aditiva (luz) e camada da interface por cima
+	add_node = Node2D.new()
+	var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	add_node.material = m; add_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_node.draw.connect(_draw_light)
+	add_child(add_node)
+	ui_node = Control.new(); ui_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_node.draw.connect(_draw_ui)
+	add_child(ui_node)
 	_build_items()
 	Data.lang_changed.connect(_build_items)
 	_make_title_node()
@@ -55,11 +86,18 @@ func _build_items() -> void:
 func _fit() -> void:
 	position = Vector2.ZERO
 	size = get_viewport().get_visible_rect().size
+	if ui_node:
+		ui_node.size = size
 
 func _process(delta: float) -> void:
 	t += delta
-	queue_redraw()
-	title_node.queue_redraw()
+	# faúlhas que sobem da chama
+	if randf() < delta * 9.0:
+		embers.append([FLAME.x + randf_range(-0.004, 0.004), FLAME.y - 0.02, randf_range(-0.006, 0.006), randf_range(0.05, 0.09), 0.0, randf_range(0.9, 1.6)])
+	for e in embers:
+		e[4] += delta; e[0] += e[2] * delta + sin(t * 3.0 + e[5] * 5.0) * 0.002 * delta; e[1] -= e[3] * delta
+	embers = embers.filter(func(e): return e[4] < e[5])
+	queue_redraw(); add_node.queue_redraw(); ui_node.queue_redraw(); title_node.queue_redraw()
 
 # ------------------------------------------------------------------ entrada
 func _gui_input(e: InputEvent) -> void:
@@ -112,99 +150,157 @@ func _item_at(p: Vector2) -> int:
 			return i
 	return -1
 
-# ------------------------------------------------------------------ desenho
+# ------------------------------------------------------------------ cena
+func _P(u: float, v: float) -> Vector2:
+	return _img.position + Vector2(u, v) * _img.size
+
 func _draw() -> void:
 	var W := size.x; var H := size.y
 	if W < 2 or H < 2:
 		return
-	var u := H / 900.0
-	# fundo quase negro, com névoa quente rente ao chão e poeira de ouro a flutuar (sóbrio, como os grandes menus de fantasia sombria)
-	draw_rect(Rect2(0, 0, W, H), Color("#050407"))
-	var c0 := Vector2(W / 2.0, H * 0.36)
-	var br := 0.85 + 0.1 * sin(t * 0.6) + 0.05 * sin(t * 1.9)
-	_add_glow(c0, H * 0.85, Color("#2a160e"), 0.6 * br)
-	_hgrad_v(Rect2(0, H * 0.55, W, H * 0.45), Color(0.1, 0.055, 0.04, 0.0), Color(0.16, 0.08, 0.05, 0.5))
-	# anéis finos e lentos atrás do título (o motivo do emblema, em grande)
-	var R := H * 0.3
-	var gold := Color("#c9a46a")
-	draw_arc(c0, R, 0, TAU, 160, Color(gold, 0.16), maxf(1.0, u), true)
-	draw_arc(c0, R * 1.08, t * 0.03, t * 0.03 + PI * 1.3, 120, Color(gold, 0.1), maxf(1.0, u), true)
-	draw_arc(c0, R * 0.86, -t * 0.04 + 2.0, -t * 0.04 + 2.0 + PI * 0.9, 100, Color(gold, 0.12), maxf(1.0, u), true)
-	draw_arc(c0 + Vector2(0, R * 0.35), R * 0.72, PI * 1.08, PI * 1.92, 100, Color(gold, 0.13), maxf(1.0, u), true)
-	for a in ash:
-		var ay: float = fposmod(a[1] - t * a[3] * 0.6, 1.0)
-		var ax: float = a[0] + sin(t * 0.35 + a[4]) * 0.012
-		var al: float = clampf((1.0 - ay) * 3.0, 0.0, 1.0) * clampf(ay * 4.0, 0.0, 1.0) * (0.3 + 0.3 * sin(t * 1.3 + a[4]))
-		var q: float = maxf(1.0, a[2] * u * 1.5)
-		var pc := Vector2(ax * W, ay * H)
-		if a[2] > 1.2:
-			_add_glow(pc, q * 3.0, Color("#ffc070"), al * 0.35)
-		draw_rect(Rect2(pc, Vector2(q, q)), Color(Color("#f0c880") if a[2] > 1.0 else Color("#8a7c70"), al))
-	# vinheta
-	_hgrad(Rect2(0, 0, W * 0.25, H), Color(0, 0, 0, 0.75), Color(0, 0, 0, 0))
-	_hgrad(Rect2(W * 0.75, 0, W * 0.25, H), Color(0, 0, 0, 0), Color(0, 0, 0, 0.75))
-	_hgrad_v(Rect2(0, 0, W, H * 0.2), Color(0, 0, 0, 0.6), Color(0, 0, 0, 0))
-	if panel == "credits":
-		_draw_credits(W, H); return
-	if panel == "options":
-		_draw_options(W, H); return
-	_draw_menu(W, H)
+	# a ilustração a cobrir o ecrã, com um zoom lento (respira)
+	var z := 1.05 + 0.02 * sin(t * 0.08)
+	var k := maxf(W / scene.get_width(), H / scene.get_height()) * z
+	var w := scene.get_width() * k; var h := scene.get_height() * k
+	_img = Rect2((W - w) * 0.5 + sin(t * 0.05) * 6.0, (H - h) * 0.62, w, h)
+	draw_texture_rect(scene, _img, false, Color(0.78, 0.74, 0.8))
+	# névoa rasteira a passar devagar
+	for f in fog:
+		var fx: float = fposmod(f[0] + t * f[2], 1.4) - 0.2
+		var c := _P(fx, f[1])
+		var r: float = f[3] * _img.size.x
+		draw_set_transform(c, 0, Vector2(1.0, 0.22))
+		draw_texture_rect(glow, Rect2(-r, -r, r * 2, r * 2), false, Color(0.62, 0.56, 0.66, 0.16))
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	# ela, ajoelhada diante da chama (luz quente do lado da chama)
+	if not hero.is_empty():
+		var hp := _P(KNEEL.x, KNEEL.y)
+		var sc := H * 0.15 / 48.0
+		var fr := Data.frame(hero, "rest", t * 4.0)
+		draw_set_transform(hp, 0, Vector2(sc, sc))
+		Data.draw_frame(self, hero, fr, Color(1.0, 0.86, 0.74))
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	# a chama (sprite animado) no chão
+	var fp := _P(FLAME.x, FLAME.y)
+	var fh := H * 0.075 * (1.0 + 0.04 * sin(t * 7.0))
+	var fw := fh * 53.0 / 81.0
+	var fi := int(t * 11.0) % 9
+	draw_texture_rect_region(fire_tex, Rect2(fp.x - fw / 2.0, fp.y - fh, fw, fh), Rect2(fi * 53, 0, 53, 81))
+	# escurece o alto (título) e o centro de baixo (opções), com vinheta
+	_vgrad(Rect2(0, 0, W, H * 0.42), Color(0.02, 0.015, 0.03, 0.82), Color(0.02, 0.015, 0.03, 0.0))
+	_vgrad(Rect2(0, H * 0.7, W, H * 0.3), Color(0.02, 0.015, 0.03, 0.0), Color(0.02, 0.015, 0.03, 0.75))
+	_hgrad(Rect2(0, 0, W * 0.22, H), Color(0, 0, 0, 0.7), Color(0, 0, 0, 0))
+	_hgrad(Rect2(W * 0.78, 0, W * 0.22, H), Color(0, 0, 0, 0), Color(0, 0, 0, 0.7))
+	draw_set_transform(Vector2(W / 2.0, H * 0.7), 0, Vector2(1.0, 0.75))
+	draw_texture_rect(glow, Rect2(-W * 0.22, -W * 0.22, W * 0.44, W * 0.44), false, Color(0.02, 0.015, 0.03, 0.55))
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
-func _draw_menu(W: float, H: float) -> void:
+## luz (aditiva): raios dos vitrais, pó a dançar dentro deles, velas e o halo da chama
+func _draw_light() -> void:
+	if _img.size.x < 2:
+		return
+	var H := size.y
+	var pulse := 0.8 + 0.2 * sin(t * 0.9) + 0.06 * sin(t * 2.7)
+	for wv in WINDOWS:
+		for j in 3:
+			var a0 := lerpf(wv[0], wv[1], j / 3.0); var a1 := lerpf(wv[0], wv[1], (j + 1) / 3.0)
+			var top0 := _P(a0, wv[2] + 0.18); var top1 := _P(a1, wv[2] + 0.18)
+			var sh := 0.33 + j * 0.03
+			var bot1 := _P(a1 + sh, 0.88); var bot0 := _P(a0 + sh - 0.03, 0.88)
+			var cA := Color(0.55, 0.42, 0.62, 0.11 * pulse * (0.8 + 0.4 * sin(t * 0.6 + j)))
+			var cB := Color(0.75, 0.55, 0.45, 0.0)
+			# meio do raio mais forte: entra suave da janela e apaga-se no chão
+			var mid0 := top0.lerp(bot0, 0.3); var mid1 := top1.lerp(bot1, 0.3)
+			var c0 := Color(cA, 0.0)
+			add_node.draw_polygon(PackedVector2Array([top0, top1, mid1, mid0]), PackedColorArray([c0, c0, cA, cA]))
+			add_node.draw_polygon(PackedVector2Array([mid0, mid1, bot1, bot0]), PackedColorArray([cA, cA, cB, cB]))
+	# pó a flutuar na luz
+	for m in motes:
+		var u: float = m[0] + sin(t * 0.3 + m[3]) * 0.01 + t * m[2] * 0.3
+		var v: float = fposmod(m[1] + t * m[2], 0.7) + 0.2
+		u = 0.05 + fposmod(u + (v - 0.2) * 0.45, 0.5)
+		var al := (0.35 + 0.35 * sin(t * 2.0 + m[3])) * clampf((0.9 - v) * 4.0, 0.0, 1.0)
+		var q := _P(u, v); var r: float = m[4] * H / 900.0
+		add_node.draw_rect(Rect2(q, Vector2(r, r) * 1.5), Color(1.0, 0.9, 0.75, al * 0.7))
+	# velas do altar
+	for i in CANDLES.size():
+		var c: Array = CANDLES[i]
+		var fl := 0.75 + 0.15 * sin(t * 9.0 + i * 1.7) + 0.1 * sin(t * 23.0 + i)
+		var p := _P(c[0], c[1])
+		_glow_at(add_node, p, H * 0.035 * fl, Color(1.0, 0.7, 0.35), 0.4 * fl)
+		_glow_at(add_node, p, H * 0.008, Color(1.0, 0.95, 0.8), 0.9)
+	# a chama: halo grande a respirar + faúlhas
+	var fp := _P(FLAME.x, FLAME.y - 0.03)
+	var fk := 0.85 + 0.1 * sin(t * 6.0) + 0.05 * sin(t * 17.0)
+	_glow_at(add_node, fp, H * 0.22 * fk, Color(1.0, 0.5, 0.2), 0.32)
+	_glow_at(add_node, fp, H * 0.07 * fk, Color(1.0, 0.75, 0.4), 0.5)
+	for e in embers:
+		var a: float = 1.0 - e[4] / e[5]
+		var q2 := _P(e[0], e[1]); var r2 := maxf(1.0, H / 450.0)
+		add_node.draw_rect(Rect2(q2, Vector2(r2, r2)), Color(1.0, 0.72, 0.35, a))
+
+# ------------------------------------------------------------------ interface
+func _draw_ui() -> void:
+	var W := size.x; var H := size.y
+	if W < 2 or H < 2 or panel != "":
+		return
 	var u := H / 900.0
 	var cx := W / 2.0
-	var c0 := Vector2(cx, H * 0.36)
-	# emblema pequeno no topo do anel
-	_emblem(Vector2(cx, c0.y - H * 0.3), 64.0 * u, false)
-	# VESPERAL grande, espaçado, com o degradê de ouro (nó do título) e sombra
-	var tfs := 92.0 * u
-	var tw := _spaced_w(f_title, "VESPERAL", tfs, 0.2) - tfs * 0.2
-	_title_at = Vector2(cx - tw / 2.0, c0.y + tfs * 0.32); _title_fs = tfs
-	_add_glow(Vector2(cx, c0.y), tw * 0.55, Color(1, 0.62, 0.3), 0.12)
-	_spaced(f_title, "VESPERAL", _title_at + Vector2(0, 3 * u), tfs, Color(0, 0, 0, 1), 0.2)
-	# linha fina com losango e o subtítulo
-	var oy := c0.y + tfs * 0.62
-	var half := tw * 0.42
-	_hgrad(Rect2(cx - 12 * u - half, oy, half, maxf(1.0, u)), Color(0.82, 0.66, 0.42, 0.0), Color(0.82, 0.66, 0.42, 0.7))
-	_hgrad(Rect2(cx + 12 * u, oy, half, maxf(1.0, u)), Color(0.82, 0.66, 0.42, 0.7), Color(0.82, 0.66, 0.42, 0.0))
-	var d := 5.0 * u
-	draw_colored_polygon(PackedVector2Array([Vector2(cx, oy - d), Vector2(cx + d, oy), Vector2(cx, oy + d), Vector2(cx - d, oy)]), Color("#d2ad74"))
-	var sub := Data.t("subtitle").to_upper()
-	var sfs := 17.0 * u
-	var sw := _spaced_w(f_title, sub, sfs, 0.35) - sfs * 0.35
-	_spaced(f_title, sub, Vector2(cx - sw / 2.0, oy + 34 * u), sfs, Color(0.86, 0.78, 0.64, 0.85), 0.35)
-	# opções: maiúsculas pequenas e espaçadas; a escolhida ganha uma faixa de luz com dois fios (estilo menu de fantasia sombria)
+	var cv := ui_node
+	# título gótico grande, com sombra funda e um brilho quente por trás
+	var tfs := 150.0 * u
+	var title := "Vesperal"
+	var tw := f_title.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(tfs)).x
+	var ty := H * 0.24
+	_title_at = Vector2(cx - tw / 2.0, ty); _title_fs = tfs
+	_glow_at(cv, Vector2(cx, ty - tfs * 0.3), tw * 0.55, Color(1.0, 0.55, 0.25), 0.18)
+	for o in [Vector2(0, 5), Vector2(3, 4), Vector2(-3, 4)]:
+		cv.draw_string(f_title, _title_at + o * u, title, HORIZONTAL_ALIGNMENT_LEFT, -1, int(tfs), Color(0, 0, 0, 0.8))
+	# ornamento e subtítulo, colados ao título
+	var oy := ty + 26 * u
+	var half := tw * 0.36
+	_hgrad_on(cv, Rect2(cx - 14 * u - half, oy, half, maxf(1.0, 1.5 * u)), Color(0.85, 0.66, 0.4, 0.0), Color(0.85, 0.66, 0.4, 0.85))
+	_hgrad_on(cv, Rect2(cx + 14 * u, oy, half, maxf(1.0, 1.5 * u)), Color(0.85, 0.66, 0.4, 0.85), Color(0.85, 0.66, 0.4, 0.0))
+	_diamond(cv, Vector2(cx, oy + 0.5 * u), 6.0 * u, Color("#e0b878"))
+	var sub := Data.t("subtitle")
+	var sfs := 26.0 * u
+	var sw := _spaced_w(f_sc, sub, sfs, 0.12)
+	_spaced(cv, f_sc, sub, Vector2(cx - sw / 2.0, oy + 38 * u), sfs, Color(0.9, 0.82, 0.68), 0.12)
+	# opções
 	_rects.clear()
-	var y := H * 0.62
-	var bfs := 21.0 * u
-	var step := 46.0 * u
+	var y := H * 0.6
+	var bfs := 30.0 * u
+	var step := 48.0 * u
 	for i in items.size():
-		var lab: String = String(items[i]["label"]).to_upper()
+		var lab: String = items[i]["label"]
 		var foc := i == focus
-		var lw2 := _spaced_w(f_title, lab, bfs, 0.22) - bfs * 0.22
-		var r := Rect2(cx - 190 * u, y - step * 0.5, 380 * u, step)
-		_rects.append(r)
+		var lw := _spaced_w(f_sc, lab, bfs, 0.06)
+		_rects.append(Rect2(cx - 200 * u, y - step * 0.6, 400 * u, step))
 		if foc:
 			var k := 0.85 + 0.15 * sin(t * 3.0)
-			var bw := 330.0 * u; var bh := 34.0 * u
-			var br2 := Rect2(cx - bw / 2.0, y - bh / 2.0, bw, bh)
-			_hgrad(Rect2(br2.position, Vector2(bw / 2.0, bh)), Color(0.55, 0.35, 0.16, 0.0), Color(0.55, 0.35, 0.16, 0.32 * k))
-			_hgrad(Rect2(br2.position + Vector2(bw / 2.0, 0), Vector2(bw / 2.0, bh)), Color(0.55, 0.35, 0.16, 0.32 * k), Color(0.55, 0.35, 0.16, 0.0))
-			for yy in [br2.position.y, br2.end.y]:
-				_hgrad(Rect2(br2.position.x, yy, bw / 2.0, maxf(1.0, u)), Color(0.9, 0.72, 0.45, 0.0), Color(0.9, 0.72, 0.45, 0.75))
-				_hgrad(Rect2(cx, yy, bw / 2.0, maxf(1.0, u)), Color(0.9, 0.72, 0.45, 0.75), Color(0.9, 0.72, 0.45, 0.0))
-			_add_glow(Vector2(cx, y), lw2 * 0.6, Color(1, 0.65, 0.3), 0.14)
-		var col := Color("#fff3dc") if foc else Color(0.72, 0.66, 0.58, 0.8)
-		_spaced(f_title, lab, Vector2(cx - lw2 / 2.0, y + bfs * 0.36), bfs, col, 0.22)
+			var bw := lw + 160 * u; var bh := 38.0 * u
+			var r := Rect2(cx - bw / 2.0, y - bh * 0.72, bw, bh)
+			_hgrad_on(cv, Rect2(r.position, Vector2(bw / 2.0, bh)), Color(0.45, 0.26, 0.1, 0.0), Color(0.45, 0.26, 0.1, 0.45 * k))
+			_hgrad_on(cv, Rect2(r.position + Vector2(bw / 2.0, 0), Vector2(bw / 2.0, bh)), Color(0.45, 0.26, 0.1, 0.45 * k), Color(0.45, 0.26, 0.1, 0.0))
+			for yy in [r.position.y, r.end.y]:
+				_hgrad_on(cv, Rect2(r.position.x, yy, bw / 2.0, maxf(1.0, u)), Color(0.92, 0.72, 0.42, 0.0), Color(0.92, 0.72, 0.42, 0.8))
+				_hgrad_on(cv, Rect2(cx, yy, bw / 2.0, maxf(1.0, u)), Color(0.92, 0.72, 0.42, 0.8), Color(0.92, 0.72, 0.42, 0.0))
+			var dy := y - bfs * 0.3
+			_diamond(cv, Vector2(cx - lw / 2.0 - 26 * u, dy), 5.0 * u, Color("#ffcf86"))
+			_diamond(cv, Vector2(cx + lw / 2.0 + 26 * u, dy), 5.0 * u, Color("#ffcf86"))
+		var col := Color("#fff1d6") if foc else Color(0.78, 0.71, 0.62, 0.85)
+		_spaced(cv, f_sc, lab, Vector2(cx - lw / 2.0, y), bfs, col, 0.06)
 		y += step
 	# assinatura e dica, discretas no fundo
-	var cred := "LOURENCE MANUEL"
-	var cfs := 11.0 * u
-	var crw := _spaced_w(f_title, cred, cfs, 0.4) - cfs * 0.4
-	_spaced(f_title, cred, Vector2(cx - crw / 2.0, H - 46 * u), cfs, Color(0.84, 0.7, 0.47, 0.5), 0.4)
-	_center(f_body, Data.t("mm_hint"), cx, H - 24 * u, 12.0 * u, Color(0.78, 0.75, 0.69, 0.4))
+	var cred := "Lourence Manuel"
+	var cfs := 16.0 * u
+	var crw := _spaced_w(f_sc, cred, cfs, 0.2)
+	_spaced(cv, f_sc, cred, Vector2(cx - crw / 2.0, H - 40 * u), cfs, Color(0.84, 0.7, 0.47, 0.6), 0.2)
+	var hint := Data.t("mm_hint")
+	var hw := f_body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u)).x
+	cv.draw_string(f_body, Vector2(cx - hw / 2.0, H - 20 * u), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u), Color(0.78, 0.75, 0.69, 0.45))
 
-# ------------------------------------------------------------------ título em degradê (background-clip:text)
+# ------------------------------------------------------------------ título em degradê de ouro
 func _make_title_node() -> void:
 	title_node = Control.new()
 	title_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -216,10 +312,10 @@ varying float vy;
 void vertex() { vy = VERTEX.y; }
 void fragment() {
 	float k = clamp((vy - top) / height, 0.0, 1.0);
-	vec3 c0 = vec3(0.984, 0.937, 0.851);
-	vec3 c1 = vec3(0.910, 0.812, 0.643);
-	vec3 c2 = vec3(0.788, 0.635, 0.424);
-	vec3 c = k < 0.55 ? mix(c0, c1, k / 0.55) : mix(c1, c2, (k - 0.55) / 0.45);
+	vec3 c0 = vec3(1.0, 0.95, 0.82);
+	vec3 c1 = vec3(0.93, 0.76, 0.48);
+	vec3 c2 = vec3(0.62, 0.38, 0.18);
+	vec3 c = k < 0.5 ? mix(c0, c1, k / 0.5) : mix(c1, c2, (k - 0.5) / 0.5);
 	COLOR = vec4(c, texture(TEXTURE, UV).a * COLOR.a);
 }"""
 	var m := ShaderMaterial.new(); m.shader = sh
@@ -231,114 +327,35 @@ func _draw_title() -> void:
 	if panel != "" or _title_fs <= 0:
 		return
 	var m: ShaderMaterial = title_node.material
-	# a caixa da linha (line-height 1.05) define o degradê, como no CSS
-	m.set_shader_parameter("top", _title_at.y - _title_fs * 0.86)
-	m.set_shader_parameter("height", _title_fs * 1.05)
-	var x := _title_at.x
-	for ch in "VESPERAL":
-		title_node.draw_string(f_title, Vector2(x, _title_at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_title_fs), Color.WHITE)
-		x += f_title.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_title_fs)).x + _title_fs * 0.2
-
-# ------------------------------------------------------------------ emblema
-func _emblem(c: Vector2, S: float, glow_big := true) -> void:
-	var gold := Color("#d2ad74")
-	var gk := 0.5 + 0.5 * sin(t * PI / 4.0)
-	_add_glow(c + Vector2(0, S * 0.02), S * lerpf(0.55, 0.7, gk) * (1.0 if glow_big else 1.4), Color(1, 0.6, 0.28), lerpf(0.16, 0.3, gk))
-	var lw := maxf(1.0, S / 90.0)
-	# anel fino com um segundo anel quase apagado
-	draw_arc(c, S * 0.44, 0, TAU, 96, Color(gold, 0.85), lw * 1.4, true)
-	draw_arc(c, S * 0.49, 0, TAU, 96, Color(gold, 0.22), lw, true)
-	# horizonte: linha que atravessa o anel e se apaga para os lados
-	var hy := c.y + S * 0.16
-	_hgrad(Rect2(c.x - S * 0.62, hy - lw * 0.55, S * 0.5, lw * 1.1), Color(gold, 0.0), Color(gold, 0.9))
-	draw_rect(Rect2(c.x - S * 0.12, hy - lw * 0.55, S * 0.24, lw * 1.1), Color(gold, 0.9))
-	_hgrad(Rect2(c.x + S * 0.12, hy - lw * 0.55, S * 0.5, lw * 1.1), Color(gold, 0.9), Color(gold, 0.0))
-	# losangos nos polos do anel
-	for sy in [-1.0, 1.0]:
-		var p := c + Vector2(0, sy * S * 0.44); var d := S * 0.035
-		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -d), p + Vector2(d, 0), p + Vector2(0, d), p + Vector2(-d, 0)]), gold)
-	# a chama: gota que oscila (a ponta mexe-se), camada âmbar e núcleo claro
-	var sway := sin(t * 2.1) * 0.035 + sin(t * 5.3) * 0.015
-	var stretch := 1.0 + 0.05 * sin(t * 3.7) + 0.03 * sin(t * 9.1)
-	var base := Vector2(c.x, hy - S * 0.015)
-	_add_glow(base + Vector2(0, -S * 0.12), S * 0.2, Color(1, 0.7, 0.3), 0.55)
-	draw_colored_polygon(_drop(base, S * 0.085, S * 0.36 * stretch, sway * S), Color("#e0782c"))
-	draw_colored_polygon(_drop(base + Vector2(0, -S * 0.012), S * 0.06, S * 0.27 * stretch, sway * S * 0.8), Color("#ffb45a"))
-	draw_colored_polygon(_drop(base + Vector2(0, -S * 0.02), S * 0.032, S * 0.15 * stretch, sway * S * 0.5), Color("#fff0cc"))
-
-## gota de chama: meia-circunferência em baixo e dois arcos que se juntam na ponta (desviada em sx)
-func _drop(b: Vector2, r: float, h: float, sx: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	var cy := b.y - r
-	for i in 13:
-		var a := PI * i / 12.0
-		pts.append(Vector2(b.x + cos(a) * r, cy + sin(a) * r))
-	var tip := Vector2(b.x + sx, b.y - h)
-	var p0 := Vector2(b.x - r, cy); var c0 := Vector2(b.x - r * 1.05, cy - h * 0.45)
-	for i in range(1, 12):
-		var u := i / 12.0
-		pts.append(p0.lerp(c0, u).lerp(c0.lerp(tip, u), u))
-	pts.append(tip)
-	var p1 := Vector2(b.x + r, cy); var c1 := Vector2(b.x + r * 1.05, cy - h * 0.45)
-	for i in range(1, 12):
-		var u := 1.0 - i / 12.0
-		pts.append(p1.lerp(c1, u).lerp(c1.lerp(tip, u), u))
-	return pts
+	m.set_shader_parameter("top", _title_at.y - _title_fs * 0.78)
+	m.set_shader_parameter("height", _title_fs * 0.95)
+	title_node.draw_string(f_title, _title_at, "Vesperal", HORIZONTAL_ALIGNMENT_LEFT, -1, int(_title_fs), Color.WHITE)
 
 # ------------------------------------------------------------------ ajudas
-func _hgrad_v(r: Rect2, a: Color, b: Color) -> void:
-	draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([a, a, b, b]))
+func _glow_at(ci: CanvasItem, c: Vector2, r: float, col: Color, a: float) -> void:
+	ci.draw_texture_rect(glow, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(col, a))
 
-func _add_glow(c: Vector2, r: float, col: Color, a: float) -> void:
-	draw_texture_rect(glow, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(col, a))
+func _diamond(ci: CanvasItem, p: Vector2, d: float, col: Color) -> void:
+	ci.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -d), p + Vector2(d, 0), p + Vector2(0, d), p + Vector2(-d, 0)]), col)
 
 func _hgrad(r: Rect2, a: Color, b: Color) -> void:
-	draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([a, b, b, a]))
+	_hgrad_on(self, r, a, b)
 
-func _hline(p: Vector2, w: float, a: Color, b: Color, u: float) -> void:
-	_hgrad(Rect2(p - Vector2(0, maxf(1.0, u) / 2.0), Vector2(w, maxf(1.0, u))), a, b)
+func _hgrad_on(ci: CanvasItem, r: Rect2, a: Color, b: Color) -> void:
+	ci.draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([a, b, b, a]))
+
+func _vgrad(r: Rect2, a: Color, b: Color) -> void:
+	draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([a, a, b, b]))
 
 func _spaced_w(f: Font, s: String, fs: float, ls: float) -> float:
 	var w := 0.0
 	for ch in s:
 		w += f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs)).x + fs * ls
-	return w
+	return w - fs * ls
 
-func _spaced(f: Font, s: String, at: Vector2, fs: float, col: Color, ls: float) -> void:
+func _spaced(ci: CanvasItem, f: Font, s: String, at: Vector2, fs: float, col: Color, ls: float) -> void:
 	var x := at.x
-	var shadow := col != Color(0, 0, 0, 1)
 	for ch in s:
-		if shadow:
-			draw_string(f, Vector2(x, at.y + maxf(1.0, fs / 22.0)), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs), Color(0, 0, 0, col.a * 0.8))
-		draw_string(f, Vector2(x, at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs), col)
+		ci.draw_string(f, Vector2(x, at.y + maxf(1.0, fs / 16.0)), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs), Color(0, 0, 0, col.a * 0.85))
+		ci.draw_string(f, Vector2(x, at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs), col)
 		x += f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs)).x + fs * ls
-
-func _panel_box(W: float, H: float, w: float, h: float) -> Rect2:
-	var r := Rect2((W - w) / 2.0, (H - h) / 2.0, w, h)
-	draw_rect(r, Color(0.047, 0.04, 0.055, 0.94))
-	draw_rect(r, Color(0.84, 0.7, 0.47, 0.35), false, 1.0)
-	return r
-
-func _center(f: Font, s: String, cx: float, y: float, fs: float, col: Color) -> void:
-	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs)).x
-	draw_string(f, Vector2(cx - w / 2.0, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs), col)
-
-func _draw_credits(W: float, H: float) -> void:
-	var u := H / 900.0
-	var r := _panel_box(W, H, 560 * u, 560 * u)
-	var y := r.position.y + 80 * u
-	var cx := W / 2.0
-	var lines := [["VESPERAL", 40, f_title, Color("#f2dcae")], ["A Última Chama", 22, f_body, Color("#e9dfcf")], ["", 8, f_body, Color.WHITE],
-		["UM JOGO DE", 14, f_title, Color("#a99f92")], ["Lourence Manuel", 22, f_body, Color("#e9dfcf")], ["", 8, f_body, Color.WHITE],
-		["AGRADECIMENTOS", 14, f_title, Color("#a99f92")], ["A quem acordar.", 20, f_body, Color("#e9dfcf")]]
-	for L in lines:
-		_center(L[2], L[0], cx, y, L[1] * u, L[3])
-		y += L[1] * 1.9 * u
-	_center(f_title, Data.t("back"), cx, r.end.y - 40 * u, 18 * u, Color("#fff4dc"))
-
-func _draw_options(W: float, H: float) -> void:
-	var u := H / 900.0
-	var r := _panel_box(W, H, 560 * u, 280 * u)
-	_center(f_title, Data.t("mm_settings").to_upper(), W / 2.0, r.position.y + 60 * u, 24 * u, Color("#f3e7d3"))
-	_center(f_body, "F11 — ecrã inteiro", W / 2.0, r.position.y + 130 * u, 20 * u, Color("#e9dfcf"))
-	_center(f_title, Data.t("back"), W / 2.0, r.end.y - 40 * u, 18 * u, Color("#fff4dc"))

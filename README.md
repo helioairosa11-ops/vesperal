@@ -90,6 +90,7 @@ Os controlos podem ser alterados em *Definições → Controlos*. Em *Definiçõ
 | `tests/` | testes automáticos com Playwright (`python3 tests/gameplay.py`) e validador do mapa (`node tests/validate.js`) |
 
 As fontes Cinzel e EB Garamond (SIL Open Font License 1.1) vêm dentro do jogo, em `css/fonts.css`; as licenças estão em `assets/fonts/`.
+No menu da versão Godot: UnifrakturMaguntia (j. 'mach' wust, Peter Wiegel) e IM Fell English SC (Igino Marini), ambas SIL Open Font License 1.1 — licenças em `godot/art/fonts/OFL-*.txt`.
 
 ## Créditos
 
