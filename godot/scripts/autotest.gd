@@ -104,7 +104,7 @@ func _ready() -> void:
 		var id := seq.substr(3)
 		var L: Dictionary = {"custodio": ["rays", "smite", "eclipse", "burst", "pillars"], "aldric": ["charge", "judgement", "echo_custodio", "echo_matilheira", "echo_carpideira", "overhead"],
 			"corvin": ["dive", "spin", "fan", "_pattern"], "ozias": ["pillars", "orb", "shards", "sweep"], "seraphine": ["stoptime", "beams", "burst", "rewind"],
-			"carpideira": ["scream", "tears", "_pattern"], "vael": ["pillars", "flail2", "_pattern"], "mariposa": ["_pattern", "dust", "gust"], "gemeos": ["maul", "dash", "sweep", "_pattern", "cut"], "coveiro": ["slam", "burrow", "sweep", "slam"]}
+			"carpideira": ["scream", "tears", "_pattern"], "vael": ["pillars", "flail2", "_pattern"], "mariposa": ["_pattern", "dust", "gust"], "gemeos": ["maul", "dash", "sweep", "_pattern", "cut"], "coveiro": ["slam", "burrow", "sweep", "slam"], "caedmon": ["cut", "cut2a", "feint", "thrust", "bash", "volley"]}
 		steps = []
 		if id == "seraphine":
 			steps += [[0.05, "defeat", "aldric"], [0.4, "room", "r7_throne"], [0.1, "place", "40"], [0.2, "call", "awaken_seraphine"]]
