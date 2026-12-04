@@ -73,6 +73,11 @@ func _ready() -> void:
 	elif seq.begins_with("end"):
 		steps = [[0.05, "defeat", "aldric"], [0.4, "room", "r7_throne"], [0.2, "call", "play_ending:" + seq], [5.0, "shot", "e1"], [9.0, "shot", "e2"], [10.0, "shot", "e3"], [12.0, "shot", "e4"], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "look":
+		for rp in [["r1_street", "12"], ["r1_cemetery", "20"], ["r2_wall", "20"], ["r2_armory", "15"], ["r3_foundry", "30"], ["r3_pits", "10"], ["r4_pond", "20"], ["r4_roots", "30"], ["r5_eaves", "20"], ["r5_belfry", "10"], ["r6_nave", "20"], ["r6_dome", "10"], ["r7_hall", "20"], ["r7_throne", "20"]]:
+			steps += [[0.05, "room", rp[0]], [0.05, "place", rp[1]], [0.9, "shot", rp[0]]]
+		steps.append([0.3, "quit", ""])
+		seq = "b_x"
 	elif seq == "allrooms":
 		# carrega todas as salas, anda um pouco e ataca: apanha erros de script em qualquer sala
 		for rm in Data.rooms.keys():

@@ -165,11 +165,14 @@ func _draw() -> void:
 			draw_rect(Rect2(piv - Vector2(3, 2), Vector2(6, 4)), dark)
 			draw_set_transform(b, -ang, Vector2.ONE)
 			if k == "bell":
-				var pts := PackedVector2Array([Vector2(-6, -12), Vector2(6, -12), Vector2(9, -2), Vector2(15, 10), Vector2(-15, 10), Vector2(-9, -2)])
-				draw_colored_polygon(pts, Color("#6a5a3a"))
-				draw_polyline(pts + PackedVector2Array([pts[0]]), Color("#2a2418"), 1.0)
-				draw_rect(Rect2(-13, 7, 26, 3), Color("#a08a50"))
-				draw_rect(Rect2(-2, 10, 4, 3), Color("#3a3020"))
+				# sino de bronze com verdete, como os do campanário
+				var pts := PackedVector2Array([Vector2(-5, -13), Vector2(5, -13), Vector2(8, -6), Vector2(10, 3), Vector2(15, 9), Vector2(-15, 9), Vector2(-10, 3), Vector2(-8, -6)])
+				draw_colored_polygon(pts, Color("#3e5046"))
+				draw_colored_polygon(PackedVector2Array([Vector2(-4, -12), Vector2(-1, -12), Vector2(-3, 2), Vector2(-8, 7), Vector2(-9, 3)]), Color("#6a8a76"))
+				draw_polyline(pts + PackedVector2Array([pts[0]]), Color("#141a16"), 1.0)
+				draw_rect(Rect2(-14, 7, 28, 2), Color("#8a9a70"))
+				draw_rect(Rect2(-3, -16, 6, 3), Color("#2a2a26"))
+				draw_circle(Vector2(0, 11), 2.0, Color("#2a2a26"))
 			elif k == "censer":
 				draw_circle(Vector2(0, 4), 7.0, Color("#7a6040")); draw_circle(Vector2(0, 4), 7.0, Color("#2a2018"), false, 1.0)
 				draw_rect(Rect2(-5, 1, 10, 2), Color("#ffb060")); draw_rect(Rect2(-2, -4, 4, 3), Color("#5a4630"))
