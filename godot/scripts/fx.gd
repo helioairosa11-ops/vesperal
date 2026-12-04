@@ -191,16 +191,16 @@ func impact(x: float, y: float, mat: String, dir: float, power := 1.0) -> void:
 ## golpe que parte o chão: pedaços de pedra a saltar + nuvens de pó em pixel art (rápido: tudo some em menos de meio segundo)
 func rubble(x: float, y: float, power := 1.0, col = "#8a7e70", dir := 0.0) -> void:
 	var c: Color = _c(col)
-	var n := roundi(7 * power)
+	var n := roundi(10 * power)
 	for i in n:
 		var sx := randf_range(-1, 1) + dir * 0.6
 		emit({"x": x + randf_range(-10, 10) * power, "y": y - 2, "vx": sx * randf_range(50, 150) * (0.8 + 0.3 * power), "vy": -randf_range(150, 300) * (0.8 + 0.25 * power),
-			"g": 980.0, "life": randf_range(0.32, 0.55), "size": randi_range(0, 7) if power > 1.2 else randi_range(0, 4), "color": c.lerp(Color.WHITE, randf_range(0.0, 0.2)),
+			"g": 980.0, "life": randf_range(0.32, 0.55), "size": randi_range(3, 7) if power > 1.2 else randi_range(1, 6), "color": c.lerp(Color.WHITE, randf_range(0.0, 0.2)),
 			"kind": "rock", "vr": randf_range(-16, 16), "collide": true, "fade": false})
 	for s2 in [-1, 1]:
 		for i in roundi(2 + power * 1.5):
 			emit({"x": x + s2 * randf_range(2, 12) * power, "y": y - randf_range(4, 8), "vx": s2 * randf_range(40, 140) * power, "vy": randf_range(-40, -10), "drag": 5.0,
-				"life": randf_range(0.3, 0.46), "size": clampf(0.7 + 0.3 * power, 0.7, 1.6) * randf_range(0.8, 1.1), "color": c.lerp(Color(0.85, 0.8, 0.72), 0.25), "alpha": 0.85, "kind": "smoke", "fade": false})
+				"life": randf_range(0.3, 0.46), "size": clampf(0.9 + 0.4 * power, 1.0, 2.0) * randf_range(0.85, 1.15), "color": c.lerp(Color(0.85, 0.8, 0.72), 0.25), "alpha": 0.85, "kind": "smoke", "fade": false})
 	atk_fx("burst", x, y - 4, {"life": 0.16, "col": Color(1, 0.86, 0.6), "sc": 1.0 + 0.5 * power})
 
 func stun_at(x: float, y: float) -> void:

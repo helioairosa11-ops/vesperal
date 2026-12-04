@@ -68,7 +68,7 @@ func _think_boss(dt: float) -> void:
 func _act(nm: String, _s: Dictionary) -> void:
 	match nm:
 		"crush":
-			world.shake(0.5); world.audio.sfx("crush")
+			world.shake(0.5); world.audio.sfx("crush"); world.audio.sfx("heavy_slam")
 			world.fx.dust(Vector2(cx + facing * 44, bottom - 2), 18)
 			steam = {"t": 0.0, "id": Actor.new_attack_id()}
 			world.audio.sfx("wind")

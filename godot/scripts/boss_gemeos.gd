@@ -82,7 +82,7 @@ func _think_boss(dt: float) -> void:
 func _act(nm: String, _s: Dictionary) -> void:
 	match nm:
 		"maul":
-			world.shake(0.4); world.audio.sfx("crush")
+			world.shake(0.4); world.audio.sfx("crush"); world.audio.sfx("heavy_slam")
 			world.fx.dust(Vector2(cx + facing * 40, bottom - 2), 14)
 			_brother_hit(front(4, 0, 46, 40), 70, 2.4)
 		"sweep":

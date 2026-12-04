@@ -127,6 +127,13 @@ Vozes dos monstros (`godot/audio/sfx/mon_*.ogg`) — “Monster Sound Effects Pa
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) — https://opengameart.org/content/monster-sound-effects-pack
 (variações de tom, eco nos espectros).
 
+Gritos da Seraphine (`godot/audio/sfx/seraphine_scream*.ogg`) — “Female high-pitched scream SFX”, de WuxiaScrub,
+e “Female Scream 1”, de Nocturnal_Vanguard, ambos [CC0](https://creativecommons.org/publicdomain/zero/1.0/) —
+https://opengameart.org/content/female-high-pitched-scream-sfx · https://opengameart.org/content/female-scream-1 (cortados, eco de catedral).
+
+Raios, asas, pancadas pesadas, madeira e o alaúde do Corvin (`laser_*`, `wing*`, `heavy_slam*`, `wood_crack*`, `lute_*`)
+são sintetizados por `tools/gen_sfx_boss.py` (sem amostras de terceiros).
+
 ## Licença
 
 [CC BY-NC-SA 4.0](LICENSE) — podes jogar, partilhar e adaptar o jogo, desde que dês o crédito ao autor, não o uses para fins comerciais e partilhes as adaptações com a mesma licença. As fontes (Cinzel e EB Garamond) têm a sua própria licença, a SIL Open Font License 1.1 (`assets/fonts/OFL-*.txt`).

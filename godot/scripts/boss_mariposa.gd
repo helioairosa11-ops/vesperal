@@ -23,8 +23,15 @@ func _def() -> Dictionary:
 func exposed() -> bool:
 	return resting > 0 or super.exposed()
 
+var flap_t := 0.0
 func _think_boss(dt: float) -> void:
 	var fl: float = arena["floor"]
+	# bater de asas: ritmo das asas do desenho, mais rápido quando ataca
+	if resting <= 0 and not dead:
+		flap_t -= dt
+		if flap_t <= 0:
+			flap_t = 0.34 if not atk.is_empty() else 0.62
+			world.audio.sfx("wing", 0.5 if atk.is_empty() else 0.7)
 	if resting > 0:
 		resting -= dt; vel = Vector2.ZERO; pos.y = fl - size.y
 		if randf() < 0.08:

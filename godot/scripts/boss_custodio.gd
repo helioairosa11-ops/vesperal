@@ -41,6 +41,8 @@ func attack(nm: String) -> void:
 			_beside()
 		"eclipse":
 			world.audio.sfx("eclipse"); glow_k = 1.5
+		"rays", "burst":
+			world.audio.sfx("laser_charge", 0.8)
 
 func _beside() -> void:
 	var x0: float = arena["x0"] + 4; var x1: float = arena["x1"] - size.x - 4
@@ -112,7 +114,7 @@ func _act(nm: String, _s: Dictionary) -> void:
 			var off := randf() * TAU
 			for i in n:
 				beams.append({"ang": off + float(i) / n * TAU, "sp": (0.6 + phase * 0.14) * dir, "t": 0.0, "warn": 0.85, "life": 2.2, "id": Actor.new_attack_id()})
-			world.audio.sfx("choir_hit", 0.6); vel = Vector2.ZERO
+			vel = Vector2.ZERO
 			_hint("tip_custodio_rays")
 		"pillars":
 			var n := 3 + phase
@@ -127,7 +129,7 @@ func _act(nm: String, _s: Dictionary) -> void:
 				var a := (i + off) / n * TAU
 				world.spawn_projectile({"pos": Vector2(cx, cy), "vel": Vector2(cos(a), sin(a)) * 150.0, "size": Vector2(12, 12), "dmg": 15.0, "kind": "light",
 					"color": Color("#fff0c0"), "life": 5.0, "solid": true, "reflectable": true})
-			world.audio.sfx("choir_hit", 0.8); world.flash_screen(Color("#fff4d0"), 0.25); world.shake(0.4); glow_k = 0.0
+			world.audio.sfx("laser_fire", 0.9); world.flash_screen(Color("#fff4d0"), 0.25); world.shake(0.4); glow_k = 0.0
 		"eclipse":
 			eclipse = 5.2 if phase >= 2 else 4.2; combo = 3 if phase >= 2 else 2; glow_k = 0.0
 			_hint("tip_custodio_eclipse")
@@ -173,6 +175,10 @@ func _tick_fx(dt: float) -> void:
 		b["t"] += dt
 		if b["t"] < b["warn"]:
 			continue
+		if not b.get("snd", false):   # o feixe acende: disparo + zumbido do raio (um som para todos os raios do mesmo golpe)
+			b["snd"] = true
+			if not beams[0].get("snd_main", false):
+				beams[0]["snd_main"] = true; world.audio.sfx("laser_fire", 0.9); world.audio.sfx("laser_beam", 0.55)
 		b["ang"] += b["sp"] * dt
 		var c := Vector2(cos(b["ang"]), sin(b["ang"]))
 		var d := 26.0
@@ -187,7 +193,7 @@ func _tick_fx(dt: float) -> void:
 		p["t"] += dt
 		if p["t"] >= p["delay"] and p["t"] < p["delay"] + 0.45:
 			if not p["boom"]:
-				p["boom"] = true; world.audio.sfx("light", 0.8); world.shake(0.25)
+				p["boom"] = true; world.audio.sfx("laser_fire", 0.6); world.shake(0.25)
 				world.fx.burst(Vector2(p["x"], arena["floor"] - 2), 18, Color("#fff0c0"), 160.0, true)
 			attack_boxes.append({"rect": Rect2(p["x"] - 15, 0, 30, arena["floor"]), "dmg": 22.0, "id": p["id"], "unblockable": true, "parryable": false, "src": self})
 	pillars = pillars.filter(func(p): return p["t"] < p["delay"] + 0.85)

@@ -117,24 +117,33 @@ func _draw() -> void:
 	var W := size.x; var H := size.y
 	if W < 2 or H < 2:
 		return
-	# fundo minimalista: preto quente com um halo muito ténue ao centro, névoa no fundo e cinza a subir
-	draw_rect(Rect2(0, 0, W, H), Color("#07050a"))
-	var c0 := Vector2(W / 2.0, H * 0.42)
-	var br := 0.5 + 0.08 * sin(t * 0.7) + 0.04 * sin(t * 2.3)
-	_add_glow(c0, H * 0.95, Color("#3a1a12"), 0.55 * br)
-	_add_glow(c0, H * 0.45, Color("#6a2e18"), 0.22 * br)
-	_hgrad_v(Rect2(0, H * 0.62, W, H * 0.38), Color(0.09, 0.05, 0.05, 0.0), Color(0.12, 0.06, 0.05, 0.55))
+	var u := H / 900.0
+	# fundo quase negro, com névoa quente rente ao chão e poeira de ouro a flutuar (sóbrio, como os grandes menus de fantasia sombria)
+	draw_rect(Rect2(0, 0, W, H), Color("#050407"))
+	var c0 := Vector2(W / 2.0, H * 0.36)
+	var br := 0.85 + 0.1 * sin(t * 0.6) + 0.05 * sin(t * 1.9)
+	_add_glow(c0, H * 0.85, Color("#2a160e"), 0.6 * br)
+	_hgrad_v(Rect2(0, H * 0.55, W, H * 0.45), Color(0.1, 0.055, 0.04, 0.0), Color(0.16, 0.08, 0.05, 0.5))
+	# anéis finos e lentos atrás do título (o motivo do emblema, em grande)
+	var R := H * 0.3
+	var gold := Color("#c9a46a")
+	draw_arc(c0, R, 0, TAU, 160, Color(gold, 0.16), maxf(1.0, u), true)
+	draw_arc(c0, R * 1.08, t * 0.03, t * 0.03 + PI * 1.3, 120, Color(gold, 0.1), maxf(1.0, u), true)
+	draw_arc(c0, R * 0.86, -t * 0.04 + 2.0, -t * 0.04 + 2.0 + PI * 0.9, 100, Color(gold, 0.12), maxf(1.0, u), true)
+	draw_arc(c0 + Vector2(0, R * 0.35), R * 0.72, PI * 1.08, PI * 1.92, 100, Color(gold, 0.13), maxf(1.0, u), true)
 	for a in ash:
-		var ay: float = fposmod(a[1] - t * a[3], 1.0)
-		var ax: float = a[0] + sin(t * 0.4 + a[4]) * 0.01
-		var al: float = clampf((1.0 - ay) * 3.0, 0.0, 1.0) * clampf(ay * 4.0, 0.0, 1.0) * (0.35 + 0.25 * sin(t * 1.7 + a[4]))
-		var hot: bool = a[2] > 1.3
-		var q: float = a[2] * H / 900.0 * 2.0
-		draw_rect(Rect2(ax * W, ay * H, q, q), Color(Color("#ffb060") if hot else Color("#8a7a70"), al * (1.0 if hot else 0.6)))
+		var ay: float = fposmod(a[1] - t * a[3] * 0.6, 1.0)
+		var ax: float = a[0] + sin(t * 0.35 + a[4]) * 0.012
+		var al: float = clampf((1.0 - ay) * 3.0, 0.0, 1.0) * clampf(ay * 4.0, 0.0, 1.0) * (0.3 + 0.3 * sin(t * 1.3 + a[4]))
+		var q: float = maxf(1.0, a[2] * u * 1.5)
+		var pc := Vector2(ax * W, ay * H)
+		if a[2] > 1.2:
+			_add_glow(pc, q * 3.0, Color("#ffc070"), al * 0.35)
+		draw_rect(Rect2(pc, Vector2(q, q)), Color(Color("#f0c880") if a[2] > 1.0 else Color("#8a7c70"), al))
 	# vinheta
-	_hgrad(Rect2(0, 0, W * 0.18, H), Color(0, 0, 0, 0.6), Color(0, 0, 0, 0))
-	_hgrad(Rect2(W * 0.82, 0, W * 0.18, H), Color(0, 0, 0, 0), Color(0, 0, 0, 0.6))
-	_hgrad_v(Rect2(0, 0, W, H * 0.15), Color(0, 0, 0, 0.5), Color(0, 0, 0, 0))
+	_hgrad(Rect2(0, 0, W * 0.25, H), Color(0, 0, 0, 0.75), Color(0, 0, 0, 0))
+	_hgrad(Rect2(W * 0.75, 0, W * 0.25, H), Color(0, 0, 0, 0), Color(0, 0, 0, 0.75))
+	_hgrad_v(Rect2(0, 0, W, H * 0.2), Color(0, 0, 0, 0.6), Color(0, 0, 0, 0))
 	if panel == "credits":
 		_draw_credits(W, H); return
 	if panel == "options":
@@ -142,86 +151,58 @@ func _draw() -> void:
 	_draw_menu(W, H)
 
 func _draw_menu(W: float, H: float) -> void:
-	var u := H / 900.0                     # 1 px de CSS
-	var vw := W / u / 100.0
-	var vh := 9.0
-	var colw := minf(36.0 * vw, 460.0) * u
+	var u := H / 900.0
 	var cx := W / 2.0
-	# medidas (px CSS)
-	var lw := clampf(11.0 * vw, 80, 150)
-	var lh := lw
-	var lmb := clampf(1.2 * vh, 4, 12)
-	var tfs := clampf(6.2 * vw, 36, 84)
-	var orn_m1 := clampf(1.4 * vh, 6, 12)
-	var orn_m2 := clampf(1.0 * vh, 4, 8)
-	var sfs := clampf(1.7 * vw, 13, 22)
-	var logo_mb := clampf(4.5 * vh, 12, 44)
-	var bfs := clampf(2.3 * vw, 17, 30)
-	var bpad := clampf(0.6 * vh, 2, 6)
-	var gap := clampf(0.4 * vh, 0, 4)
-	var bh := bfs * 1.35 + bpad * 2.0
-	var cr_m := clampf(4.0 * vh, 14, 34)
-	var total := lh + lmb + tfs * 1.05 + orn_m1 + 10 + orn_m2 + sfs * 1.3 + logo_mb \
-		+ items.size() * bh + (items.size() - 1) * gap + cr_m + 14 + 6 + 16
-	var y := (H - total * u) / 2.0
-	# emblema: a última chama sobre o horizonte, dentro de um anel (com brilho a respirar)
-	_emblem(Vector2(cx, y + lh * u / 2.0), lw * u)
-	y += (lh + lmb) * u
-	# VESPERAL (o degradê é feito no nó do título; aqui só a sombra)
-	var tw := _spaced_w(f_title, "VESPERAL", tfs * u, 0.12) - tfs * u * 0.12
-	_title_at = Vector2(cx - tw / 2.0, y + tfs * 0.86 * u); _title_fs = tfs * u
-	_add_glow(Vector2(cx, y + tfs * 0.5 * u), tw * 0.6, Color(1, 0.67, 0.35), 0.1)
-	_spaced(f_title, "VESPERAL", _title_at + Vector2(0, 2 * u), tfs * u, Color(0, 0, 0, 1), 0.12)
-	y += (tfs * 1.05 + orn_m1) * u
-	# ornamento: — ◆ —
-	var oy := y + 5 * u
-	var half := colw / 2.0 - 15 * u
-	_hline(Vector2(cx - 15 * u - half, oy), half, Color(0.84, 0.7, 0.47, 0.0), Color(0.84, 0.7, 0.47, 0.85), u)
-	_hline(Vector2(cx + 15 * u, oy), half, Color(0.84, 0.7, 0.47, 0.85), Color(0.84, 0.7, 0.47, 0.0), u)
-	var d := 7.0 * u
-	_add_glow(Vector2(cx, oy), 12 * u, Color(1, 0.6, 0.27), 0.6)
-	draw_colored_polygon(PackedVector2Array([Vector2(cx, oy - d), Vector2(cx + d, oy), Vector2(cx, oy + d), Vector2(cx - d, oy)]), Color("#a0602c"))
-	draw_circle(Vector2(cx, oy), d * 0.42, Color("#ffd08a"))
-	draw_polyline(PackedVector2Array([Vector2(cx, oy - d), Vector2(cx + d, oy), Vector2(cx, oy + d), Vector2(cx - d, oy), Vector2(cx, oy - d)]), Color("#d6b278"), maxf(1.0, u))
-	y += (10 + orn_m2) * u
-	# subtítulo
+	var c0 := Vector2(cx, H * 0.36)
+	# emblema pequeno no topo do anel
+	_emblem(Vector2(cx, c0.y - H * 0.3), 64.0 * u, false)
+	# VESPERAL grande, espaçado, com o degradê de ouro (nó do título) e sombra
+	var tfs := 92.0 * u
+	var tw := _spaced_w(f_title, "VESPERAL", tfs, 0.2) - tfs * 0.2
+	_title_at = Vector2(cx - tw / 2.0, c0.y + tfs * 0.32); _title_fs = tfs
+	_add_glow(Vector2(cx, c0.y), tw * 0.55, Color(1, 0.62, 0.3), 0.12)
+	_spaced(f_title, "VESPERAL", _title_at + Vector2(0, 3 * u), tfs, Color(0, 0, 0, 1), 0.2)
+	# linha fina com losango e o subtítulo
+	var oy := c0.y + tfs * 0.62
+	var half := tw * 0.42
+	_hgrad(Rect2(cx - 12 * u - half, oy, half, maxf(1.0, u)), Color(0.82, 0.66, 0.42, 0.0), Color(0.82, 0.66, 0.42, 0.7))
+	_hgrad(Rect2(cx + 12 * u, oy, half, maxf(1.0, u)), Color(0.82, 0.66, 0.42, 0.7), Color(0.82, 0.66, 0.42, 0.0))
+	var d := 5.0 * u
+	draw_colored_polygon(PackedVector2Array([Vector2(cx, oy - d), Vector2(cx + d, oy), Vector2(cx, oy + d), Vector2(cx - d, oy)]), Color("#d2ad74"))
 	var sub := Data.t("subtitle").to_upper()
-	var sw := _spaced_w(f_title, sub, sfs * u, 0.18) - sfs * u * 0.18
-	_spaced(f_title, sub, Vector2(cx - sw / 2.0, y + sfs * u), sfs * u, Color("#e4cfa8"), 0.18)
-	y += (sfs * 1.3 + logo_mb) * u
-	# opções
+	var sfs := 17.0 * u
+	var sw := _spaced_w(f_title, sub, sfs, 0.35) - sfs * 0.35
+	_spaced(f_title, sub, Vector2(cx - sw / 2.0, oy + 34 * u), sfs, Color(0.86, 0.78, 0.64, 0.85), 0.35)
+	# opções: maiúsculas pequenas e espaçadas; a escolhida ganha uma faixa de luz com dois fios (estilo menu de fantasia sombria)
 	_rects.clear()
+	var y := H * 0.62
+	var bfs := 21.0 * u
+	var step := 46.0 * u
 	for i in items.size():
-		var lab: String = items[i]["label"]
+		var lab: String = String(items[i]["label"]).to_upper()
 		var foc := i == focus
-		var fs := bfs * u
-		var lwid := f_body.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs)).x
-		var r := Rect2(cx - lwid / 2.0 - 26 * u, y, lwid + 52 * u, bh * u)
+		var lw2 := _spaced_w(f_title, lab, bfs, 0.22) - bfs * 0.22
+		var r := Rect2(cx - 190 * u, y - step * 0.5, 380 * u, step)
 		_rects.append(r)
-		var base := Vector2(cx - lwid / 2.0, y + (bpad + bfs * 1.0) * u)
 		if foc:
-			_add_glow(Vector2(cx, base.y - fs * 0.3), lwid * 0.55, Color(1, 0.67, 0.35), 0.22)
-		draw_string(f_body, base + Vector2(0, 1 * u), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs), Color(0, 0, 0, 0.9))
-		draw_string(f_body, base, lab, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs), Color("#fff2dc") if foc else Color("#d9c8ad"))
-		if foc:
-			var ph := 0.5 + 0.5 * sin(t * TAU)       # mmFlame .5s alternate
-			var dp := Vector2(r.end.x - 9 * u, y + bh * u / 2.0 - ph * u)
-			_add_glow(dp, 11 * u, Color(1, 0.59, 0.24), 0.7)
-			draw_set_transform(dp, 0, Vector2(lerpf(1, 0.9, ph), lerpf(1, 1.1, ph)))
-			draw_circle(Vector2.ZERO, 3 * u, Color("#ffb050"))
-			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-		y += (bh + gap) * u
-	y += (cr_m - gap) * u
-	# assinatura e dica
+			var k := 0.85 + 0.15 * sin(t * 3.0)
+			var bw := 330.0 * u; var bh := 34.0 * u
+			var br2 := Rect2(cx - bw / 2.0, y - bh / 2.0, bw, bh)
+			_hgrad(Rect2(br2.position, Vector2(bw / 2.0, bh)), Color(0.55, 0.35, 0.16, 0.0), Color(0.55, 0.35, 0.16, 0.32 * k))
+			_hgrad(Rect2(br2.position + Vector2(bw / 2.0, 0), Vector2(bw / 2.0, bh)), Color(0.55, 0.35, 0.16, 0.32 * k), Color(0.55, 0.35, 0.16, 0.0))
+			for yy in [br2.position.y, br2.end.y]:
+				_hgrad(Rect2(br2.position.x, yy, bw / 2.0, maxf(1.0, u)), Color(0.9, 0.72, 0.45, 0.0), Color(0.9, 0.72, 0.45, 0.75))
+				_hgrad(Rect2(cx, yy, bw / 2.0, maxf(1.0, u)), Color(0.9, 0.72, 0.45, 0.75), Color(0.9, 0.72, 0.45, 0.0))
+			_add_glow(Vector2(cx, y), lw2 * 0.6, Color(1, 0.65, 0.3), 0.14)
+		var col := Color("#fff3dc") if foc else Color(0.72, 0.66, 0.58, 0.8)
+		_spaced(f_title, lab, Vector2(cx - lw2 / 2.0, y + bfs * 0.36), bfs, col, 0.22)
+		y += step
+	# assinatura e dica, discretas no fundo
 	var cred := "LOURENCE MANUEL"
 	var cfs := 11.0 * u
-	var crw := _spaced_w(f_title, cred, cfs, 0.3) - cfs * 0.3
-	_spaced(f_title, cred, Vector2(cx - crw / 2.0, y + 11 * u), cfs, Color(0.84, 0.7, 0.47, 0.6), 0.3)
-	y += (14 + 6) * u
-	var hint := Data.t("mm_hint")
-	var hfs := 12.0 * u
-	_center(f_body, hint, cx, y + 12 * u + 1, hfs, Color(0, 0, 0, 0.4))
-	_center(f_body, hint, cx, y + 12 * u, hfs, Color(0.78, 0.75, 0.69, 0.5))
+	var crw := _spaced_w(f_title, cred, cfs, 0.4) - cfs * 0.4
+	_spaced(f_title, cred, Vector2(cx - crw / 2.0, H - 46 * u), cfs, Color(0.84, 0.7, 0.47, 0.5), 0.4)
+	_center(f_body, Data.t("mm_hint"), cx, H - 24 * u, 12.0 * u, Color(0.78, 0.75, 0.69, 0.4))
 
 # ------------------------------------------------------------------ título em degradê (background-clip:text)
 func _make_title_node() -> void:
@@ -256,13 +237,13 @@ func _draw_title() -> void:
 	var x := _title_at.x
 	for ch in "VESPERAL":
 		title_node.draw_string(f_title, Vector2(x, _title_at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_title_fs), Color.WHITE)
-		x += f_title.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_title_fs)).x + _title_fs * 0.12
+		x += f_title.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_title_fs)).x + _title_fs * 0.2
 
 # ------------------------------------------------------------------ emblema
-func _emblem(c: Vector2, S: float) -> void:
+func _emblem(c: Vector2, S: float, glow_big := true) -> void:
 	var gold := Color("#d2ad74")
 	var gk := 0.5 + 0.5 * sin(t * PI / 4.0)
-	_add_glow(c + Vector2(0, S * 0.02), S * lerpf(0.55, 0.7, gk), Color(1, 0.6, 0.28), lerpf(0.16, 0.3, gk))
+	_add_glow(c + Vector2(0, S * 0.02), S * lerpf(0.55, 0.7, gk) * (1.0 if glow_big else 1.4), Color(1, 0.6, 0.28), lerpf(0.16, 0.3, gk))
 	var lw := maxf(1.0, S / 90.0)
 	# anel fino com um segundo anel quase apagado
 	draw_arc(c, S * 0.44, 0, TAU, 96, Color(gold, 0.85), lw * 1.4, true)

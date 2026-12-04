@@ -18,11 +18,11 @@ func _def() -> Dictionary:
 			"burrow": {"wind": 0.48, "act": 3.2, "rec": 0.4, "tell": "red", "sfx": "burrow"},
 			"rootwave": {"wind": 0.55, "act": 1.6, "rec": 0.45, "tell": "", "sfx": "root_burst"},
 			"thornring": {"wind": 0.52, "act": 0.3, "rec": 0.55, "tell": "red", "sfx": "thorn_ring"},
-			"whip": {"wind": 0.46, "act": 0.18, "rec": 0.42, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [26, 38, 112, 18]},
-			"whip2": {"wind": 0.3, "act": 0.18, "rec": 0.5, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [22, 14, 104, 20]},
-			"vinedash": {"wind": 0.55, "act": 0.8, "rec": 0.45, "tell": "red", "sfx": "whip"},
+			"whip": {"wind": 0.46, "act": 0.18, "rec": 0.42, "dmg": 18, "tell": "white", "sfx": "wood_crack", "hb": [26, 38, 112, 18]},
+			"whip2": {"wind": 0.3, "act": 0.18, "rec": 0.5, "dmg": 18, "tell": "white", "sfx": "wood_crack", "hb": [22, 14, 104, 20]},
+			"vinedash": {"wind": 0.55, "act": 0.8, "rec": 0.45, "tell": "red", "sfx": "wood_crack"},
 			"spores": {"wind": 0.5, "act": 0.1, "rec": 0.55, "tell": "", "sfx": "swing"},
-			"thorns": {"wind": 0.4, "act": 1.2, "rec": 0.5, "tell": "", "sfx": "whip"},
+			"thorns": {"wind": 0.4, "act": 1.2, "rec": 0.5, "tell": "", "sfx": "wood_crack"},
 			"lullaby": {"wind": 1.35, "act": 0.1, "rec": 0.6, "tell": "", "sfx": "choir_hit"},
 		}}
 
@@ -97,7 +97,7 @@ func _dur(nm: String, _s: Dictionary, dt: float) -> void:
 				if randf() < 0.6: world.fx.burst(Vector2(cx + randf_range(-30, 30), fl - 2), 1, Color("#c8e090"), 60.0, true)
 				if bur["t"] > (0.34 if phase > 0 else 0.44):
 					bur["ph"] = "erupt"; bur["t"] = 0.0; bur["id"] = Actor.new_attack_id()
-					world.audio.sfx("root_burst"); world.shake(0.55); world.fx.dust(Vector2(cx, fl - 4), 26)
+					world.audio.sfx("root_burst"); world.audio.sfx("wood_crack"); world.shake(0.55); world.fx.dust(Vector2(cx, fl - 4), 26)
 			else:
 				sink = maxf(0.0, 1.0 - bur["t"] / 0.26)
 				if bur["t"] < 0.28:

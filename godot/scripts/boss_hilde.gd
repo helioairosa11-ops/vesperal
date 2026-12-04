@@ -63,7 +63,7 @@ func _on_phase(_p: int) -> void:
 func _act(nm: String, _s: Dictionary) -> void:
 	match nm:
 		"hammer":
-			world.shake(0.45); world.audio.sfx("crush")
+			world.shake(0.45); world.audio.sfx("crush"); world.audio.sfx("heavy_slam")
 			world.fx.dust(Vector2(cx + facing * 40, bottom - 2), 16)
 			fire_pool(cx + facing * 40)
 			_heat()
@@ -74,7 +74,7 @@ func _act(nm: String, _s: Dictionary) -> void:
 		"anvil":
 			anvil_x = player.cx
 		"eruption":
-			world.shake(0.4); world.audio.sfx("crush"); _heat()
+			world.shake(0.4); world.audio.sfx("crush"); world.audio.sfx("heavy_slam"); _heat()
 			var W: float = world.room.size_px().x
 			atk["edir"] = 1 if player.cx > W / 2.0 else -1
 		"overheat":

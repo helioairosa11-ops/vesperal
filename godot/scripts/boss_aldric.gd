@@ -117,7 +117,7 @@ func attack(nm: String) -> void:
 
 func _knock() -> void:
 	atk = {}; attack_boxes.clear(); vel.x = -facing * 140.0; knock = {"t": 0.0, "ph": "fall"}
-	world.shake(0.9); world.audio.sfx("crush"); world.audio.sfx("hit_metal"); world.hitstop(0.12)
+	world.shake(0.9); world.audio.sfx("crush"); world.audio.sfx("heavy_slam"); world.audio.sfx("hit_metal"); world.hitstop(0.12)
 	world.fx.dust(Vector2(cx + facing * (size.x / 2 + 4), cy - 10), 14)
 	_hint("tip_aldric_wall")
 
@@ -215,7 +215,7 @@ func _act(nm: String, _s: Dictionary) -> void:
 	var fl: float = arena["floor"]
 	match nm:
 		"overhead":
-			world.shake(0.7); world.audio.sfx("crush"); _burst(cx + facing * 56)
+			world.shake(0.7); world.audio.sfx("crush"); world.audio.sfx("heavy_slam"); _burst(cx + facing * 56)
 		"leap":
 			vel.x = (player.cx - cx) / 0.8; vel.y = -580.0
 		"charge":
@@ -287,7 +287,7 @@ func _dur(nm: String, s: Dictionary, dt: float) -> void:
 		"leap":
 			attack_boxes.append({"rect": Rect2(pos.x - 6, pos.y, size.x + 12, size.y), "dmg": 28.0, "id": atk["id"], "unblockable": true, "parryable": false, "src": self})
 			if on_ground and atk["t"] > 0.25:
-				atk["t"] = 99.0; vel.x = 0; world.shake(0.7); world.audio.sfx("crush")
+				atk["t"] = 99.0; vel.x = 0; world.shake(0.7); world.audio.sfx("crush"); world.audio.sfx("heavy_slam")
 				fire_pool(cx - 46, 34.0, 2.2); fire_pool(cx + 46, 34.0, 2.2)
 		"charge":
 			vel.x = facing * minf(520.0 if phase >= 2 else 470.0, 140.0 + atk["t"] * 1000.0)

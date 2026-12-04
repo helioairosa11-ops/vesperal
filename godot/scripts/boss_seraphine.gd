@@ -49,6 +49,9 @@ func _freeze(on: bool) -> void:
 
 func attack(nm: String) -> void:
 	super.attack(nm)
+	# o grito dela nos golpes grandes (não em todos, para não cansar)
+	if nm in ["embrace", "stoptime", "rewind"] or (nm == "burst" and randf() < 0.5):
+		world.audio.sfx("seraphine_scream", 0.75)
 	if nm == "stoptime":
 		world.audio.sfx("timestop")
 	elif nm == "rewind":
@@ -74,7 +77,7 @@ func _think_boss(dt: float) -> void:
 	if W < 0:
 		pass
 	if count >= 4 - mini(1, phase):
-		count = 0; dim = 2.2 if phase >= 2 else 2.7; world.audio.sfx("choir_hit"); world.toast(Data.t("tip_seraphine_dim")); return
+		count = 0; dim = 2.2 if phase >= 2 else 2.7; world.audio.sfx("choir_hit"); world.audio.sfx("seraphine_scream", 0.6); world.toast(Data.t("tip_seraphine_dim")); return
 	if cool <= 0:
 		var r := randf()
 		var pick := ""

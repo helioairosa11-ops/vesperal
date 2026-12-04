@@ -81,7 +81,7 @@ func _dur(nm: String, _s: Dictionary, dt: float) -> void:
 			box(Rect2(pos, size), 22, {"unblockable": true, "parryable": false})
 			if on_ground and atk["t"] > 0.2:
 				atk["t"] = 99.0; vel.x = 0
-				world.shake(0.45); world.audio.sfx("crush")
+				world.shake(0.45); world.audio.sfx("crush"); world.audio.sfx("heavy_slam")
 				world.fx.dust(Vector2(cx + facing * 30, bottom - 2), 18)
 		"rampage":
 			if skid > 0:

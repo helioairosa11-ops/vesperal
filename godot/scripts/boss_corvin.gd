@@ -25,10 +25,10 @@ func _def() -> Dictionary:
 	return {"w": 22, "h": 62, "hp": 1000, "music": "b_corvin", "phases": [0.6, 0.3], "eye": Color("#ffd070"),
 		"anim_map": {"strike2": "atk_strike"},
 		"attacks": {
-			"strike": {"wind": 0.3, "act": 0.14, "rec": 0.35, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [2, 8, 46, 44], "lunge": 90.0},
-			"strike2": {"wind": 0.26, "act": 0.14, "rec": 0.45, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [0, 20, 52, 30], "lunge": 120.0},
-			"dive": {"wind": 0.55, "act": 0.62, "rec": 0.2, "tell": "red", "sfx": "wind"},
-			"spin": {"wind": 0.5, "act": 0.55, "rec": 0.5, "tell": "red", "sfx": "whip"},
+			"strike": {"wind": 0.3, "act": 0.14, "rec": 0.35, "dmg": 18, "tell": "white", "sfx": "lute_strike", "hb": [2, 8, 46, 44], "lunge": 90.0},
+			"strike2": {"wind": 0.26, "act": 0.14, "rec": 0.45, "dmg": 18, "tell": "white", "sfx": "lute_strike2", "hb": [0, 20, 52, 30], "lunge": 120.0},
+			"dive": {"wind": 0.55, "act": 0.62, "rec": 0.2, "tell": "red", "sfx": "lute_dive"},
+			"spin": {"wind": 0.5, "act": 0.55, "rec": 0.5, "tell": "red", "sfx": "lute_spin"},
 			"fan": {"wind": 0.4, "act": 0.12, "rec": 0.5, "tell": ""},
 		}}
 

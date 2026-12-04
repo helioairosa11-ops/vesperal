@@ -253,6 +253,7 @@ func _impact_fx(s: Dictionary) -> void:
 		var gx := roundf(rr.get_center().x)
 		world.fx.atk_fx("ring", gx, bottom - 10, {"life": 0.34, "col": col, "sc": 1.0})
 		world.fx.dust(Vector2(gx, bottom), 12)
+		world.audio.sfx("heavy_slam", 0.85)
 		world.shake(0.22)
 
 func _act(_nm: String, _s: Dictionary) -> void:
