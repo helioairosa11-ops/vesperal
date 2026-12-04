@@ -39,6 +39,7 @@ var _fsc := 2.0
 var flame_row := 0
 var flame_at := Vector2.ZERO      # pé da chama no ecrã
 var flame_col := Color(1.0, 0.6, 0.28)
+const TSP := 0.1         # espaço entre as letras do título (fração do tamanho)
 const FLAME_ROWS := {"amber": 0, "red": 1, "blue": 2, "dawn": 3}
 const FLAME_LIGHT := [Color(1.0, 0.6, 0.28), Color(1.0, 0.3, 0.22), Color(0.35, 0.65, 1.0), Color(1.0, 0.88, 0.62)]
 
@@ -58,7 +59,7 @@ func _ready() -> void:
 		flame_row = int(FLAME_ROWS.get(String(cf.get_value("menu", "flame", "amber")), 0))
 	flame_col = FLAME_LIGHT[flame_row]
 	hero = Data.sheet("hero2")
-	f_title = load("res://art/fonts/CormorantSC-Medium.woff2")
+	f_title = load("res://art/fonts/CinzelDecorative-Regular.woff2")
 	f_sc = load("res://art/fonts/IMFellEnglishSC.woff2")
 	f_body = FontVariation.new(); f_body.base_font = load("res://art/fonts/Alegreya-Medium.woff2")
 	glow = preload("res://scripts/vfx_atk.gd").glow()
@@ -248,6 +249,11 @@ func _draw_light() -> void:
 	_glow_at(add_node, c, H * 0.15 * fk, flame_col.lightened(0.2), 0.28)
 	_glow_at(add_node, c + Vector2(0, H * 0.03), H * 0.05 * fk, Color(1, 0.95, 0.85), 0.35)
 	var px := maxf(1.0, roundf(H / 450.0))
+	if _title_fs > 0:
+		var tc := Vector2(W / 2.0, _title_at.y - _title_fs * 0.75)
+		add_node.draw_set_transform(tc, 0, Vector2(2.6, 0.55))
+		add_node.draw_texture_rect(glow, Rect2(-_title_fs, -_title_fs, _title_fs * 2, _title_fs * 2), false, Color(flame_col, 0.16 * fk))
+		add_node.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	# corpo de fogo à volta da chama: quadrados que sobem, encolhem e passam do claro ao escuro
 	var pal: Array = FIRE_PAL[flame_row]
 	for q in fparts:
@@ -306,17 +312,17 @@ func _draw_ui() -> void:
 	flame_at = Vector2(roundf(cx), roundf(y0 + flh))   # = borda do cálice
 	var fi := int(t * 16.0) % 24
 	cv.draw_texture_rect_region(flame_tex, Rect2(flame_at.x - 40 * fsc, flame_at.y - 92 * fsc + 3 * fsc, 80 * fsc, 100 * fsc), Rect2(fi * 80, flame_row * 100, 80, 100))
-	# título sóbrio (à Dark Souls / Elden Ring): serifas finas, espaçado, cor de osso; só uma sombra e um brilho ténue
+	# título em Cinzel Decorative, aceso de cima pela chama (topo quente, base na sombra) e com sombra funda
 	var tfs := 100.0 * u
 	var title := "VESPERAL"
-	var tw := _spaced_w(f_title, title, tfs, 0.16)
+	var tw := _spaced_w(f_title, title, tfs, TSP)
 	var ty := flame_at.y + chh + 62 * u
 	_title_at = Vector2(cx - tw / 2.0, ty); _title_fs = tfs
 	_glow_at(cv, Vector2(cx, ty - tfs * 0.32), tw * 0.5, Color(1.0, 0.62, 0.32), 0.07)
 	var x0 := _title_at.x
 	for ch in title:
 		cv.draw_string(f_title, Vector2(x0, ty + 3 * u), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(tfs), Color(0, 0, 0, 0.75))
-		x0 += f_title.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(tfs)).x + tfs * 0.16
+		x0 += f_title.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(tfs)).x + tfs * TSP
 	# ornamento e subtítulo, colados ao título
 	var oy := ty + 30 * u
 	var half := tw * 0.36
@@ -369,14 +375,17 @@ func _make_title_node() -> void:
 	sh.code = """shader_type canvas_item;
 uniform float top;
 uniform float height;
+uniform vec3 lightc = vec3(1.0, 0.6, 0.28);
+uniform float pulse = 1.0;
 varying float vy;
 void vertex() { vy = VERTEX.y; }
 void fragment() {
 	float k = clamp((vy - top) / height, 0.0, 1.0);
-	vec3 c0 = vec3(0.96, 0.94, 0.89);
-	vec3 c1 = vec3(0.91, 0.87, 0.79);
-	vec3 c2 = vec3(0.78, 0.72, 0.62);
-	vec3 c = k < 0.5 ? mix(c0, c1, k / 0.5) : mix(c1, c2, (k - 0.5) / 0.5);
+	// luz da chama por cima: o topo das letras aceso e quente, a base a cair na sombra
+	vec3 hot = mix(vec3(1.0, 0.86, 0.62), lightc, 0.3) * pulse;
+	vec3 dark = vec3(0.27, 0.2, 0.17);
+	float lit = pow(1.0 - k, 1.5);
+	vec3 c = min(mix(dark, hot, lit), vec3(1.0));
 	COLOR = vec4(c, texture(TEXTURE, UV).a * COLOR.a);
 }"""
 	var m := ShaderMaterial.new(); m.shader = sh
@@ -388,12 +397,14 @@ func _draw_title() -> void:
 	if panel != "" or _title_fs <= 0:
 		return
 	var m: ShaderMaterial = title_node.material
-	m.set_shader_parameter("top", _title_at.y - _title_fs * 0.68)
-	m.set_shader_parameter("height", _title_fs * 0.7)
+	m.set_shader_parameter("top", _title_at.y - _title_fs * 0.7)
+	m.set_shader_parameter("height", _title_fs * 0.74)
+	m.set_shader_parameter("lightc", Vector3(flame_col.r, flame_col.g, flame_col.b))
+	m.set_shader_parameter("pulse", 0.94 + 0.06 * sin(t * 5.3) + 0.03 * sin(t * 13.7))
 	var x := _title_at.x
 	for ch in "VESPERAL":
 		title_node.draw_string(f_title, Vector2(x, _title_at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_title_fs), Color.WHITE)
-		x += f_title.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_title_fs)).x + _title_fs * 0.16
+		x += f_title.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_title_fs)).x + _title_fs * TSP
 
 # ------------------------------------------------------------------ ajudas
 func _glow_at(ci: CanvasItem, c: Vector2, r: float, col: Color, a: float) -> void:
