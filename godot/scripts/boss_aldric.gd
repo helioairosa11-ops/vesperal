@@ -5,9 +5,20 @@ extends "res://scripts/boss.gd"
 ## (ajoelha-se e cura-se: quatro golpes interrompem-no) e os ecos dos guardiões caídos.
 
 const BARS := [1200.0, 1300.0, 1500.0]
-const ECHOS_1 := ["echo_caedmon", "echo_hilde", "echo_elowen", "echo_corvin", "echo_ozias", "echo_matilheira", "echo_vael"]
-const ECHOS_ALL := ["echo_caedmon", "echo_hilde", "echo_elowen", "echo_corvin", "echo_ozias", "echo_matilheira", "echo_vael", "echo_gemeos"]
+const ECHOS_1 := ["echo_caedmon", "echo_hilde", "echo_elowen", "echo_corvin", "echo_ozias", "echo_coveiro", "echo_matilheira", "echo_automato", "echo_sineiro", "echo_vael"]
+const ECHOS_ALL := ["echo_caedmon", "echo_hilde", "echo_elowen", "echo_corvin", "echo_ozias", "echo_coveiro", "echo_matilheira", "echo_automato", "echo_sineiro", "echo_vael",
+	"echo_mariposa", "echo_gemeos", "echo_carpideira", "echo_custodio", "echo_seraphine"]
+## ecos feitos com os padrões de esquiva do próprio guardião (o rei roubou-lhes a chama)
+const ECHO_PAT := {
+	"echo_automato": {"type": "grid", "color": Color("#ff8030"), "cycles": 2, "dmg": 18},
+	"echo_mariposa": {"type": "spiral", "kind": "scale", "color": Color("#f0e0ff"), "arms": 3, "dmg": 10},
+	"echo_sineiro": {"type": "rings", "color": Color8(255, 214, 120), "rings": 1, "dmg": 20},
+	"echo_carpideira": {"type": "rings", "color": Color8(255, 120, 110), "rings": 1, "dmg": 22, "sfx": "wail"},
+	"echo_custodio": {"type": "spiral", "kind": "light", "color": Color("#fff0c0"), "arms": 4, "dmg": 16},
+	"echo_seraphine": {"type": "wall", "kind": "feather", "color": Color("#fff4d8"), "walls": 1, "dmg": 16},
+}
 const ECHO_COL := {"caedmon": Color("#a0c8ff"), "hilde": Color("#ff8030"), "elowen": Color("#9fffd0"), "corvin": Color("#ffe0a0"), "ozias": Color("#fff0c0"),
+	"coveiro": Color("#c8a878"), "automato": Color("#ff9a40"), "mariposa": Color("#f0e0a0"), "sineiro": Color("#ffe0a0"), "carpideira": Color("#ff6070"), "custodio": Color("#fff0c0"), "seraphine": Color("#fff8e0"),
 	"matilheira": Color("#ff7a40"), "vael": Color("#ff6020"), "gemeos": Color("#c0c8d8")}
 
 var bar := 0
@@ -52,6 +63,13 @@ func _def() -> Dictionary:
 			"echo_matilheira": {"wind": 0.6, "act": 2.0, "rec": 0.35, "tell": "red"},
 			"echo_vael": {"wind": 0.45, "act": 1.75, "rec": 0.45, "tell": "", "sfx": "charge"},
 			"echo_gemeos": {"wind": 0.55, "act": 1.2, "rec": 0.55, "tell": "red", "sfx": "swing_heavy", "armor": true},
+			"echo_coveiro": {"wind": 0.5, "act": 1.55, "rec": 0.4, "tell": "", "sfx": "crush"},
+			"echo_automato": {"wind": 0.45, "act": 1.8, "rec": 0.4, "tell": "", "sfx": "charge"},
+			"echo_mariposa": {"wind": 0.5, "act": 1.5, "rec": 0.4, "tell": "", "sfx": "moth"},
+			"echo_sineiro": {"wind": 0.7, "act": 0.6, "rec": 0.45, "tell": "red", "sfx": "bell", "armor": true},
+			"echo_carpideira": {"wind": 0.85, "act": 0.5, "rec": 0.5, "tell": "red", "sfx": "sob", "armor": true},
+			"echo_custodio": {"wind": 0.6, "act": 2.2, "rec": 0.5, "tell": "red", "sfx": "choir_hit"},
+			"echo_seraphine": {"wind": 0.45, "act": 0.1, "rec": 0.45, "tell": "", "sfx": "wind"},
 		}}
 
 func _hint(k: String) -> void:
@@ -244,6 +262,17 @@ func _act(nm: String, _s: Dictionary) -> void:
 			pyre = {"l": maxf(x0, c - 125), "r": minf(x1, c + 125), "boom": 0.0, "lit": false}
 		"echo_gemeos":
 			atk["dir"] = facing
+		"echo_coveiro":
+			var sg := 1.0 if randf() < 0.5 else -1.0
+			for i in 3:
+				cols.append({"x": clampf(player.cx + (i - 1) * 64.0 * sg, 40, world.room.size_px().x - 40), "t": -i * 0.3, "warn": 0.48, "h": 72.0, "w": 24.0, "dmg": 22.0,
+					"id": Actor.new_attack_id(), "col": Color("#4a3826"), "life": 0.3})
+	if ECHO_PAT.has(nm):
+		var P = preload("res://scripts/pattern.gd").new()
+		P.world = world
+		P.setup(self, ECHO_PAT[nm], phase, arena["floor"], arena["x0"], arena["x1"])
+		world.actors.add_child(P)
+		atk["s"] = atk["s"].duplicate(); atk["s"]["act"] = maxf(atk["s"]["act"], minf(P.dur, 2.6))
 
 func _chain_hit() -> void:
 	if not dead and trans.is_empty():
@@ -417,7 +446,13 @@ func _draw() -> void:
 		if c["t"] < c["warn"]:
 			draw_rect(Rect2(x - c["w"], fl - 3, c["w"] * 2, 3), Color(0.54, 0.63, 0.31, 0.6 + 0.3 * sin(t * 18)))
 		else:
-			draw_rect(Rect2(x - c["w"] * 0.6, fl - c["h"], c["w"] * 1.2, c["h"]), c["col"])
+			# espinhos/raízes a romper do chão
+			var kk: float = clampf((c["t"] - c["warn"]) / 0.06, 0.0, 1.0)
+			for i in [-1, 0, 1]:
+				var hh: float = c["h"] * kk * (1.0 - absf(i) * 0.25)
+				var bx: float = x + i * c["w"] * 0.5
+				draw_colored_polygon(PackedVector2Array([Vector2(bx - 5, fl), Vector2(bx + sin(t * 9 + i) * 1.5, fl - hh), Vector2(bx + 5, fl)]), c["col"])
+				draw_line(Vector2(bx, fl), Vector2(bx + sin(t * 9 + i) * 1.5, fl - hh), c["col"].lightened(0.35), 1.0)
 	for h in halos:
 		var p := Vector2(h["x"], h["y"]) - position
 		if not h["fired"]:

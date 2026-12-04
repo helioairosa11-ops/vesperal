@@ -65,6 +65,14 @@ func _ready() -> void:
 		steps = [[0.05, "defeat", "caedmon"], [0.0, "defeat", "hilde"], [0.4, "room", "r1_sanct"], [0.1, "place", "19"], [0.4, "tap", "interact"], [0.8, "shot", "t1"],
 			[0.1, "place", "7"], [0.3, "tap", "interact"], [0.6, "shot", "t2"], [0.3, "call", "start_echo:caedmon"], [1.0, "shot", "t3"], [0.5, "boss_hp", "0.0"], [4.0, "shot", "t4"], [2.0, "shot", "t5"], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "aldecho":
+		steps = [[0.4, "room", "r7_throne"], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 16: steps.append([0.4, "tap", "interact"])
+		steps.append([0.2, "boss_hp", "0.3"])
+		for e in ["echo_coveiro", "echo_automato", "echo_mariposa", "echo_sineiro", "echo_carpideira", "echo_custodio", "echo_seraphine"]:
+			steps += [[0.3, "boss_attack", e], [1.4, "shot", e]]
+		steps += [[0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq == "dodge":
 		steps = [[0.4, "room", "r1_trials"], [0.1, "place", "10"], [0.2, "call", "_trial_menu"], [0.6, "shot", "m1"], [0.1, "tap", "interact"], [0.2, "call", "start_dodge:2"], [0.0, "tap", "interact"]]
 		for i in 12: steps.append([1.5, "shot", "d%02d" % i])
