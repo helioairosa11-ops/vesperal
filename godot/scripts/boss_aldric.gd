@@ -201,6 +201,9 @@ func _think_boss(dt: float) -> void:
 		attack("charge"); return
 	if d < 90:
 		attack("sweep" if r < 0.5 else ("overhead" if r < 0.78 else "grab"))
+		# combos: o varrimento encadeia o segundo e, na última fase, o golpe de cima
+		if atk.get("name", "") == "sweep" and randf() < (0.35 if phase == 0 else 0.75):
+			atk["s"] = atk["s"].duplicate(); atk["s"]["next"] = "sweep2"
 	elif d < 230:
 		attack("leap" if r < 0.45 else ("grab" if r < 0.75 else "charge"))
 	else:
@@ -411,8 +414,10 @@ func _hit_boss(b: Dictionary) -> Variant:
 			healing = {}; atk = {}; knock = {"t": 0.0, "ph": "fall"}; world.audio.sfx("stagger"); world.shake(0.5)
 	return null
 
-func _on_phase(_p: int) -> void:
+func _on_phase(p: int) -> void:
 	world.audio.sfx("roar"); world.flash_screen(Color("#ff6030"), 0.3)
+	if p >= 2:   # última barra: o segundo varrimento acaba sempre com o golpe de cima
+		K["attacks"]["sweep2"]["next"] = "overhead"
 
 func _anim_state() -> Dictionary:
 	if not trans.is_empty():

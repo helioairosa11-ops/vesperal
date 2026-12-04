@@ -889,8 +889,7 @@ func _inv_build(p: Dictionary) -> void:
 			for wid in st.weapons:
 				var w: String = wid
 				var e := {"id": "w_" + w, "equipped": st.weapon_id == w}
-				# só a Lâmina do Despertar tem animações no Godot por agora: as outras ficam para ver
-				if w == "desperto" and st.weapon_id != w:
+				if st.weapon_id != w:
 					e["act"] = func(): st.weapon_id = w; Audio.sfx("equip"); _inv_build(p)
 				out.append(e)
 			if st.abilities.get("spell", false):

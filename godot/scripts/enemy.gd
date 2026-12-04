@@ -323,10 +323,21 @@ func fly_to(target: Vector2, speed: float, dt: float) -> void:
 
 func attack(nm: String) -> void:
 	var s: Dictionary = K["attacks"][nm]
+	var k := tempo()
+	if k != 1.0:
+		# ritmo de quem ataca (os chefes aceleram a cada fase): antecipação e recuperação mais curtas, o golpe igual
+		s = s.duplicate()
+		s["wind"] = maxf(0.12, float(s["wind"]) * k); s["rec"] = float(s["rec"]) * k
 	atk = {"name": nm, "s": s, "t": 0.0, "phase": "wind", "id": Actor.new_attack_id()}
 	face()
 	if s.get("tell", "") == "red":
 		world.audio.sfx("danger_tell", 0.7)
+
+## multiplicadores de ritmo (1 = normal); os chefes reescrevem-nos
+func tempo() -> float:
+	return 1.0
+func cool_mult() -> float:
+	return 1.0
 
 # ------------------------------------------------------------------ ciclo
 func tick(dt: float) -> void:
@@ -400,7 +411,7 @@ func _update_attack(dt: float) -> void:
 					var nx: String = s["next"]
 					atk = {}; _start(nx); return
 				atk = {}
-				cool = randf_range(0.5, 1.1)
+				cool = randf_range(0.5, 1.1) * cool_mult()
 				# depois de golpear, às vezes dá um passo atrás (não fica colado à espera de levar)
 				if randf() < 0.4:
 					backoff_t = randf_range(0.2, 0.4)
@@ -1026,6 +1037,8 @@ func on_hit(box: Dictionary) -> bool:
 				poise = poise_max; do_stagger(0.6, false)
 			return true
 	var dmg: float = box["dmg"] * damage_mult(box)
+	if box.has("wpn"):   # golpe de arma da protagonista: fraquezas e resistências do alvo
+		dmg *= preload("res://scripts/weapons.gd").vs(String(box["wpn"]), self)
 	if stagger > 0 and parried:
 		dmg *= 1.5
 	hp -= dmg

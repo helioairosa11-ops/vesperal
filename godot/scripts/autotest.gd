@@ -131,6 +131,40 @@ func _ready() -> void:
 		for i in 16: steps.append([0.4, "tap", "interact"])
 		steps += [[0.5, "boss_attack", "_pattern"], [1.1, "shot", "p1"], [0.8, "shot", "p2"], [0.8, "shot", "p3"], [0.25, "shot", "p4"], [0.25, "shot", "p5"], [0.25, "shot", "p6"], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "wpn":
+		# vídeo: as seis armas, uma a uma, contra inimigos no salão do trono
+		steps = [[0.1, "spell_on", ""], [0.4, "room", "r7_throne"], [0.2, "place", "14"], [0.8, "release_dirs", ""]]
+		for wid in ["desperto", "navalhas", "malho", "alabarda", "espirito", "montante"]:
+			steps += [[0.1, "clear", ""], [0.1, "weapon", wid], [0.2, "spawn2", "husk:3"], [0.0, "spawn2", "sentinel:5"], [0.0, "spawn2", "crawler:7"], [0.9, "release_dirs", ""]]
+			for c in 2:
+				steps += [[0.1, "press", "right"], [0.2, "release_dirs", ""]]
+				for i in 4: steps.append([0.2, "tap", "attack"])
+				steps.append([0.5, "release_dirs", ""])
+			steps += [[0.1, "tap", "jump"], [0.25, "tap", "attack"], [0.5, "tap", "attack"], [0.4, "press", "left"], [0.3, "release_dirs", ""], [0.1, "press", "right"], [0.15, "release_dirs", ""]]
+			for i in 4: steps.append([0.2, "tap", "attack"])
+			steps.append([0.8, "release_dirs", ""])
+		steps.append([0.5, "quit", ""])
+		seq = "b_x"
+	elif seq == "fin":
+		# vídeo: luta com o Rei Aldric até ao fim, a cena da Ione e o primeiro final
+		steps = [[0.1, "spell_on", ""], [0.4, "room", "r7_throne"], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		for bar in 3:
+			for i in 5:
+				steps += [[0.15, "face_boss", ""], [0.3, "release_dirs", ""], [0.1, "tap", "attack"], [0.3, "tap", "attack"], [0.3, "tap", "attack"], [0.35, "tap", "dodge"], [0.4, "tap", "jump"], [0.25, "tap", "attack"], [0.3, "tap", "parry"]]
+				if i == 2:
+					steps.append([0.1, "tap", "spell"])
+			steps.append([0.1, "boss_hp", "0.02"])
+			for i in 3:
+				steps += [[0.15, "face_boss", ""], [0.25, "release_dirs", ""], [0.1, "tap", "attack"], [0.3, "tap", "attack"]]
+			steps.append([4.2, "release_dirs", ""])
+		steps.append([0.3, "boss_kill", ""])
+		steps.append([6.5, "release_dirs", ""])
+		for i in 4: steps.append([1.8, "tap", "interact"])
+		steps.append([1.5, "call", "final_talk"])
+		for i in 3: steps.append([1.4, "tap", "interact"])
+		steps.append([34.0, "quit", ""])
+		seq = "b_x"
 	elif seq == "spell":
 		steps = [[0.3, "room", "r1_street"], [0.2, "place", "30"], [0.1, "spell_on", ""], [0.3, "tap", "spell"], [0.2, "shot", "s1"], [0.06, "shot", "s2"], [0.12, "shot", "s3"], [0.5, "tap", "spell"], [0.5, "tap", "spell"], [0.5, "tap", "spell"], [0.6, "shot", "s4"], [0.3, "quit", ""]]
 		seq = "b_x"
@@ -285,6 +319,21 @@ func _process(delta: float) -> void:
 	t = 0.0
 	idx += 1
 	var w = main.world
+	if s[1] == "weapon":
+		GameState.weapon_id = String(s[2])
+		if not GameState.weapons.has(s[2]): GameState.weapons.append(String(s[2]))
+		main.world.toast(Data.t("item_w_%s_name" % s[2]))
+		main.world.audio.sfx("equip")
+		return
+	if s[1] == "clear":
+		for a in main.world.actors.get_children():
+			if a != main.world.player and a.has_method("on_hit") and not a.has_method("reflect"):
+				a.queue_free()
+		return
+	if s[1] == "boss_kill":
+		if main.world.boss and is_instance_valid(main.world.boss) and not main.world.boss.dead:
+			main.world.boss.set("bar", 2); main.world.boss.hp = 0.0; main.world.boss.die()
+		return
 	if s[1] == "spell_on":
 		GameState.abilities["spell"] = true; GameState.lume = 100.0
 		print("lume ", GameState.lume)

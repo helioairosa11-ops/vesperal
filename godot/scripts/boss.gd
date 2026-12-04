@@ -257,6 +257,12 @@ func _impact_fx(s: Dictionary) -> void:
 func _act(_nm: String, _s: Dictionary) -> void:
 	pass
 
+## chefes mais agressivos: menos pausa entre golpes e golpes mais rápidos a cada fase
+func tempo() -> float:
+	return [0.9, 0.8, 0.7][clampi(phase, 0, 2)]
+func cool_mult() -> float:
+	return [0.55, 0.38, 0.24][clampi(phase, 0, 2)]
+
 func repel_r() -> float:
 	return maxf(size.x, size.y) * 0.5 + 46.0
 

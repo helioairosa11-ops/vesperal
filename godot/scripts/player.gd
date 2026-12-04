@@ -21,6 +21,14 @@ const ATK := {
 	"riposte": {"wind": 0.05, "act": 0.11, "rec": 0.3, "mult": 2.2, "knock": 320.0, "hitstop": 0.16, "lunge": 260.0, "box": [4, 4, 48, 34], "kind": "riposte"},
 }
 const BASE_DMG := 14.0
+const WPN = preload("res://scripts/weapons.gd")
+var shb: Dictionary     # hero2 sem a espada (para as outras armas)
+var shwb: Dictionary    # hero2_espada sem a espada
+var wtex: Dictionary = {}
+
+## golpe nm com a arma equipada
+func _mv(nm: String) -> Dictionary:
+	return WPN.move(GameState.weapon_id, nm, ATK)
 
 var sh: Dictionary
 var shw: Dictionary
@@ -60,6 +68,7 @@ func _ready() -> void:
 	gravity = C["GRAV"]; max_fall = C["MAXFALL"]
 	max_hp = GameState.max_hp; hp = GameState.hp
 	sh = Data.sheet("hero2"); shw = Data.sheet("hero2_espada")
+	shb = Data.sheet("hero2_bare"); shwb = Data.sheet("hero2_espada_bare")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# imagens residuais da esquiva: silhueta pintada numa cor (Assets.drawTinted do jogo web)
 	for addmode in [false, true]:
@@ -292,9 +301,11 @@ func _try_actions(ax: float, up: bool, down: bool) -> void:
 		elif crouch:
 			nm = "crouch"
 		elif not on_ground:
-			nm = ATK[combo]["next"] if combo == "air" and combo_t > 0 else "air"
+			var nxa: String = _mv(combo).get("next", "") if combo in ["air"] and combo_t > 0 else ""
+			nm = nxa if nxa != "" else "air"
 		else:
-			nm = ATK[combo]["next"] if combo in ["l1", "l2"] and combo_t > 0 else "l1"
+			var nxg: String = _mv(combo).get("next", "") if combo in ["l1", "l2", "l3"] and combo_t > 0 else ""
+			nm = nxg if nxg != "" else "l1"
 		_start_attack(nm)
 
 ## Centelha (startSpell do jogo web): gasta um terço do Lume e lança uma faísca de fogo
@@ -306,7 +317,7 @@ func _start_spell() -> void:
 	action = {"type": "spell", "t": 0.0, "fired": false, "can_turn": false}
 
 func _start_attack(nm: String) -> void:
-	var d: Dictionary = ATK[nm]
+	var d: Dictionary = _mv(nm)
 	action = {"type": "attack", "name": nm, "phase": "wind", "t": 0.0, "wind": d["wind"], "act": d["act"], "rec": d["rec"], "id": Actor.new_attack_id(), "can_turn": false}
 	combo = nm; combo_t = d["wind"] + d["act"] + d["rec"] + 0.25
 	if nm == "riposte":
@@ -344,17 +355,31 @@ func _update_action(dt: float) -> void:
 	action["t"] += dt
 	match action["type"]:
 		"attack":
-			var d: Dictionary = ATK[action["name"]]
+			var d: Dictionary = _mv(action["name"])
+			var wd: Dictionary = WPN.def(GameState.weapon_id)
 			if action["phase"] == "wind" and action["t"] >= action["wind"]:
-				action["phase"] = "act"; action["t"] = 0.0
+				action["phase"] = "act"; action["t"] = 0.0; action["hits"] = 0
 				action["lunge_v"] = facing * d.get("lunge", 0.0) if on_ground else 0.0
-				world.audio.sfx("swing")
+				var strong: bool = d.get("kind", "") == "riposte" or float(d["mult"]) >= 1.3
+				world.audio.sfx(wd["sfx"][1] if strong else wd["sfx"][0])
+				if d.get("wave", false):
+					# Lâmina do Espírito: o terceiro golpe solta uma onda espiritual
+					world.spawn_projectile({"pos": Vector2(cx + facing * 14, cy - 4), "vel": Vector2(facing * 300.0, 0), "size": Vector2(14, 22), "dmg": round(BASE_DMG * 0.7),
+						"kind": "spiritwave", "color": Color("#c8b0ff"), "life": 0.55, "player_spell": true, "solid": false})
 				# esforço na voz: sempre no golpe forte, às vezes nos rápidos
 				var big: bool = action["name"] in ["l3", "riposte"]
 				if big or randf() < 0.55:
 					world.audio.sfx("grunt", 0.85 if big else 0.55)
 			elif action["phase"] == "act":
-				var b: Array = d["box"]
+				# golpes múltiplos (navalhas): cada fatia do golpe é um acerto novo
+				if d.get("multi", 0) > 0 and action["t"] > float(action["act"]) / float(d["multi"]) * (action.get("hits", 0) + 1):
+					action["hits"] = action.get("hits", 0) + 1; action["id"] = Actor.new_attack_id()
+				var b: Array = d["box"].duplicate()
+				var rc: float = wd.get("reach", 1.0)
+				if action["name"] in ["up", "down"]:
+					b[3] *= rc
+				else:
+					b[2] *= rc
 				var r: Rect2
 				if action["name"] == "up":
 					r = Rect2(cx + b[0], pos.y - b[1] - b[3] + 30, b[2], b[3])
@@ -362,9 +387,15 @@ func _update_action(dt: float) -> void:
 					r = Rect2(cx + b[0], bottom + b[1] + b[3] - 34, b[2], b[3])
 				else:
 					r = front(b[0], b[1], b[2], b[3])
-				attack_boxes.append({"rect": r, "dmg": BASE_DMG * d["mult"] * (1.3 if GameState.buffs.get("oil", 0.0) > 0 else 1.0), "id": action["id"], "knock": d["knock"], "kind": d.get("kind", "slash"), "pogo": d.get("pogo", false), "hitstop": d.get("hitstop", 0.05), "src": self})
+				attack_boxes.append({"rect": r, "dmg": BASE_DMG * d["mult"] * float(wd["dmg"]) * (1.3 if GameState.buffs.get("oil", 0.0) > 0 else 1.0), "id": action["id"], "knock": d["knock"], "kind": d.get("kind", "slash"), "pogo": d.get("pogo", false), "hitstop": d.get("hitstop", 0.05), "src": self, "wpn": GameState.weapon_id})
 				if action["t"] >= action["act"]:
 					action["phase"] = "rec"; action["t"] = 0.0; action["lunge_v"] = 0.0
+					if d.get("shock", false) and on_ground:
+						# Malho: o fim do segundo golpe racha o chão em duas ondas
+						world.shake(0.3); world.audio.sfx("crush", 0.7)
+						for sd in [-1, 1]:
+							world.spawn_projectile({"pos": Vector2(cx + sd * 10, bottom - 6), "vel": Vector2(sd * 230.0, 0), "size": Vector2(16, 10), "dmg": round(BASE_DMG * 0.8),
+								"kind": "shockwave", "color": Color("#d0a070"), "life": 0.5, "player_spell": true, "solid": false})
 			elif action["phase"] == "rec" and action["t"] >= action["rec"]:
 				action = {}
 		"dodge":
@@ -513,6 +544,8 @@ func _current_frame() -> Dictionary:
 	var k := anim_key
 	if action.get("type", "") == "attack":
 		var nm: String = action["name"]
+		if not shw["meta"]["anims"].has(nm):
+			nm = "l3" if nm == "l4" else "l1"
 		var d: float = action[action["phase"]]
 		var a: Dictionary = shw["meta"]["anims"][nm]
 		var n: int = a["frames"].size()
@@ -622,9 +655,39 @@ func _draw() -> void:
 		mod.a = 0.5
 	_last_sh = shw if useweapon else sh
 	_last_f = f
-	Data.draw_frame(self, _last_sh, f, mod)
+	var wid: String = GameState.weapon_id
+	if wid == "desperto" or shb.is_empty():
+		Data.draw_frame(self, _last_sh, f, mod)
+	else:
+		# outra arma: corpo sem a espada e a arma presa à mão, no ângulo da lâmina desse quadro
+		var g = (f.get("pts") if f.get("pts") else {}).get("grip")
+		var front: bool = g == null or g.size() < 4 or int(g[3]) == 1
+		if g != null and not front:
+			_draw_weapon(wid, f, g, mod)
+		Data.draw_frame(self, shwb if useweapon else shb, f, mod)
+		if g != null and front:
+			_draw_weapon(wid, f, g, mod)
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	flash_node.queue_redraw()
+
+func _draw_weapon(wid: String, f: Dictionary, g: Array, mod: Color) -> void:
+	if not wtex.has(wid):
+		wtex[wid] = load("res://art/weapons/w_%s.png" % wid)
+	var tx: Texture2D = wtex[wid]
+	var wd: Dictionary = WPN.def(wid)
+	var ang: float = deg_to_rad(float(f["pts"].get("wang", g[2])))
+	var sx := 1.0; var sy := 1.0
+	if land_squash > 0:
+		sx = 1.0 + land_squash * 0.12; sy = 1.0 - land_squash * 0.1
+	var base := Transform2D(0, Vector2(facing * sx, sy), 0, Vector2.ZERO)
+	var lst := [[Vector2(g[0], g[1]), ang]]
+	if wd.get("dual", false):
+		lst.push_front([Vector2(g[0] - 4.0, g[1] + 2.0), ang + 0.5])
+	for it in lst:
+		var tr := base * Transform2D(it[1], it[0])
+		draw_set_transform_matrix(tr)
+		draw_texture_rect(tx, Rect2(-Vector2(wd["ox"], wd["oy"]) / 4.0, tx.get_size() / 4.0), false, mod)
+	draw_set_transform(Vector2.ZERO, 0, Vector2(facing * sx, sy))
 
 # ------------------------------------------------------------------ entrada (bloqueada durante diálogos e cenas)
 func _blocked() -> bool:
