@@ -61,6 +61,7 @@ func setup_boss(id: String, d: Dictionary) -> void:
 	var D := _def()
 	K = {"cfg": D, "attacks": D.get("attacks", {}), "think": "_think_boss", "heavy": D.get("heavy", true), "center": D.get("center", false)}
 	K["attacks"]["_repel"] = REPEL
+	K["attacks"]["_pattern"] = {"wind": 0.65, "act": 3.0, "rec": 0.55, "tell": "red", "armor": true, "sfx": "charge"}
 	size = Vector2(D["w"], D["h"])
 	var tx: int = d["x"]; var ty: int = d["y"]
 	pos = Vector2(tx * 20 + 10 - size.x / 2, (ty + 1) * 20 - size.y)
@@ -142,6 +143,7 @@ func tick(dt: float) -> void:
 		var c0 := Vector2(cx, cy - (0.0 if K.get("center", false) else size.y * 0.25))
 		world.fx.emit({"x": c0.x + cos(a) * rr, "y": c0.y + sin(a) * rr, "vx": -cos(a) * rr * 3.0, "vy": -sin(a) * rr * 3.0, "life": 0.3,
 			"size": randf_range(1.0, 1.8), "color": eye_col.lightened(0.3), "add": true, "shrink": true})
+	_pattern_tick(dt)
 	# fases por percentagem de vida
 	while phase < phases.size() and hp / max_hp <= phases[phase]:
 		phase += 1
@@ -182,7 +184,46 @@ func _think_boss(_dt: float) -> void:
 func front_box(dx0: float, dy0: float, w: float, h: float) -> Rect2:
 	return Rect2(cx + dx0 if facing > 0 else cx - dx0 - w, bottom - dy0 - h, w, h)
 
+# ------------------------------------------------------------------ padrões de esquiva (patterns.js): de tempos a tempos
+var pattern_cd := -1.0
+var pattern_run = null
+
+func _pattern_key() -> String:
+	if boss_id == "gemeos":
+		return "gemeo_a" if String(get("twin")) == "a" else ""
+	return boss_id
+
+func _pattern_tick(dt: float) -> void:
+	var key := _pattern_key()
+	if key == "" or (key != "aldric" and not preload("res://scripts/pattern.gd").SPEC.has(key)):
+		return
+	if key == "aldric" and phase < 1:
+		return
+	var every: Array = preload("res://scripts/pattern.gd").SPEC.get(key, {}).get("every", [9, 12])
+	if pattern_cd < 0:
+		pattern_cd = randf_range(every[0], every[1])
+	if not atk.is_empty() or stagger > 0 or dazed or intro:
+		return
+	pattern_cd -= dt
+	if pattern_cd <= 0:
+		pattern_cd = randf_range(every[0], every[1])
+		attack("_pattern")
+
 func _on_act(nm: String, s: Dictionary) -> void:
+	if nm == "_pattern":
+		var P = preload("res://scripts/pattern.gd").new()
+		P.world = world
+		var sp: Dictionary = P.spec_for(_pattern_key(), phase)
+		if sp.is_empty():
+			P.free(); return
+		P.setup(self, sp, phase, arena["floor"], arena["x0"], arena["x1"])
+		world.actors.add_child(P)
+		pattern_run = P
+		atk["s"] = s.duplicate(); atk["s"]["act"] = P.dur
+		world.fx.flare(cx, cy, 30, Color8(255, 220, 170), 0.35)
+		if not GameState.flags.get("tip_pattern", false):
+			GameState.flags["tip_pattern"] = true; world.toast(Data.t("tip_pattern"))
+		return
 	if nm == "_repel":
 		var R := repel_r()
 		world.audio.sfx("repel"); world.shake(0.45); world.flash_screen(Color("#ffd8b0"), 0.1)
@@ -202,6 +243,12 @@ func repel_r() -> float:
 	return maxf(size.x, size.y) * 0.5 + 46.0
 
 func _during(nm: String, s: Dictionary, dt: float) -> void:
+	if nm == "_pattern":
+		if flying:
+			vel *= 0.9
+		else:
+			vel.x = 0.0
+		return
 	if nm == "_repel":
 		var R := repel_r()
 		attack_boxes.append({"rect": Rect2(cx - R, cy - R, R * 2, R * 2), "dmg": 14.0, "id": atk["id"], "unblockable": true, "parryable": false, "knock": 360.0, "src": self})

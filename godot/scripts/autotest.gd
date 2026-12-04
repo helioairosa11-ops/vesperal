@@ -65,6 +65,11 @@ func _ready() -> void:
 		steps = [[0.05, "defeat", "caedmon"], [0.0, "defeat", "hilde"], [0.4, "room", "r1_sanct"], [0.1, "place", "19"], [0.4, "tap", "interact"], [0.8, "shot", "t1"],
 			[0.1, "place", "7"], [0.3, "tap", "interact"], [0.6, "shot", "t2"], [0.3, "call", "start_echo:caedmon"], [1.0, "shot", "t3"], [0.5, "boss_hp", "0.0"], [4.0, "shot", "t4"], [2.0, "shot", "t5"], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "dodge":
+		steps = [[0.4, "room", "r1_trials"], [0.1, "place", "10"], [0.2, "call", "_trial_menu"], [0.6, "shot", "m1"], [0.1, "tap", "interact"], [0.2, "call", "start_dodge:2"], [0.0, "tap", "interact"]]
+		for i in 12: steps.append([1.5, "shot", "d%02d" % i])
+		steps += [[0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq == "carp":
 		steps = [[0.05, "defeat", "caedmon"], [0.0, "defeat", "hilde"], [0.0, "defeat", "elowen"], [0.0, "defeat", "corvin"], [0.0, "flag", "carp_due=1"], [0.4, "room", "r1_street"], [0.1, "place", "30"], [3.0, "shot", "c00"]]
 		for i in 6: steps.append([0.5, "tap", "interact"])
@@ -83,6 +88,12 @@ func _ready() -> void:
 		for rm in Data.rooms.keys():
 			steps += [[0.05, "room", rm], [0.05, "place", "3"], [0.05, "press", "right"], [0.35, "tap", "attack"], [0.2, "release", "right"]]
 		steps.append([0.3, "quit", ""])
+		seq = "b_x"
+	elif seq.begins_with("pat_"):
+		var id := seq.substr(4)
+		steps = [[0.4, "room", BOSS_ROOMS[id]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 16: steps.append([0.4, "tap", "interact"])
+		steps += [[0.5, "boss_attack", "_pattern"], [1.1, "shot", "p1"], [0.8, "shot", "p2"], [0.8, "shot", "p3"], [0.25, "shot", "p4"], [0.25, "shot", "p5"], [0.25, "shot", "p6"], [0.3, "quit", ""]]
 		seq = "b_x"
 	elif seq.begins_with("t_"):
 		# trailer: luta a sério com o chefe (avança, golpeia, esquiva-se, salta, apara)
@@ -287,7 +298,7 @@ func _process(delta: float) -> void:
 		"call":
 			var parts := String(s[2]).split(":")
 			if parts.size() > 1:
-				w.call(parts[0], parts[1])
+				w.call(parts[0], int(parts[1]) if parts[1].is_valid_int() else parts[1])
 			else:
 				w.call(parts[0])
 		"place":

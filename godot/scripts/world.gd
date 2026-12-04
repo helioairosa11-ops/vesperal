@@ -756,7 +756,90 @@ func _go_trialgate(to: String) -> void:
 
 func _trial_menu() -> void:
 	audio.sfx("bell_small")
+	var D: Dictionary = GameState.flags.get("trials_echoes", {})
+	var bells: int = int(GameState.flags.get("trials_bells", 0))
+	Data.lang["_tr_echoes"] = Data.t("trials_echoes", {"n": D.size(), "m": 16})
+	Data.lang["_tr_bells"] = Data.t("trials_bells", {"n": bells, "m": 6, "have": GameState.count("lost_bell")})
+	hud.dialogue([{"k": "trials_text"}], ["trials_dodge", "_tr_echoes", "_tr_bells", "back"], func(c = 0):
+		if c == 0:
+			_trial_dodge_menu()
+		elif c == 1:
+			_trial_echo_menu()
+		elif c == 2:
+			_return_bells())
+
+func _trial_dodge_menu() -> void:
+	var done: Dictionary = GameState.flags.get("trials_dodge", {})
+	var opts: Array = []
+	for n in [1, 2, 3]:
+		Data.lang["_tr_d%d" % n] = Data.t("trials_dodge_%d" % n) + (" ✓" if done.has(str(n)) else "")
+		opts.append("_tr_d%d" % n)
+	opts.append("back")
+	hud.dialogue([{"k": "trials_dodge_text"}], opts, func(c = 0):
+		if c >= 0 and c < 3:
+			start_dodge(c + 1))
+
+func _trial_floor() -> float:
+	var x := int(room.size_px().x / 2.0 / T)
+	for y in range(4, room.h - 1):
+		if not room.is_solid_tile(x, y) and room.is_solid_tile(x, y + 1):
+			return (y + 1) * T
+	return (room.h - 3) * T
+
+func start_dodge(n: int) -> void:
+	for a in actors.get_children():
+		if a.has_method("setup_voice"):
+			a.queue_free()
+	player.pos.x = room.size_px().x / 2.0 - 60; player.vel = Vector2.ZERO
+	var v = load("res://scripts/voice.gd").new()
+	v.world = self
+	v.setup_voice(n, _trial_floor())
+	actors.add_child(v)
+	toast(Data.t("trial_start", {"name": Data.t("trials_dodge_%d" % n)}))
+	Audio.play_music("b_custodio", 0.6)
+
+func dodge_won(n: int, hits: int) -> void:
+	var done: Dictionary = GameState.flags.get("trials_dodge", {})
+	var first := not done.has(str(n))
+	done[str(n)] = true; GameState.flags["trials_dodge"] = done
+	audio.sfx("pickup_big"); flash_screen(Color("#e0e8ff"), 0.3)
+	var T0: Dictionary = load("res://scripts/voice.gd").TIERS[n]
+	if first:
+		GameState.ash += int(T0["ash"])
+		var i := 0
+		for it in T0["items"]:
+			GameState.give(it[0], it[1])
+			get_tree().create_timer(0.6 + i * 1.5).timeout.connect(func(): hud.item_get(it[0], it[1]); audio.sfx("pickup_big"))
+			i += 1
+		toast(Data.t("trial_won_first", {"name": Data.t("trials_dodge_%d" % n), "n": hits}))
+	else:
+		GameState.ash += 200
+		toast(Data.t("trial_won", {"name": Data.t("trials_dodge_%d" % n), "n": hits}))
+	GameState.hp = GameState.max_hp; player.hp = player.max_hp; GameState.flasks = GameState.max_flasks
+	restore_region_audio(); GameState.save()
+
+func _return_bells() -> void:
+	var n := GameState.count("lost_bell")
+	if n <= 0:
+		return
+	GameState.take("lost_bell", n)
+	var before: int = int(GameState.flags.get("trials_bells", 0))
+	var now := before + n
+	GameState.flags["trials_bells"] = now; GameState.ash += 300 * n
+	audio.sfx("bell"); toast(Data.t("msg_bells_returned", {"n": now, "m": 6}))
+	var R := {3: [["r_tower_bell", 1]], 6: [["ash_heart", 1], ["relic_slot", 1]]}
+	for k in R:
+		if before < k and now >= k:
+			var i := 0
+			for it in R[k]:
+				GameState.give(it[0], it[1])
+				get_tree().create_timer(0.6 + i * 1.5).timeout.connect(func(): hud.item_get(it[0], it[1]); audio.sfx("pickup_big"))
+				i += 1
+	GameState.save()
+
+func _trial_echo_menu() -> void:
 	var ids: Array = []
+	var D: Dictionary = GameState.flags.get("trials_echoes", {})
 	for id in ["coveiro", "matilheira", "caedmon", "automato", "hilde", "mariposa", "elowen", "sineiro", "corvin", "vael", "ozias", "gemeos", "aldric", "seraphine", "carpideira", "custodio"]:
 		if GameState.bosses.get(id, false) and ResourceLoader.exists("res://scripts/boss_%s.gd" % id):
 			ids.append(id)
@@ -764,7 +847,8 @@ func _trial_menu() -> void:
 		hud.dialogue([{"k": "trials_echo_none"}], [], Callable()); return
 	var opts: Array = []
 	for id in ids:
-		opts.append("boss_" + id)
+		Data.lang["_tr_e_" + id] = Data.t("boss_" + id) + (" ✓" if D.has(id) else "")
+		opts.append("_tr_e_" + id)
 	opts.append("back")
 	hud.dialogue([{"k": "trials_echo_text"}], opts, func(c = 0):
 		if c >= 0 and c < ids.size():
