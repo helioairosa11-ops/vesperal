@@ -358,19 +358,11 @@ func _draw_ui() -> void:
 		var col := Color("#fff1d6") if foc else Color(0.78, 0.71, 0.62, 0.85)
 		_spaced(cv, f_sc, lab, Vector2(cx - lw / 2.0, y), bfs, col, 0.06)
 		y += step
-	# assinatura e dica, discretas no fundo
-	var cred := "Lourence Manuel"
-	var cfs := 16.0 * u
-	var crw := _spaced_w(f_sc, cred, cfs, 0.2)
-	_spaced(cv, f_sc, cred, Vector2(cx - crw / 2.0, H - 40 * u), cfs, Color(0.84, 0.7, 0.47, 0.6), 0.2)
 	# versão do jogo, discreta no canto inferior direito
 	var ver := "Ver. " + String(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 	var vfs := int(13 * u)
 	var vw := f_body.get_string_size(ver, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x
 	cv.draw_string(f_body, Vector2(W - vw - 22 * u, H - 20 * u), ver, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, Color(0.78, 0.74, 0.66, 0.55))
-	var hint := Data.t("mm_hint")
-	var hw := f_body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u)).x
-	cv.draw_string(f_body, Vector2(cx - hw / 2.0, H - 20 * u), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u), Color(0.78, 0.75, 0.69, 0.45))
 
 # ------------------------------------------------------------------ título em degradê de ouro
 func _make_title_node() -> void:
