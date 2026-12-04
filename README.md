@@ -119,9 +119,13 @@ Sons de impacto (golpes, pancadas, aparar, ser atingida), em camadas a partir de
 (`tools/build_impacts.py`): Independent.nu (“37 hits/punches”, “8 wet squish, slurp impacts”), qubodup (“Impact”, “Punch”),
 rubberduck (“75 CC0 breaking / falling / hit sfx”) e StarNinjas (“20 Sword Sound Effects”).
 
-Voz de esforço da protagonista nos golpes (`godot/audio/sfx/grunt*.ogg`) — “EFFORT SOUNDS (Male) - Audio Pack”, de VoiceBosch,
-[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) — https://opengameart.org/content/effort-sounds-male-audio-pack
-(oito sons cortados no início, com o volume normalizado; estes ficheiros adaptados ficam sob a mesma licença CC-BY-SA 4.0).
+Vozes (`godot/audio/sfx/grunt*.ogg`, `aldric_roar*.ogg`) — “Male Grunt/Yelling Sounds”, de HaelDB,
+[CC0](https://creativecommons.org/publicdomain/zero/1.0/) — https://opengameart.org/content/male-gruntyelling-sounds
+(cortadas e normalizadas; os gritos do Rei Aldric com o tom baixado e eco de salão).
+
+Vozes dos monstros (`godot/audio/sfx/mon_*.ogg`) — “Monster Sound Effects Pack”, de Ogrebane,
+[CC0](https://creativecommons.org/publicdomain/zero/1.0/) — https://opengameart.org/content/monster-sound-effects-pack
+(variações de tom, eco nos espectros).
 
 ## Licença
 

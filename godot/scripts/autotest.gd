@@ -102,7 +102,7 @@ func _ready() -> void:
 		var id := seq.substr(3)
 		var L: Dictionary = {"custodio": ["rays", "smite", "eclipse", "burst", "pillars"], "aldric": ["charge", "judgement", "echo_custodio", "echo_matilheira", "echo_carpideira", "overhead"],
 			"corvin": ["dive", "spin", "fan", "_pattern"], "ozias": ["pillars", "orb", "shards", "sweep"], "seraphine": ["stoptime", "beams", "burst", "rewind"],
-			"carpideira": ["scream", "tears", "_pattern"], "vael": ["pillars", "flail2", "_pattern"], "mariposa": ["_pattern", "dust", "gust"]}
+			"carpideira": ["scream", "tears", "_pattern"], "vael": ["pillars", "flail2", "_pattern"], "mariposa": ["_pattern", "dust", "gust"], "gemeos": ["maul", "dash", "sweep", "_pattern", "cut"]}
 		steps = []
 		if id == "seraphine":
 			steps += [[0.05, "defeat", "aldric"], [0.4, "room", "r7_throne"], [0.1, "place", "40"], [0.2, "call", "awaken_seraphine"]]
@@ -122,7 +122,9 @@ func _ready() -> void:
 		var id := seq.substr(4)
 		steps = [[0.4, "room", BOSS_ROOMS[id]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
 		for i in 10: steps.append([0.35, "tap", "interact"])
+		steps.append([0.5, "music_id", ""])
 		for i in 80: steps.append([0.07, "shot", "h%02d" % i])
+		steps.append([0.1, "music_id", ""])
 		steps.append([0.5, "quit", ""])
 		seq = "h_x"
 	elif seq.begins_with("pat_"):
@@ -331,6 +333,12 @@ func _process(delta: float) -> void:
 	t = 0.0
 	idx += 1
 	var w = main.world
+	if s[1] == "music_id":
+		print("STREAM ", Audio.music_a.stream, " ", Audio.music_b.stream, " ", ResourceLoader.exists("res://audio/music/b_aldric.ogg"), " ", load("res://audio/music/b_aldric.ogg"))
+		Audio.sfx("bell"); print("SFX playing ", Audio.players.any(func(q): return q.playing), " dev ", AudioServer.get_output_device(), " mix ", AudioServer.get_mix_rate())
+		print("POS ", Audio.music_a.get_playback_position(), " ", Audio.music_b.get_playback_position(), " vols ", Audio.music_a.volume_db, " ", Audio.music_b.volume_db, " bus ", Audio.music_a.bus, " ", AudioServer.get_bus_index("Music"), " mute ", AudioServer.is_bus_mute(AudioServer.get_bus_index(Audio.music_a.bus)))
+		print("MUSIC ", Audio.music_id, " playing=", Audio.music_a.playing, " ", Audio.music_b.playing, " vol=", AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")))
+		return
 	if s[1] == "pad_on":
 		Settings.pad = true
 		return

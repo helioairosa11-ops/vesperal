@@ -108,7 +108,7 @@ func exposed() -> bool:
 ## começar o combate (o mundo chama quando a protagonista passa o gatilho)
 func begin() -> void:
 	intro = true; intro_t = 0.0
-	world.audio.sfx("roar", 0.8); world.shake(0.4)
+	world.audio.sfx("aldric_roar" if boss_id == "aldric" else "roar", 0.8); world.shake(0.4)
 	Audio.play_music(music, 0.4)
 	world.hud.banner(Data.t(name_key))
 	_intro_start()

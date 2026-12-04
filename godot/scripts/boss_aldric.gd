@@ -403,6 +403,8 @@ func _lethal() -> bool:
 		if a.has_method("reflect") and not a.reflected:
 			a.queue_free()
 	world.audio.sfx("boss_hit"); world.audio.sfx("stagger"); world.shake(0.8); world.flash_screen(Color.WHITE, 0.4); world.hitstop(0.25)
+	# cai de joelhos com um urro de dor e raiva
+	world.audio.sfx("aldric_roar_2", 0.9)
 	return true
 
 func _hit_boss(b: Dictionary) -> Variant:
@@ -415,7 +417,14 @@ func _hit_boss(b: Dictionary) -> Variant:
 	return null
 
 func _on_phase(p: int) -> void:
-	world.audio.sfx("roar"); world.flash_screen(Color("#ff6030"), 0.3)
+	# ergue-se com um grito de guerra; na última barra o salão inteiro treme
+	world.audio.sfx("aldric_roar_3" if p >= 2 else "aldric_roar", 1.0)
+	world.audio.sfx("roar", 0.6); world.flash_screen(Color("#ff6030"), 0.45 if p >= 2 else 0.3)
+	world.shake(1.2 if p >= 2 else 0.8)
+	world.fx.burst(Vector2(cx, cy - 10), 50 if p >= 2 else 30, Color("#ff5020"), 260.0, true)
+	if p >= 2:
+		world.fx.atk_fx("ring", roundf(cx), arena["floor"] - 10, {"life": 0.6, "col": Color(1, 0.4, 0.15)})
+		world.hud.banner(Data.t("aldric_final_banner") if Data.has_key("aldric_final_banner") else "")
 	if p >= 2:   # última barra: o segundo varrimento acaba sempre com o golpe de cima
 		K["attacks"]["sweep2"]["next"] = "overhead"
 

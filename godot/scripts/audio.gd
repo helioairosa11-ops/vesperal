@@ -11,6 +11,7 @@ var amb_id := ""
 var last: Dictionary = {}
 var cache: Dictionary = {}
 var intensity := 0
+var fades: Dictionary = {}   # leitor de música → tween de volume em curso
 
 func _ready() -> void:
 	for i in 24:
@@ -42,14 +43,14 @@ func _stream(path: String, loop := false) -> AudioStream:
 		return null
 	var s: AudioStreamOggVorbis = load(path)
 	if s and loop:
-		s = s.duplicate()
+		# a cópia de um AudioStreamOggVorbis sai vazia (sem os pacotes) e não toca: liga a repetição no próprio recurso
 		s.loop = true
 	cache[path] = s
 	return s
 
 ## sons de impacto gravados (tools/build_impacts.py): várias versões e um pouco de variação de tom
 const IMPACTS := ["hit", "hit_heavy", "hit_metal", "hit_stone", "hit_wood", "hit_soft", "enemy_hurt", "boss_hit",
-	"hit_blunt", "hurt", "block", "shield", "parry", "crush"]
+	"hit_blunt", "hurt", "block", "shield", "parry", "crush", "mon_growl", "mon_growl_big", "mon_wail", "mon_hurt", "mon_die", "grunt", "grunt_heavy"]
 var variants: Dictionary = {}
 var last_variant: Dictionary = {}
 
@@ -105,10 +106,17 @@ func play_music(id: String, fade := 1.5) -> void:
 		s = _stream(path, true)
 	var old := music_a
 	music_a = music_b; music_b = old
+	# cancela os desvanecimentos que ainda corriam: sem isto, a paragem atrasada de uma troca anterior
+	# desligava a música nova quando duas trocas vinham seguidas (entrar no trono e o chefe começar)
+	for p in [music_a, music_b]:
+		if fades.has(p) and fades[p].is_valid():
+			fades[p].kill()
+	music_a.stop()
 	if old.playing:
 		var tw := create_tween()
 		tw.tween_property(old, "volume_db", -60.0, fade)
 		tw.tween_callback(old.stop)
+		fades[old] = tw
 	if s == null and id != "" and OS.has_feature("web"):
 		_fetch_music(id, fade)
 	_start_music(s, fade)
@@ -118,7 +126,9 @@ func _start_music(s: AudioStream, fade: float) -> void:
 		music_a.stream = s
 		music_a.volume_db = -60.0
 		music_a.play()
-		create_tween().tween_property(music_a, "volume_db", 0.0, fade)
+		var tw := create_tween()
+		tw.tween_property(music_a, "volume_db", 0.0, fade)
+		fades[music_a] = tw
 
 ## versão para o navegador: as músicas não vão dentro do pacote (ficava grande demais); descarregam-se da pasta music/
 ## ao lado da página quando são precisas, e ficam em memória

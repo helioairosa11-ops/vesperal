@@ -328,10 +328,13 @@ func _start_dodge(ax: float) -> void:
 	if ax != 0:
 		facing = int(ax)
 	var short: bool = air and not GameState.abilities.get("dash", false)
-	action = {"type": "dodge", "t": 0.0, "dur": (0.13 if short else 0.2) if air else 0.34, "air": air, "short": short, "dir": facing, "inv": false}
+	# Navalhas: corpo leve, esquiva mais rápida e que volta mais cedo
+	var nimble: bool = GameState.weapon_id == "navalhas"
+	var dmul := 0.75 if nimble else 1.0
+	action = {"type": "dodge", "t": 0.0, "dur": ((0.13 if short else 0.2) if air else 0.34) * dmul, "air": air, "short": short, "dir": facing, "inv": false, "nimble": nimble}
 	if air:
 		air_dash = true; vel.y = 0
-	dodge_cd = 0.3 if air else 0.32
+	dodge_cd = (0.3 if air else 0.32) * (0.55 if nimble else 1.0)
 	world.audio.sfx("dodge")
 	world.fx.burst_o(cx, bottom - 2, 8, {"color": "#c8b8a8" if air else "#7a7068", "speed": 70.0, "angle": PI if facing > 0 else 0.0, "spread": 1.0, "life": 0.4, "size": 1.6})
 
@@ -369,8 +372,10 @@ func _update_action(dt: float) -> void:
 						"kind": "spiritwave", "color": Color("#c8b0ff"), "life": 0.55, "player_spell": true, "solid": false})
 				# esforço na voz: sempre no golpe forte, às vezes nos rápidos
 				var big: bool = action["name"] in ["l3", "riposte"]
-				if big or randf() < 0.55:
-					world.audio.sfx("grunt", 0.85 if big else 0.55)
+				if big:
+					world.audio.sfx("grunt_heavy", 0.8)
+				elif randf() < 0.5:
+					world.audio.sfx("grunt", 0.55)
 			elif action["phase"] == "act":
 				if WPN.style(GameState.weapon_id, action["name"]).get("ghost", false) and randf() < 0.8:
 					afterimages.append({"p": Vector2(cx, bottom), "f": facing, "fr": _current_frame(), "sh": shwb, "a": 0.45, "inv": false})
@@ -407,6 +412,8 @@ func _update_action(dt: float) -> void:
 			var a := action
 			var k: float = a["t"] / a["dur"]
 			var sp: float = (240.0 if a["short"] else 330.0) if a["air"] else lerpf(300.0, 110.0, k * k)
+			if a.get("nimble", false):
+				sp *= 1.3
 			vel.x = a["dir"] * sp
 			if a["air"] and not a["short"]:
 				vel.y = 0

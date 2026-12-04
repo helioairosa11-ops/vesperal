@@ -329,9 +329,29 @@ func attack(nm: String) -> void:
 		s = s.duplicate()
 		s["wind"] = maxf(0.12, float(s["wind"]) * k); s["rec"] = float(s["rec"]) * k
 	atk = {"name": nm, "s": s, "t": 0.0, "phase": "wind", "id": Actor.new_attack_id()}
+	if randf() < 0.45:
+		voice("growl", 0.6)
 	face()
 	if s.get("tell", "") == "red":
 		world.audio.sfx("danger_tell", 0.7)
+
+## voz dos monstros (pack CC0 de Ogrebane): rosnado ao ver-te e ao atacar, gemido ao levar, estertor ao morrer.
+## Grandes rosnam grave; espectros uivam com eco; cães, corvos e mariposas têm os sons próprios; os chefes têm os seus.
+const VOICELESS := ["hound", "raven", "moth", "crossbow"]
+const VOICE_BIG := ["gargoyle", "slag", "royalguard", "thrall", "sentinel"]
+const VOICE_SPIRIT := ["wisp", "vitrail", "choir", "courtier"]
+var _voice_cd := 0.0
+func voice(kind: String, vol := 0.7) -> void:
+	if is_boss() or base in VOICELESS or (kind != "die" and _voice_cd > 0.0):
+		return
+	_voice_cd = randf_range(0.9, 1.6)
+	var big: bool = base in VOICE_BIG or K.get("big", false) or bulk > 1.2
+	var nm := "mon_" + kind
+	if kind == "growl":
+		nm = "mon_wail" if base in VOICE_SPIRIT else ("mon_growl_big" if big else "mon_growl")
+	elif base in VOICE_SPIRIT:
+		nm = "mon_wail"
+	world.audio.sfx(nm, vol)
 
 ## multiplicadores de ritmo (1 = normal); os chefes reescrevem-nos
 func tempo() -> float:
@@ -341,6 +361,7 @@ func cool_mult() -> float:
 
 # ------------------------------------------------------------------ ciclo
 func tick(dt: float) -> void:
+	_voice_cd -= dt
 	super.tick(dt)
 	anim += dt
 	last_hit_t += dt
@@ -527,6 +548,7 @@ func _perceive(dt: float, range_x: float, vert := 90.0) -> bool:
 	if _sense(range_x, vert):
 		if not aggro:
 			aggro = true; alert_t = 0.28    # um instante de surpresa antes de avançar
+			voice("growl", 0.8)
 			want_face = 1 if dx() > 0 else -1; facing = want_face
 		last_seen = Vector2(player.cx, player.bottom); memory = 3.0
 	elif aggro:
@@ -1047,7 +1069,15 @@ func on_hit(box: Dictionary) -> bool:
 	aggro = true
 	var heavy: bool = box.get("kind", "") in ["heavy", "riposte"]
 	var mat: String = MATS.get(base, {}).get("mat", "flesh")
-	world.audio.sfx("hit_heavy" if heavy else "hit")
+	# som do golpe conforme a arma: navalhas cortam fino, o malho esmaga, a alabarda perfura, o espírito ressoa
+	var wp: String = String(box.get("wpn", ""))
+	var HS := {"navalhas": ["hit_soft", 0.9], "malho": ["hit_blunt", 1.0], "alabarda": ["hit_metal", 0.75], "espirito": ["hit_spirit", 0.9], "montante": ["hit_heavy", 1.0]}
+	if HS.has(wp):
+		world.audio.sfx(HS[wp][0], HS[wp][1])
+		if wp in ["malho", "montante"]:
+			world.audio.sfx("crush", 0.45)
+	else:
+		world.audio.sfx("hit_heavy" if heavy else "hit")
 	world.audio.sfx({"armor": "hit_metal", "stone": "hit_stone", "spirit": "hit_spirit", "wax": "hit_soft", "wood": "hit_wood"}.get(mat, "enemy_hurt"), 0.5)
 	if is_boss():
 		world.audio.sfx("boss_hit", 0.75 if heavy else 0.55)   # peso extra num chefe
@@ -1061,6 +1091,8 @@ func on_hit(box: Dictionary) -> bool:
 	world.fx.hit_fx({"x": hx, "y": hy, "mat": mat, "ang": box.get("cut_a", 0.0 if kx > 0 else PI), "dir": kx, "power": 1.5 if heavy else 1.0, "heavy": heavy})
 	if hp <= 0:
 		die(); return true
+	if randf() < 0.55:
+		voice("hurt", 0.6)
 	poise -= box.get("poise", 10.0)
 	var armor: bool = not atk.is_empty() and atk["s"].get("armor", false) and atk["phase"] != "rec"
 	if (not is_heavy() or heavy) and not armor:
@@ -1100,6 +1132,7 @@ func die() -> void:
 	GameState.ash += ash_drop
 	world.fx.ash_orbs(Vector2(cx, cy), mini(6, maxi(1, ceili(ash_drop / 8.0))))
 	world.audio.sfx("enemy_die")
+	voice("die", 0.85)
 	world.shake(0.15)
 
 # ------------------------------------------------------------------ desenho
