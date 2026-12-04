@@ -360,6 +360,7 @@ func _update_action(dt: float) -> void:
 			if action["phase"] == "wind" and action["t"] >= action["wind"]:
 				action["phase"] = "act"; action["t"] = 0.0; action["hits"] = 0
 				action["lunge_v"] = facing * d.get("lunge", 0.0) if on_ground else 0.0
+				_style_fx(WPN.style(GameState.weapon_id, action["name"]).get("fx", ""), true)
 				var strong: bool = d.get("kind", "") == "riposte" or float(d["mult"]) >= 1.3
 				world.audio.sfx(wd["sfx"][1] if strong else wd["sfx"][0])
 				if d.get("wave", false):
@@ -371,6 +372,8 @@ func _update_action(dt: float) -> void:
 				if big or randf() < 0.55:
 					world.audio.sfx("grunt", 0.85 if big else 0.55)
 			elif action["phase"] == "act":
+				if WPN.style(GameState.weapon_id, action["name"]).get("ghost", false) and randf() < 0.8:
+					afterimages.append({"p": Vector2(cx, bottom), "f": facing, "fr": _current_frame(), "sh": shwb, "a": 0.45, "inv": false})
 				# golpes múltiplos (navalhas): cada fatia do golpe é um acerto novo
 				if d.get("multi", 0) > 0 and action["t"] > float(action["act"]) / float(d["multi"]) * (action.get("hits", 0) + 1):
 					action["hits"] = action.get("hits", 0) + 1; action["id"] = Actor.new_attack_id()
@@ -389,6 +392,7 @@ func _update_action(dt: float) -> void:
 					r = front(b[0], b[1], b[2], b[3])
 				attack_boxes.append({"rect": r, "dmg": BASE_DMG * d["mult"] * float(wd["dmg"]) * (1.3 if GameState.buffs.get("oil", 0.0) > 0 else 1.0), "id": action["id"], "knock": d["knock"], "kind": d.get("kind", "slash"), "pogo": d.get("pogo", false), "hitstop": d.get("hitstop", 0.05), "src": self, "wpn": GameState.weapon_id})
 				if action["t"] >= action["act"]:
+					_style_fx(WPN.style(GameState.weapon_id, action["name"]).get("fx", ""), false)
 					action["phase"] = "rec"; action["t"] = 0.0; action["lunge_v"] = 0.0
 					if d.get("shock", false) and on_ground:
 						# Malho: o fim do segundo golpe racha o chão em duas ondas
@@ -544,6 +548,9 @@ func _current_frame() -> Dictionary:
 	var k := anim_key
 	if action.get("type", "") == "attack":
 		var nm: String = action["name"]
+		var stl: Dictionary = WPN.style(GameState.weapon_id, nm)
+		if stl.has("anim"):
+			nm = stl["anim"]
 		if not shw["meta"]["anims"].has(nm):
 			nm = "l3" if nm == "l4" else "l1"
 		var d: float = action[action["phase"]]
@@ -651,11 +658,15 @@ func _draw() -> void:
 	var f := _current_frame()
 	var useweapon: bool = action.get("type", "") in ["attack", "parry"]
 	var mod := Color.WHITE
-	if iframes > 0 and iframes < 0.9 and not dead and int(floor(t * 20.0)) % 2 == 0:
+	if iframes > 0.06 and iframes < 0.9 and not dead and int(floor(t * 20.0)) % 2 == 0:
 		mod.a = 0.5
 	_last_sh = shw if useweapon else sh
 	_last_f = f
 	var wid: String = GameState.weapon_id
+	var swb := _swing()
+	if absf(swb[1]) > 0.001 or swb[2] > 0.0:
+		# peso da arma no corpo: inclina para trás na antecipação e para a frente no golpe, agacha nos pesados
+		draw_set_transform(Vector2(0, swb[2]), swb[1] * facing, Vector2(facing * sx, sy))
 	if wid == "desperto" or shb.is_empty():
 		Data.draw_frame(self, _last_sh, f, mod)
 	else:
@@ -670,24 +681,88 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	flash_node.queue_redraw()
 
+## efeitos próprios de cada arma: o malho esmaga o chão, as navalhas riscam o ar, a alabarda estoca
+func _style_fx(kind: String, start: bool) -> void:
+	var fx = world.fx
+	var tip := Vector2(cx + facing * 30, cy - 4)
+	match kind:
+		"slam":
+			if start:
+				fx.atk_fx("slash", roundf(cx + facing * 18), roundf(cy - 6), {"life": 0.22, "col": Color(1, 0.6, 0.25), "dir": facing})
+			elif on_ground:
+				world.shake(0.35); world.hitstop(0.05); world.audio.sfx("crush", 0.8)
+				fx.atk_fx("ring", roundf(cx + facing * 26), bottom - 10, {"life": 0.34, "col": Color(1, 0.75, 0.45)})
+				fx.atk_fx("burst", roundf(cx + facing * 26), bottom - 6, {"life": 0.24, "col": Color(1, 0.7, 0.35)})
+				fx.dust(Vector2(cx + facing * 26, bottom), 14)
+		"swing":
+			if start:
+				fx.atk_fx("slash", roundf(cx + facing * 14), roundf(cy - 6), {"life": 0.2, "col": Color(1, 0.82, 0.55), "dir": facing})
+		"stab":
+			if start:
+				fx.cut(tip.x + facing * 6, tip.y + 2, 0.0 if facing > 0 else PI, {"len": 40.0, "life": 0.14})
+		"cut":
+			if start:
+				fx.cut(tip.x, tip.y, (0.0 if facing > 0 else PI) + randf_range(-0.6, 0.6), {"len": 24.0, "life": 0.12})
+		"spin":
+			if start:
+				for i in 3:
+					fx.cut(cx + randf_range(-14, 14), cy + randf_range(-12, 8), randf() * TAU, {"len": 26.0, "life": 0.16})
+				world.audio.sfx("whip", 0.6)
+		"spirit":
+			if start:
+				fx.atk_fx("slash", roundf(cx + facing * 14), roundf(cy - 6), {"life": 0.22, "col": Color(0.75, 0.6, 1.0), "dir": facing})
+
+## estado do golpe com estilo da arma: [ângulo da arma (graus) ou null, inclinação do corpo (rad), agachar, estocada]
+func _swing() -> Array:
+	if action.get("type", "") != "attack":
+		return [null, 0.0, 0.0, 0.0]
+	var st: Dictionary = WPN.style(GameState.weapon_id, action["name"])
+	if st.is_empty():
+		return [null, 0.0, 0.0, 0.0]
+	var ph: String = action["phase"]
+	var k: float = clampf(action["t"] / maxf(0.001, float(action[ph])), 0.0, 1.0)
+	var arc: Array = st.get("arc", [])
+	var lean: Array = st.get("lean", [0.0, 0.0])
+	var drop: float = st.get("drop", 0.0)
+	var ext: float = st.get("ext", 0.0)
+	var ang = null; var ln := 0.0; var dr := 0.0; var ex := 0.0
+	if ph == "wind":
+		if not arc.is_empty():
+			ang = float(arc[0]) - signf(float(arc[1]) - float(arc[0])) * 14.0 * ease(k, 0.5)
+		ln = float(lean[0]) * ease(k, 0.6); dr = drop * ease(k, 0.6); ex = -ext * 0.3 * k
+	elif ph == "act":
+		var e := 1.0 - pow(1.0 - k, 3.0)
+		if not arc.is_empty():
+			ang = lerpf(float(arc[0]), float(arc[1]), e)
+		ln = lerpf(float(lean[0]), float(lean[1]), e); dr = drop * (1.0 - e); ex = ext * sin(minf(1.0, k * 1.6) * PI * 0.5)
+	else:
+		if not arc.is_empty():
+			ang = float(arc[1])
+		ln = float(lean[1]) * (1.0 - ease(k, 0.5)); ex = ext * (1.0 - k)
+	return [ang, deg_to_rad(ln), dr, ex]
+
 func _draw_weapon(wid: String, f: Dictionary, g: Array, mod: Color) -> void:
 	if not wtex.has(wid):
 		wtex[wid] = load("res://art/weapons/w_%s.png" % wid)
 	var tx: Texture2D = wtex[wid]
 	var wd: Dictionary = WPN.def(wid)
-	var ang: float = deg_to_rad(float(f["pts"].get("wang", g[2])))
+	var sw := _swing()
+	var ang: float = deg_to_rad(float(sw[0]) if sw[0] != null else float(f["pts"].get("wang", g[2])))
 	var sx := 1.0; var sy := 1.0
 	if land_squash > 0:
 		sx = 1.0 + land_squash * 0.12; sy = 1.0 - land_squash * 0.1
-	var base := Transform2D(0, Vector2(facing * sx, sy), 0, Vector2.ZERO)
-	var lst := [[Vector2(g[0], g[1]), ang]]
+	var base := Transform2D(sw[1], Vector2(facing * sx, sy), 0, Vector2(0, sw[2])) if facing > 0 else Transform2D(-sw[1], Vector2(facing * sx, sy), 0, Vector2(0, sw[2]))
+	var gp := Vector2(g[0], g[1]) + Vector2(cos(ang), sin(ang)) * float(sw[3])
+	var lst := [[gp, ang]]
 	if wd.get("dual", false):
 		lst.push_front([Vector2(g[0] - 4.0, g[1] + 2.0), ang + 0.5])
 	for it in lst:
 		var tr := base * Transform2D(it[1], it[0])
 		draw_set_transform_matrix(tr)
 		draw_texture_rect(tx, Rect2(-Vector2(wd["ox"], wd["oy"]) / 4.0, tx.get_size() / 4.0), false, mod)
-	draw_set_transform(Vector2.ZERO, 0, Vector2(facing * sx, sy))
+		if wd.get("spirit", false):   # a lâmina de vitral acende-se
+			draw_texture_rect(tx, Rect2(-Vector2(wd["ox"], wd["oy"]) / 4.0, tx.get_size() / 4.0), false, Color(0.8, 0.7, 1.0, 0.25 + 0.15 * sin(t * 8.0)))
+	draw_set_transform_matrix(base)
 
 # ------------------------------------------------------------------ entrada (bloqueada durante diálogos e cenas)
 func _blocked() -> bool:

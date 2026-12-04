@@ -95,3 +95,50 @@ static func vs(wid: String, target) -> float:
 	if t.get("flying", false) and w.get("long", false):
 		k *= 1.2
 	return k
+
+## como cada classe se mexe (sem desenhos novos: pose da folha + arco próprio da arma + peso no corpo)
+## anim = pose da folha hero2_espada; arc = ângulo da arma do início ao fim do golpe (graus, 0 = em frente, -90 = para cima);
+## lean = inclinação do corpo [antecipação, golpe]; drop = agachar na antecipação; ext = estocada (unidades);
+## ghost = rasto de imagens; fx = efeito ao golpear
+const STYLE := {
+	"facas": {
+		"l1": {"anim": "l1", "arc": [-8.0, 4.0], "ext": 10.0, "lean": [-2.0, 8.0], "ghost": true, "fx": "stab"},
+		"l2": {"anim": "l2", "arc": [60.0, -50.0], "lean": [4.0, -4.0], "ghost": true, "fx": "cut"},
+		"l3": {"anim": "up", "arc": [-110.0, 30.0], "lean": [-4.0, 6.0], "ghost": true, "fx": "cut"},
+		"l4": {"anim": "riposte", "arc": [-180.0, 540.0], "lean": [0.0, 12.0], "ghost": true, "fx": "spin"},
+		"air": {"anim": "air", "arc": [-70.0, 70.0], "ghost": true, "fx": "cut"},
+		"air2": {"anim": "air2", "arc": [70.0, -70.0], "ghost": true, "fx": "cut"},
+		"riposte": {"anim": "riposte", "arc": [-180.0, 900.0], "lean": [0.0, 14.0], "ghost": true, "fx": "spin"},
+	},
+	"malho": {
+		"l1": {"anim": "heavy", "arc": [-165.0, 75.0], "lean": [-12.0, 16.0], "drop": 3.0, "fx": "slam"},
+		"l2": {"anim": "l3", "arc": [110.0, -95.0], "lean": [8.0, -10.0], "drop": 2.0, "fx": "swing"},
+		"air": {"anim": "down", "arc": [-130.0, 95.0], "lean": [-6.0, 14.0], "fx": "swing"},
+		"riposte": {"anim": "heavy", "arc": [-170.0, 80.0], "lean": [-14.0, 18.0], "drop": 4.0, "fx": "slam"},
+	},
+	"haste": {
+		"l1": {"anim": "l1", "arc": [0.0, 0.0], "ext": 16.0, "lean": [-3.0, 9.0], "fx": "stab"},
+		"l2": {"anim": "l2", "arc": [-45.0, 60.0], "lean": [-4.0, 6.0], "fx": "swing"},
+		"l3": {"anim": "heavy", "arc": [-150.0, 35.0], "lean": [-8.0, 12.0], "drop": 2.0, "fx": "slam"},
+		"air": {"anim": "air", "arc": [35.0, 35.0], "ext": 12.0, "fx": "stab"},
+	},
+	"montante": {
+		"l1": {"anim": "l1", "arc": [-130.0, 50.0], "lean": [-8.0, 10.0], "drop": 2.0, "fx": "swing"},
+		"l2": {"anim": "l2", "arc": [50.0, -120.0], "lean": [6.0, -8.0], "drop": 2.0, "fx": "swing"},
+		"l3": {"anim": "heavy", "arc": [-175.0, 70.0], "lean": [-14.0, 16.0], "drop": 4.0, "fx": "slam"},
+		"air": {"anim": "down", "arc": [-120.0, 80.0], "lean": [-4.0, 10.0], "fx": "swing"},
+		"riposte": {"anim": "heavy", "arc": [-175.0, 80.0], "lean": [-14.0, 18.0], "drop": 4.0, "fx": "slam"},
+	},
+	"espirito": {
+		"l1": {"anim": "l1", "arc": [-100.0, 45.0], "lean": [-3.0, 5.0], "fx": "spirit"},
+		"l2": {"anim": "l2", "arc": [45.0, -95.0], "lean": [3.0, -4.0], "fx": "spirit"},
+		"l3": {"anim": "l3", "arc": [-160.0, 60.0], "lean": [-6.0, 9.0], "fx": "spirit"},
+		"air": {"anim": "air", "arc": [-90.0, 70.0], "fx": "spirit"},
+		"air2": {"anim": "air2", "arc": [70.0, -90.0], "fx": "spirit"},
+	},
+}
+
+static func style(id: String, nm: String) -> Dictionary:
+	if id == "desperto" or not W.has(id):
+		return {}
+	return STYLE.get(def(id)["cls"], {}).get(nm, {})

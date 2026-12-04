@@ -131,6 +131,15 @@ func _ready() -> void:
 		for i in 16: steps.append([0.4, "tap", "interact"])
 		steps += [[0.5, "boss_attack", "_pattern"], [1.1, "shot", "p1"], [0.8, "shot", "p2"], [0.8, "shot", "p3"], [0.25, "shot", "p4"], [0.25, "shot", "p5"], [0.25, "shot", "p6"], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "wstyle":
+		steps = [[0.1, "spell_on", ""], [0.4, "room", "r1_street"], [0.2, "tpos", "24,15"], [0.8, "release_dirs", ""]]
+		for wid in ["navalhas", "malho", "alabarda", "montante"]:
+			steps += [[0.1, "weapon", wid], [0.6, "release_dirs", ""]]
+			for c in 3:
+				steps.append([0.05, "tap", "attack"])
+				for i in 6: steps.append([0.06, "shot", "%s_%d_%d" % [wid, c, i]])
+		steps.append([0.3, "quit", ""])
+		seq = "b_x"
 	elif seq == "padui":
 		steps = [[0.3, "room", "r1_street"], [0.2, "tpos", "26,15"], [0.1, "pad_on", ""], [0.8, "shot", "p1"], [0.2, "tap", "pause"], [0.6, "shot", "p2"], [0.3, "quit", ""]]
 		seq = "b_x"
