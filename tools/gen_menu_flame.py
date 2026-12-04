@@ -43,13 +43,18 @@ def frame(f):
                 if d < 1:
                     v = (1 - d ** 1.6) * (1 - 0.55 * kk) * (0.62 + 0.38 * min(1.0, max(0.0, k) / 0.22))
                     heat[y, x] = max(heat[y, x], v)
-    # fundo arredondado em gota (a chama flutua, não está cortada)
+    # a base desfaz-se: estreita e irregular (bordas que tremem de linha para linha), sem contorno redondo
     for y in range(FH):
-        kg = (BASE - y) / 26.0
-        lim = 2 + 31 * min(1.0, max(0.0, kg + 0.08)) ** 0.5 if kg > -0.08 else -1
+        kg = (BASE - y) / 30.0
+        if kg < -0.15:
+            heat[y, :] = 0; continue
+        lim = max(0.0, 3 + 31 * min(1.0, max(0.0, kg + 0.15)) ** 1.05)   # base em ponta (V), não em meia-lua
+        fade = min(1.0, max(0.0, (kg + 0.15) / 0.7))              # perde força em baixo: só tons escuros
         for x in range(FW):
-            if abs(x + 0.5 - cx) > lim:
-                heat[y, x] = 0
+            dx = abs(x + 0.5 - cx)
+            nz = math.sin(x * 2.3 + y * 1.1 + th) * 0.5 + math.sin(x * 0.7 - y * 1.9 - th * 2) * 0.5
+            soft = min(1.0, max(0.0, (lim - dx + nz * 3.0) / 6.0))
+            heat[y, x] *= soft * (0.2 + 0.8 * fade)
     # pedaços soltos que sobem das pontas e encolhem (4, desfasados)
     for j in range(4):
         ph = (f / N + j / 4) % 1.0
@@ -66,6 +71,9 @@ def frame(f):
     idx = np.full((FH, FW), -1)
     for i, b in reversed(list(enumerate(bands))):
         idx[heat > b] = i
+    B = np.tile(np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0, (FH // 4 + 1, FW // 4 + 1))[:FH, :FW]
+    low = np.arange(FH)[:, None] > BASE - 10
+    idx[(idx == 4) & low & (B > 0.5)] = -1
     return idx
 
 def paint(idx, pal, f):
