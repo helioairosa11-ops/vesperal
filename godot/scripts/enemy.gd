@@ -1293,6 +1293,57 @@ func _life() -> Array:
 		sc *= Vector2(1.0 + 0.14 * q, 1.0 - 0.14 * q)
 	return [off, rot, sc]
 
+## atordoado: o corpo dá o tranco do golpe, os joelhos cedem e balança tonto (chefes: boss.gd e o Coveiro chamam isto; vale para todos,
+## mesmo os que só têm 1-2 quadros de "stagger" na folha)
+var _stag_t0 := -99.0
+var _stag_prev := 0.0
+
+func _stun_life(L: Array, dz: bool) -> Array:
+	if dead:
+		return L
+	if stagger > _stag_prev + 0.05:
+		_stag_t0 = t
+	_stag_prev = stagger
+	if stagger <= 0:
+		return L
+	var el := t - _stag_t0
+	var off: Vector2 = L[0]; var rot: float = L[1]; var sc: Vector2 = L[2]
+	var heavy := 1.0 if dz else 0.55
+	# 1) tranco: recua e afunda
+	var k := clampf(1.0 - el / 0.28, 0.0, 1.0)
+	off.x -= facing * 6.0 * k * heavy
+	sc *= Vector2(1.0 + 0.1 * k, 1.0 - 0.13 * k)
+	rot -= facing * 0.12 * k * heavy
+	# 2) tonto: balança à volta dos pés, joelhos dobrados, respiração pesada
+	var w := clampf(el / 0.35, 0.0, 1.0)
+	var sw := sin(el * 3.1) * w
+	if flying:
+		rot += sw * 0.14 * heavy
+		off.y += 3.0 * w + absf(sin(el * 6.2)) * 2.0
+	else:
+		rot += sw * 0.075 * heavy
+		off.x += sw * 2.5 * heavy
+		var kn := (0.06 + 0.025 * sin(el * 6.2)) * w * heavy
+		sc *= Vector2(1.0 + kn * 0.5, 1.0 - kn)
+	return [off, rot, sc]
+
+func _stun_stars(dz: bool) -> void:
+	if stagger > 0 and not dead:
+		# estrelas a girar à volta da cabeça (mais e maiores quando está mesmo atordoado)
+		var n := 4 if dz else 3
+		var hy := -size.y - 8.0 if not K.get("center", false) else -size.y * 0.5 - 8.0
+		for i in n:
+			var a := t * 3.6 + i * TAU / n
+			var p := Vector2(cos(a) * (14.0 + size.x * 0.15), hy + sin(a) * 4.0)
+			var front := sin(a) > 0
+			var r := (2.6 if dz else 2.0) * (1.0 if front else 0.75)
+			var c := Color(1, 0.92, 0.55, 0.95 if front else 0.55)
+			var sp := t * 5.0 + i
+			for j in 4:
+				var d := Vector2.from_angle(sp + j * PI / 2.0)
+				draw_line(p - d * r * 1.6, p + d * r * 1.6, c, 1.0)
+			draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color(1, 1, 0.9, c.a))
+
 ## ponto do fotograma em coordenadas deste nó (a âncora é a origem)
 func _pt(f: Dictionary, which: String) -> Variant:
 	var p = Data.point(f, which)

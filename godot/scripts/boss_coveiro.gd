@@ -204,6 +204,9 @@ func _process(delta: float) -> void:
 				visible = false
 				if eye_light: eye_light.visible = false
 
+func _life() -> Array:
+	return _stun_life(super._life(), dazed)
+
 func current_frame() -> Dictionary:
 	if intro:
 		return Data.frame(sh, "emerge", minf(4.9, intro_t / 1.6 * 5.0))
@@ -240,9 +243,5 @@ func _draw() -> void:
 		return
 	if underground:
 		pass
-	if dazed and stagger > 0:
-		# estrelas de atordoamento à volta da cabeça
-		for i in 3:
-			var a := t * 4.0 + i * TAU / 3.0
-			draw_circle(Vector2(cos(a) * 16.0, -size.y - 6 + sin(a) * 4.0), 2.0, Color(1, 0.9, 0.5, 0.9))
+	_stun_stars(dazed)
 	super._draw()

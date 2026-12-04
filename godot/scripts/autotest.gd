@@ -12,7 +12,7 @@ var log_lines: Array = []
 var last_enemy
 
 ## chefe genérico: entra na arena, salta as falas, força cada golpe, apara, muda de fase e mata
-const BOSS_ROOMS := {"caedmon": "r2_watch", "matilheira": "r2_kennels", "automato": "r3_bellows", "hilde": "r3_hilde", "mariposa": "r4_moth",
+const BOSS_ROOMS := {"coveiro": "r1_coveiro", "caedmon": "r2_watch", "matilheira": "r2_kennels", "automato": "r3_bellows", "hilde": "r3_hilde", "mariposa": "r4_moth",
 	"elowen": "r4_elowen", "sineiro": "r5_sineiro", "corvin": "r5_crown", "vael": "r6_vael", "custodio": "r6_dome", "ozias": "r6_ozias",
 	"gemeos": "r7_twins", "aldric": "r7_throne"}
 func _boss_seq(id: String) -> Array:
@@ -104,7 +104,7 @@ func _ready() -> void:
 		var id := seq.substr(3)
 		var L: Dictionary = {"custodio": ["rays", "smite", "eclipse", "burst", "pillars"], "aldric": ["charge", "judgement", "echo_custodio", "echo_matilheira", "echo_carpideira", "overhead"],
 			"corvin": ["dive", "spin", "fan", "_pattern"], "ozias": ["pillars", "orb", "shards", "sweep"], "seraphine": ["stoptime", "beams", "burst", "rewind"],
-			"carpideira": ["scream", "tears", "_pattern"], "vael": ["pillars", "flail2", "_pattern"], "mariposa": ["_pattern", "dust", "gust"], "gemeos": ["maul", "dash", "sweep", "_pattern", "cut"]}
+			"carpideira": ["scream", "tears", "_pattern"], "vael": ["pillars", "flail2", "_pattern"], "mariposa": ["_pattern", "dust", "gust"], "gemeos": ["maul", "dash", "sweep", "_pattern", "cut"], "coveiro": ["slam", "burrow", "sweep", "slam"]}
 		steps = []
 		if id == "seraphine":
 			steps += [[0.05, "defeat", "aldric"], [0.4, "room", "r7_throne"], [0.1, "place", "40"], [0.2, "call", "awaken_seraphine"]]
@@ -118,6 +118,15 @@ func _ready() -> void:
 		for a in L.get(id, []):
 			steps += [[0.2, "face_boss", ""], [0.2, "release_dirs", ""], [0.1, "boss_attack", a], [0.5, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "jump"], [0.4, "tap", "attack"], [0.4, "tap", "parry"]]
 		steps.append([0.6, "quit", ""])
+		seq = "b_x"
+	elif seq.begins_with("st_"):
+		# atordoar chefes seguidos: st_coveiro,hilde,gemeos
+		steps = []
+		for id in seq.substr(3).split(","):
+			steps += [[0.4, "room", BOSS_ROOMS[id]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+			for i in 10: steps.append([0.35, "tap", "interact"])
+			steps += [[0.3, "face_boss", ""], [0.1, "stun", ""], [2.9, "stun_light", ""], [1.2, "noop", ""]]
+		steps.append([0.3, "quit", ""])
 		seq = "b_x"
 	elif seq.begins_with("hit_"):
 		# o chefe ataca uma protagonista parada: regista o dano de cada ataque (hit_<chefe>)
@@ -482,6 +491,11 @@ func _process(delta: float) -> void:
 				w.boss.hp = w.boss.max_hp * float(s[2])
 				if float(s[2]) <= 0.0:
 					w.boss.die()
+		"stun", "stun_light":
+			if w.boss and is_instance_valid(w.boss) and not w.boss.dead:
+				w.boss.atk = {}; w.boss.dazed = s[1] == "stun"; w.boss.do_stagger(2.4 if s[1] == "stun" else 0.8, true)
+		"noop":
+			pass
 		"parries":
 			for i in int(s[2]):
 				w.boss.t += 0.5

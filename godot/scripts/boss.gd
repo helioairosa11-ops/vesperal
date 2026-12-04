@@ -445,9 +445,9 @@ func current_frame() -> Dictionary:
 			return Data.phase_frame(sh, an, atk["phase"], atk["t"] / maxf(0.001, d))
 	return super.current_frame()
 
+func _life() -> Array:
+	return _stun_life(super._life(), dazed)
+
 func _draw() -> void:
-	if dazed and stagger > 0 and not dead:
-		for i in 3:
-			var a := t * 4.0 + i * TAU / 3.0
-			draw_circle(Vector2(cos(a) * 16.0, -size.y - 6 + sin(a) * 4.0), 2.0, Color(1, 0.9, 0.5, 0.9))
+	_stun_stars(dazed)
 	super._draw()
