@@ -1189,8 +1189,13 @@ func _timed(an: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	anim_kt += delta; _land_t += delta
-	if not _flame_on and not sh.is_empty() and sh["meta"].get("name", "") in FLAME_SHEETS:
-		_flames_setup()
+	if not _mat_set and not sh.is_empty():
+		# todos os bichos e chefes: luzes fortes a pulsar; os que têm fogo no corpo também com chamas a tremer
+		_mat_set = true
+		var fl: bool = sh["meta"].get("name", "") in FLAME_SHEETS
+		material = preload("res://scripts/anim_fx.gd").mat(fl, true, true, 1.0)
+		if fl:
+			_flames_setup()
 	if _flame_on:
 		_flame_embers(delta)
 	if K.get("center", false):
@@ -1239,44 +1244,12 @@ func _draw() -> void:
 
 ## chefes com fogo no corpo (Rei, Seraphine, Autómato...): as chamas tremem (shader) e largam faúlhas
 const FLAME_SHEETS := ["en_b_aldric", "en_b_seraphine", "en_b_automato", "en_b_coveiro_p2", "en_b_hilde", "en_b_vael"]
-static var _flame_mat: ShaderMaterial
 var _flame_on := false
 var _ember_acc := 0.0
-const FLAME_SHADER := """
-shader_type canvas_item;
-varying vec4 vcol;
-void vertex() { vcol = COLOR; }
-bool isf(vec4 c) {
-	float mx = max(c.r, max(c.g, c.b)); float mn = min(c.r, min(c.g, c.b));
-	float sat = (mx - mn) / max(mx, 0.001);
-	return c.a > 0.5 && sat > 0.3 && c.r > 0.6 && c.b < c.g && (c.r - c.b) > 0.2;
-}
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	vec2 px = TEXTURE_PIXEL_SIZE;
-	float row = floor(UV.y / px.y / 3.0);
-	float col = floor(UV.x / px.x / 4.0);
-	float tq = floor(TIME * 11.0);
-	float ox = floor(sin(tq * 1.7 + row * 1.31 + col * 0.37) * 2.6 + 0.5);
-	float oy = 1.0 + mod(tq + row + col, 3.0) * 1.5;
-	vec4 c2 = texture(TEXTURE, UV + vec2(ox, oy) * px);
-	vec4 o = c;
-	if (isf(c2) && (isf(c) || c.a < 0.1)) {
-		float fl = 1.0 + 0.18 * sin(tq * 2.3 + row * 0.9);
-		o = vec4(min(c2.rgb * fl, vec3(1.0)), c2.a);
-	} else if (isf(c) && c2.a < 0.1) {
-		o = vec4(0.0);
-	}
-	COLOR = o * vcol;
-}
-"""
+var _mat_set := false
 
 func _flames_setup() -> void:
 	_flame_on = true
-	if _flame_mat == null:
-		var shd := Shader.new(); shd.code = FLAME_SHADER
-		_flame_mat = ShaderMaterial.new(); _flame_mat.shader = shd
-	material = _flame_mat
 
 func _flame_embers(delta: float) -> void:
 	if dead or not visible or world == null:

@@ -26,6 +26,8 @@ var glow_tex: GradientTexture2D
 
 func setup(eid: String) -> void:
 	id = eid
+	# a chama do menu muda de cor para sempre conforme o fim que viste
+	preload("res://scripts/menu.gd").set_flame({"end1": "red", "end2": "blue", "end3": "dawn"}.get(eid, "amber"))
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)

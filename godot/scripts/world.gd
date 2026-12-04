@@ -57,15 +57,18 @@ func _ready() -> void:
 	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_rect.size = Vector2(2200, 1240)
 	bg_rect.modulate = Color(0.62, 0.6, 0.66)
+	bg_rect.material = preload("res://scripts/anim_fx.gd").mat(true, true, false, 1.5)
 	bg_layer.add_child(bg_rect)
 	modulate_node = CanvasModulate.new(); add_child(modulate_node)
 	# fundo da região no mesmo canvas do mundo (a escuridão e as luzes também lhe tocam, como no jogo web)
 	backdrop = preload("res://scripts/backdrop.gd").new(); backdrop.world = self; backdrop.z_index = -100
+	# cenário vivo: o fogo das pinturas treme e as luzes (velas, vitrais, janelas) pulsam
+	backdrop.material = preload("res://scripts/anim_fx.gd").mat(true, true, false, 1.5)
 	backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(backdrop)
 	front = preload("res://scripts/front.gd").new(); front.world = self; front.z_index = 40
 	add_child(front)
-	props_node = Node2D.new(); props_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; add_child(props_node)
+	props_node = Node2D.new(); props_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; props_node.material = preload("res://scripts/anim_fx.gd").mat(true, true, true, 1.0); add_child(props_node)
 	props_node.draw.connect(_draw_props)
 	props_add = Node2D.new()
 	var pam := CanvasItemMaterial.new(); pam.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -104,6 +107,7 @@ func load_room(id: String, global_pos: Vector2) -> void:
 	hud.boss = null
 	room = preload("res://scripts/room.gd").new()
 	add_child(room); move_child(room, props_node.get_index())
+	room.material = preload("res://scripts/anim_fx.gd").mat(true, true, true, 1.0)
 	room.setup(id)
 	GameState.room = id
 	var reg: Dictionary = room.reg
