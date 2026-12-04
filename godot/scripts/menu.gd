@@ -49,7 +49,8 @@ func _build_items() -> void:
 	items.append({"label": Data.t("mm_play"), "cb": func(): UI.open_slots(func(i: int, fresh: bool): start_new.emit(i, fresh))})
 	items.append({"label": Data.t("mm_settings"), "cb": func(): UI.open_settings()})
 	items.append({"label": Data.t("mm_credits"), "cb": func(): UI.open_credits()})
-	items.append({"label": Data.t("mm_quit"), "cb": func(): get_tree().quit()})
+	if not OS.has_feature("web"):
+		items.append({"label": Data.t("mm_quit"), "cb": func(): get_tree().quit()})
 	focus = clampi(focus, 0, items.size() - 1)
 
 func _fit() -> void:

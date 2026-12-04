@@ -98,11 +98,39 @@ func play_music(id: String, fade := 1.5) -> void:
 		var tw := create_tween()
 		tw.tween_property(old, "volume_db", -60.0, fade)
 		tw.tween_callback(old.stop)
+	if s == null and id != "" and OS.has_feature("web"):
+		_fetch_music(id, fade)
+	_start_music(s, fade)
+
+func _start_music(s: AudioStream, fade: float) -> void:
 	if s:
 		music_a.stream = s
 		music_a.volume_db = -60.0
 		music_a.play()
 		create_tween().tween_property(music_a, "volume_db", 0.0, fade)
+
+## versão para o navegador: as músicas não vão dentro do pacote (ficava grande demais); descarregam-se da pasta music/
+## ao lado da página quando são precisas, e ficam em memória
+func _fetch_music(id: String, fade: float) -> void:
+	var key := "web:" + id
+	if cache.has(key):
+		if music_id == id:
+			_start_music(cache[key], fade)
+		return
+	var base := String(JavaScriptBridge.eval("location.href.replace(/[^/]*$/, '')", true))
+	var rq := HTTPRequest.new(); add_child(rq)
+	rq.request_completed.connect(func(res: int, code: int, _h, body: PackedByteArray):
+		rq.queue_free()
+		if res != HTTPRequest.RESULT_SUCCESS or code != 200:
+			return
+		var st := AudioStreamOggVorbis.load_from_buffer(body)
+		if st == null:
+			return
+		st.loop = true
+		cache[key] = st
+		if music_id == id:
+			_start_music(st, fade))
+	rq.request(base + "music/%s.ogg" % id)
 
 func set_intensity(n: int) -> void:
 	if n == intensity:
