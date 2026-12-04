@@ -90,7 +90,7 @@ Os controlos podem ser alterados em *Definições → Controlos*. Em *Definiçõ
 | `tests/` | testes automáticos com Playwright (`python3 tests/gameplay.py`) e validador do mapa (`node tests/validate.js`) |
 
 As fontes Cinzel e EB Garamond (SIL Open Font License 1.1) vêm dentro do jogo, em `css/fonts.css`; as licenças estão em `assets/fonts/`.
-No menu da versão Godot: Cormorant SC (Christian Thalmann) e IM Fell English SC (Igino Marini), ambas SIL Open Font License 1.1 — licenças em `godot/art/fonts/OFL-*.txt`. A chama do menu é gerada por `tools/gen_menu_flame.py`.
+No menu da versão Godot: Cormorant SC (Christian Thalmann) e IM Fell English SC (Igino Marini), ambas SIL Open Font License 1.1 — licenças em `godot/art/fonts/OFL-*.txt`. A chama e o cálice do menu são gerados por `tools/gen_menu_flame.py` e `tools/gen_menu_chalice.py`.
 
 ## Créditos
 

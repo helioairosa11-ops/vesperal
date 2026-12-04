@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "godot/art/ui/flame.png"
-FW, FH, N = 48, 72, 16
+FW, FH, N = 56, 72, 16
 BASE = 64
 PAL = {
     "amber": ["#fffdf0", "#ffe9a0", "#ffc246", "#ff8a24", "#e04a18", "#8c1e10", "#3a0a08"],
@@ -19,7 +19,7 @@ PAL = {
 def hexc(s): return np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)], np.uint8)
 
 # línguas: (x da base, altura, meia-largura, fase, balanço)
-TONGUES = [(0, 50, 9.5, 0.0, 2.6), (-5, 34, 6.5, 1.9, 2.0), (5, 38, 6.5, 3.7, 2.2), (-9, 20, 4.5, 0.9, 1.5), (9, 23, 4.5, 4.6, 1.6)]
+TONGUES = [(0, 52, 11.5, 0.0, 2.6), (-7, 38, 8.0, 1.9, 2.2), (7, 41, 8.0, 3.7, 2.4), (-13, 24, 6.0, 0.9, 1.6), (13, 27, 6.0, 4.6, 1.7), (-17, 13, 4.0, 2.7, 1.0), (17, 15, 4.0, 5.3, 1.0)]
 
 def frame(f):
     th = f / N * math.tau
