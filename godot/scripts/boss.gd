@@ -95,6 +95,14 @@ func _ready() -> void:
 	eye_light.energy = 0.6
 	eye_light.texture_scale = 0.5
 	add_child(eye_light)
+	# chefes escuros em salas escuras (forja): mais brilho e uma luz quente no corpo para se verem
+	var br: float = K.get("cfg", {}).get("bright", 0.0)
+	if br > 0.0:
+		self_modulate = Color(br, br * 0.97, br * 0.94)
+		var bl := PointLight2D.new()
+		bl.texture = world.light_tex; bl.color = Color("#ffb070"); bl.energy = 0.55; bl.texture_scale = 1.6
+		bl.position = Vector2(0, -size.y * 0.5)
+		add_child(bl)
 
 func is_boss() -> bool:
 	return true

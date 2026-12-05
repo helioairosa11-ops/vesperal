@@ -130,7 +130,7 @@ func _burst(x: float) -> void:
 
 func _judge_wave(x: float, back: int) -> void:
 	for s in [-1, 1]:
-		world.spawn_projectile({"pos": Vector2(x + s * 14, arena["floor"] - 17), "vel": Vector2(s * 500, 0), "size": Vector2(22, 34), "dmg": 9999.0, "kind": "fire",
+		world.spawn_projectile({"pos": Vector2(x + s * 14, arena["floor"] - 17), "vel": Vector2(s * 500, 0), "size": Vector2(22, 34), "dmg": 45.0, "kind": "fire",
 			"color": Color("#ff2030"), "life": 3.0, "solid": true, "parryable": false, "fire": true, "unblockable": true})
 
 func _think_boss(dt: float) -> void:

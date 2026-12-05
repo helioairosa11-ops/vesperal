@@ -14,7 +14,7 @@ var cols: Array = []
 var heat_hint := false
 
 func _def() -> Dictionary:
-	return {"w": 30, "h": 62, "hp": 1050, "music": "b_hilde", "phases": [0.5], "aggr": [1.65, 2.0, 2.2], "eye": Color("#ffa040"),
+	return {"bright": 1.4, "w": 30, "h": 62, "hp": 1050, "music": "b_hilde", "phases": [0.5], "aggr": [1.65, 2.0, 2.2], "eye": Color("#ffa040"),
 		"attacks": {
 			"hammer": {"wind": 0.7, "act": 0.14, "rec": 0.7, "dmg": 24, "tell": "white", "hb": [12, 0, 44, 58]},
 			"sweep": {"wind": 0.55, "act": 0.2, "rec": 0.55, "dmg": 20, "tell": "white", "hb": [-14, 0, 72, 32], "lunge": 80.0},

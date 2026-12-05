@@ -153,8 +153,32 @@ func _process(delta: float) -> void:
 	if eye_light:
 		eye_light.enabled = broken <= 0 and not dead
 
+## o escudo grande (o da pose parada) desenhado nos quadros em que a arte o perdeu ou o tem escuro:
+## {quadro: [x, y, rotação em graus, escala, (1 = às costas)]} em unidades do mundo, relativo aos pés, virado para a direita
+const SHIELD_AT := {14: [30.0, -35.0, 8.0, 0.88], 15: [32.0, -33.0, 8.0, 0.88], 16: [37.0, -40.0, 6.0, 0.88], 17: [35.0, -40.0, 6.0, 0.88], 18: [27.0, -48.0, 4.0, 0.9], 19: [37.0, -45.0, 8.0, 0.9], 20: [30.0, -42.0, 6.0, 0.9], 21: [31.0, -44.0, 6.0, 0.9], 22: [33.0, -44.0, 4.0, 0.9], 23: [36.0, -41.0, 6.0, 0.9], 24: [33.0, -41.0, 6.0, 0.9], 25: [31.0, -41.0, 6.0, 0.9], 28: [24.0, -40.0, 2.0, 0.9], 29: [16.0, -46.0, 0.0, 0.85], 30: [26.0, -40.0, 4.0, 0.85], 37: [30.0, -45.0, -12.0, 0.88], 38: [28.0, -45.0, -8.0, 0.88], 39: [-16.0, -52.0, -8.0, 0.85, 1.0], 40: [-16.0, -55.0, -8.0, 0.85, 1.0], 41: [-21.0, -52.0, -8.0, 0.85, 1.0], 42: [-18.0, -52.0, -8.0, 0.85, 1.0], 43: [-16.0, -50.0, -8.0, 0.85, 1.0], 44: [-14.0, -50.0, -8.0, 0.85, 1.0], 45: [30.0, -45.0, -12.0, 0.88], 46: [30.0, -45.0, -12.0, 0.88], 47: [28.0, -45.0, -8.0, 0.88]}
+const SHIELD_TEX := preload("res://art/sprites/caedmon_shield.png")
+
+func _shield_place() -> Array:
+	if sh.is_empty() or dead:
+		return []
+	var i: int = sh["meta"]["frames"].find(current_frame())
+	return SHIELD_AT.get(i, [])
+
+func _draw_shield(p: Array) -> void:
+	var L := _life()
+	var base := Transform2D(L[1], Vector2(facing * bulk * L[2].x, bulk * L[2].y), 0.0, L[0])
+	draw_set_transform_matrix(base * Transform2D(deg_to_rad(p[2]), Vector2(p[0], p[1])))
+	var w: float = 29.8 * p[3]; var h: float = 75.6 * p[3]
+	draw_texture_rect(SHIELD_TEX, Rect2(-w / 2, -h / 2, w, h), false)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
 func _draw() -> void:
+	var sp := _shield_place()
+	if sp.size() > 4:
+		_draw_shield(sp)
 	super._draw()
+	if sp.size() == 4:
+		_draw_shield(sp)
 	# postura (3 marcas por cima da cabeça), como no jogo web
 	if dead or intro:
 		return

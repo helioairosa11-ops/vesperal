@@ -422,6 +422,8 @@ func _update_attack(dt: float) -> void:
 			if s.get("body", false):
 				attack_boxes.append({"rect": Rect2(pos - Vector2(2, 2), size + Vector2(4, 4)), "dmg": s["dmg"], "id": atk["id"], "parryable": true, "knock": 160.0, "src": self})
 			_during(atk["name"], s, dt)
+			if atk.is_empty():
+				return   # o ataque foi interrompido a meio (atordoado, morto, trocado)
 			if atk["t"] >= s["act"]:
 				atk["phase"] = "rec"; atk["t"] = 0.0
 				if s.has("lunge"):
