@@ -42,6 +42,12 @@ func _ready() -> void:
 			steps += [[0.05, "room", rm], [0.05, "place", "3"], [0.15, "press", "right"], [0.5, "tap", "jump"], [0.5, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "attack"], [0.4, "release", "right"]]
 		steps.append([0.3, "quit", ""])
 		seq = "b_x"
+	elif seq == "enc":
+		# inimigos refeitos: perto de cada um, deixa-o atacar e luta um pouco
+		for rp in [["r1_crypt", "40"], ["r3_foundry", "80"], ["r2_wall", "48"], ["r4_roots", "50"], ["r6_nave", "50"], ["r7_bridge", "46"], ["r6_reliquary", "11"]]:
+			steps += [[0.05, "room", rp[0]], [0.05, "place", rp[1]], [0.7, "shot", rp[0] + "_a"], [0.9, "shot", rp[0] + "_b"], [0.3, "tap", "attack"], [0.4, "tap", "attack"], [0.4, "shot", rp[0] + "_c"], [0.8, "shot", rp[0] + "_d"]]
+		steps.append([0.3, "quit", ""])
+		seq = "b_x"
 	elif seq == "traps":
 		for rp in [["r1_cemetery", "13"], ["r1_crypt", "29"], ["r2_wall", "36"], ["r2_armory", "21"], ["r3_foundry", "42"], ["r3_foundry", "54"]]:
 			steps += [[0.05, "room", rp[0]], [0.05, "place", rp[1]], [0.6, "shot", rp[0] + "_a"], [0.7, "shot", rp[0] + "_b"], [0.6, "shot", rp[0] + "_c"]]

@@ -70,9 +70,18 @@ def run(key, spec):
     ref = spec.get('ref', 'idle')
     strips = {an: split(p, n) for an, (p, n) in spec['anims'].items()}
     # altura de pé de cada tira: mediana das alturas dos quadros (ou "h" dado na spec)
-    hmed = {an: spec.get('h', {}).get(an) or float(np.median([c.shape[0] for c, _ in fr])) for an, fr in strips.items()}
-    T = 2.0 * H_units                       # 2 px por unidade
-    S = T / H_units
+    def href(an, fr):
+        m = spec.get('h', {}).get(an)
+        if isinstance(m, (int, float)): return float(m)
+        if m == 'last': return float(fr[-1][0].shape[0])
+        if m == 'first': return float(fr[0][0].shape[0])
+        if isinstance(m, str) and m.startswith('w:'):   # escala pela largura, como a da animação indicada
+            o = m[2:]; wr = np.median([c.shape[1] for c, _ in strips[o]]) / np.median([c.shape[1] for c, _ in fr])
+            return float(np.median([c.shape[0] for c, _ in strips[o]])) / wr
+        return float(np.median([c.shape[0] for c, _ in fr]))
+    hmed = {an: href(an, fr) for an, fr in strips.items()}
+    S = max(4.0, f0.get('s', S0))           # píxeis por unidade: nunca menos detalhe do que a folha antiga
+    T = S * H_units
     frames = []; imgs = []; anim_idx = {}
     for an, fr in strips.items():
         k = T / hmed[an] * spec.get('scale', {}).get(an, 1.0)
