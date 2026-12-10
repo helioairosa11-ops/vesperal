@@ -66,9 +66,15 @@ def run(key, spec):
     sh0 = np.array(Image.open(f'art/sprites/{key}.png').convert('RGBA'))
     a0 = sh0[f0['y']:f0['y'] + f0['h'], f0['x']:f0['x'] + f0['w'], 3] > 40
     yy = np.nonzero(a0)[0]
-    H_units = (yy.max() - yy.min() + 1) / f0.get('s', S0)
+    H_units = spec.get('height') or (yy.max() - yy.min() + 1) / f0.get('s', S0)
     ref = spec.get('ref', 'idle')
-    strips = {an: split(p, n) for an, (p, n) in spec['anims'].items()}
+    def seg(v):
+        # [tira, n] | [tira, n, [quadros escolhidos]] | lista de segmentos destes
+        if isinstance(v[0], list):
+            return [c for x in v for c in seg(x)]
+        fr = split(v[0], v[1])
+        return [fr[i] for i in v[2]] if len(v) > 2 else fr
+    strips = {an: seg(v) for an, v in spec['anims'].items()}
     # altura de pé de cada tira: mediana das alturas dos quadros (ou "h" dado na spec)
     def href(an, fr):
         m = spec.get('h', {}).get(an)
@@ -117,6 +123,12 @@ def run(key, spec):
             n = dict(A); n['frames'] = anim_idx['idle'][:max(1, min(len(A['frames']), len(anim_idx['idle'])))]; anims[an] = n
         else:
             print('aviso: animação antiga sem tira nova:', an); n = dict(A); n['frames'] = anim_idx['idle'][:1]; anims[an] = n
+    for an, idx in anim_idx.items():
+        if an not in anims:   # animação nova
+            anims[an] = {'frames': idx, 'fps': spec.get('fps', {}).get(an, 8.0), 'loop': an in ('idle', 'move', 'stagger', 'broken'),
+                         'phases': spec.get('phases', {}).get(an)}
+    for an, f in spec.get('fps', {}).items():
+        if an in anims: anims[an]['fps'] = f
     d[key] = {'name': old.get('name', key), 'scale': round(S, 4), 'anims': anims, 'frames': frames}
     sheet.save(f'art/sprites/{key}.png', optimize=True)
     json.dump(d, open('data/sprites.json', 'w'), separators=(',', ':'))

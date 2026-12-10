@@ -42,6 +42,15 @@ func _ready() -> void:
 			steps += [[0.05, "room", rm], [0.05, "place", "3"], [0.15, "press", "right"], [0.5, "tap", "jump"], [0.5, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "attack"], [0.4, "release", "right"]]
 		steps.append([0.3, "quit", ""])
 		seq = "b_x"
+	elif seq == "fuse":
+		# Gémeos: derruba o primeiro, vê a fusão e os golpes do Gémeo Fundido
+		steps += [[0.4, "room", BOSS_ROOMS["gemeos"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		steps += [[1.0, "shot", "f0_twins"], [0.1, "boss_hp", "0"], [0.3, "shot", "f1"], [0.4, "shot", "f2"], [0.4, "shot", "f3"], [0.4, "shot", "f4"], [0.5, "shot", "f5_fused"]]
+		for a in ["cut", "slam", "whirl", "charge"]:
+			steps += [[0.2, "face_boss", ""], [0.1, "boss_attack", a], [0.5, "shot", "fa_" + a], [0.6, "shot", "fb_" + a], [0.5, "tap", "dodge"]]
+		steps += [[0.3, "boss_hp", "0"], [1.0, "shot", "f9_dying"], [2.5, "shot", "f9_after"], [0.5, "quit", ""]]
+		seq = "b_x"
 	elif seq == "enc":
 		# inimigos refeitos: perto de cada um, deixa-o atacar e luta um pouco
 		for rp in [["r1_crypt", "40"], ["r3_foundry", "80"], ["r2_wall", "48"], ["r4_roots", "50"], ["r6_nave", "50"], ["r7_bridge", "46"], ["r6_reliquary", "11"]]:

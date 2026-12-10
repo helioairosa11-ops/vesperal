@@ -11,7 +11,7 @@ var back_hint := false
 var smoke_t := 0.0
 
 func _def() -> Dictionary:
-	return {"bright": 1.4, "w": 40, "h": 60, "hp": 760, "music": "sb_automato", "phases": [0.5], "parry_stagger": 1.2, "aggr": [1.7, 2.1, 2.3], "eye": Color("#ff9a40"),
+	return {"w": 40, "h": 60, "hp": 760, "music": "sb_automato", "phases": [0.5], "parry_stagger": 1.2, "aggr": [1.7, 2.1, 2.3], "eye": Color("#ff9a40"),
 		"attacks": {
 			"punch": {"wind": 0.6, "act": 0.16, "rec": 0.6, "dmg": 22, "tell": "white", "hb": [12, 20, 52, 28], "lunge": 90.0},
 			"crush": {"wind": 0.85, "act": 0.15, "rec": 0.9, "dmg": 28, "tell": "red", "hb": [6, 0, 58, 34], "armor": true},

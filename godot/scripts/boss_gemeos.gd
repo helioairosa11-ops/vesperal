@@ -128,23 +128,33 @@ func _anim_state() -> Dictionary:
 		return {"anim": "atk_sweep", "idx": fmod(atk["t"] / 0.16, 1.0) * 3.0}
 	return {}
 
-## o primeiro a cair não acaba o combate: o outro enfurece; o último dá as recompensas
+## o primeiro a cair não acaba o combate: os dois fundem-se no Gémeo Fundido (segunda fase), que dá as recompensas
 func _lethal() -> bool:
 	if partner != null and is_instance_valid(partner) and not partner.dead:
-		dead = true; hittable = false; atk = {}; attack_boxes.clear(); hp = 0.0; _death_t = 0.0; fallen = true
-		world.audio.sfx("boss_die"); world.shake(0.5); world.audio.sfx("roar")
-		partner.enraged = true; Audio.set_intensity(2)
-		if twin == "a":
-			# o irmão passa a ser o chefe principal (barra, morte e recompensas)
-			world.boss = partner; world.hud.boss = partner
-			partner.partner = null
+		_fuse()
 		return true
 	return false
 
+func _fuse() -> void:
+	var o = partner
+	var mx: float = (cx + o.cx) * 0.5
+	for b in [self, o]:
+		b.dead = true; b.hittable = false; b.atk = {}; b.attack_boxes.clear(); b.hp = 0.0
+		b._death_t = 0.0; b.fallen = true; b.visible = false; b.partner = null
+	var f = load("res://scripts/boss_gemeos_fused.gd").new()
+	f.world = world
+	var d2: Dictionary = spawn_d.duplicate()
+	d2["x"] = int(mx / 20.0)
+	f.setup_boss("gemeos", d2)
+	f.facing = -1 if world.player.cx < mx else 1
+	world.actors.add_child.call_deferred(f)
+	world.boss = f; world.hud.boss = f
+	world.audio.sfx("boss_die"); world.audio.sfx("roar"); world.shake(0.5)
+	Audio.set_intensity(2)
+
 func _tick_dead(dt: float) -> void:
 	if fallen:
-		_death_t += dt; t += dt; attack_boxes.clear(); vel.x *= 0.9; physics(dt, false)
-		if _death_t > 1.2: world.fx.dissolve(self, "#ffd080")
-		if _death_t > 2.4: queue_free()
+		# fundiu-se: o Gémeo Fundido continua o combate; este irmão só sai de cena
+		attack_boxes.clear(); queue_free()
 		return
 	super._tick_dead(dt)
