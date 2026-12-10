@@ -129,6 +129,8 @@ def run(key, spec):
                          'phases': spec.get('phases', {}).get(an)}
     for an, f in spec.get('fps', {}).items():
         if an in anims: anims[an]['fps'] = f
+    for an, ph in spec.get('phases', {}).items():
+        if an in anims and ph: anims[an]['phases'] = ph
     d[key] = {'name': old.get('name', key), 'scale': round(S, 4), 'anims': anims, 'frames': frames}
     sheet.save(f'art/sprites/{key}.png', optimize=True)
     json.dump(d, open('data/sprites.json', 'w'), separators=(',', ':'))
