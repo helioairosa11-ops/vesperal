@@ -255,7 +255,8 @@ func _impact_fx(s: Dictionary) -> void:
 	var heavy: bool = s.get("tell", "") == "red" or float(s.get("dmg", 0)) >= 28.0
 	var col := Color(1, 0.45, 0.25) if s.get("tell", "") == "red" else Color(1, 0.86, 0.6)
 	var tip := Vector2(rr.end.x if facing > 0 else rr.position.x, rr.get_center().y)
-	world.fx.atk_fx("burst", roundf(tip.x), roundf(tip.y), {"life": 0.26 if heavy else 0.2, "col": col, "sc": 1.0})
+	if not K.get("art_smear", false):
+		world.fx.atk_fx("burst", roundf(tip.x), roundf(tip.y), {"life": 0.26 if heavy else 0.2, "col": col, "sc": 1.0})
 	world.fx.sparks_fx(tip.x, tip.y, 6 if heavy else 3, facing, {"speed": 300.0 if heavy else 220.0})
 	if heavy and on_ground:
 		var gx := roundf(rr.get_center().x)
@@ -431,37 +432,16 @@ var _burst_done := false
 
 func reward() -> void:
 	if world.trial_echo != "":
-		var w0 = world; var id0 := boss_id
-		w0.requiem(func(): if is_instance_valid(w0): w0.echo_won(id0))
+		world.requiem(Callable(world, "echo_won").bind(boss_id))
 		return
 	var R: Dictionary = REWARDS.get(boss_id, {})
 	GameState.ash += int(R.get("ash", 0))
-	var w = world
-	var after := func(_c = 0):
-		var i := 0
-		for it in R.get("items", []):
-			GameState.give(it[0], it[1])
-			w.get_tree().create_timer(0.4 + i * 1.6).timeout.connect(func(): if is_instance_valid(w): w.hud.item_get(it[0], it[1]); w.audio.sfx("pickup_big"))
-			i += 1
-		if R.has("ability"):
-			GameState.abilities[R["ability"]] = true
-			w.get_tree().create_timer(0.3 + i * 1.6).timeout.connect(func():
-				if is_instance_valid(w):
-					w.hud.item_get("ab_" + R["ability"]); w.audio.sfx("pickup_big"); w.toast(Data.t("tut_" + R["ability"])))
-		GameState.save()
-		w.after_boss(boss_id)
 	var lines: Array = []
 	var sp := "boss_" + boss_id
 	for k in POST.get(boss_id, []):
 		lines.append({"s": sp, "k": k})
-	# últimas palavras do chefe, depois o letreiro dourado e só então as recompensas
-	var card := func(_c = 0):
-		if is_instance_valid(w):
-			w.requiem(after)
-	if lines.is_empty():
-		card.call()
-	else:
-		w.hud.dialogue(lines, [], card)
+	# o resto corre no mundo (este chefe desaparece já a seguir)
+	world.boss_reward_flow(boss_id, R, lines)
 
 # ------------------------------------------------------------------ desenho
 func _process(delta: float) -> void:

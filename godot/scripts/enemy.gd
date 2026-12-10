@@ -1152,7 +1152,7 @@ func current_frame() -> Dictionary:
 	if stagger > 0 and A.has("stagger"):
 		return _timed("stagger")
 	if not atk.is_empty():
-		var an := "atk_" + String(atk["name"])
+		var an := "atk_" + String(atk["s"].get("anim", atk["name"]))
 		if A.has(an):
 			var s: Dictionary = atk["s"]
 			var d: float = s[atk["phase"]]

@@ -716,6 +716,27 @@ func boss_down(_b) -> void:
 	hud.boss = null
 	_refresh_doors()
 
+## depois de um chefe cair: últimas palavras, letreiro dourado e só então as recompensas
+func boss_reward_flow(id: String, R: Dictionary, lines: Array) -> void:
+	var card := func(_c = 0): requiem(_give_boss_reward.bind(id, R))
+	if lines.is_empty():
+		card.call()
+	else:
+		hud.dialogue(lines, [], card)
+
+func _give_boss_reward(id: String, R: Dictionary) -> void:
+	var i := 0
+	for it in R.get("items", []):
+		GameState.give(it[0], it[1])
+		get_tree().create_timer(0.4 + i * 1.6).timeout.connect(func(): hud.item_get(it[0], it[1]); audio.sfx("pickup_big"))
+		i += 1
+	if R.has("ability"):
+		GameState.abilities[R["ability"]] = true
+		get_tree().create_timer(0.3 + i * 1.6).timeout.connect(func():
+			hud.item_get("ab_" + R["ability"]); audio.sfx("pickup_big"); toast(Data.t("tut_" + R["ability"])))
+	GameState.save()
+	after_boss(id)
+
 ## consequências depois de cada chefe (Story.afterBoss)
 func after_boss(id: String) -> void:
 	GameState.save()

@@ -14,6 +14,14 @@ func _def() -> Dictionary:
 			"flail2": {"wind": 0.28, "act": 0.13, "rec": 0.34, "dmg": 16, "tell": "white", "sfx": "whip", "hb": [-6, 10, 50, 46], "lunge": 60.0, "next": "plunge"},
 			"plunge": {"wind": 0.34, "act": 0.12, "rec": 0.16, "dmg": 24, "tell": "red", "sfx": "heavy_slam", "hb": [4, 0, 46, 22], "lunge": 140.0, "next": "stuck"},
 			"stuck": {"wind": 0.05, "act": 1.5, "rec": 0.42, "tell": "", "sfx": "crush"},
+			# 2.ª fase — Rito do Fogo: crava a espada, a máscara racha e a lâmina pega fogo
+			"transform": {"wind": 0.9, "act": 0.7, "rec": 0.5, "tell": "", "sfx": "roar"},
+			# Procissão: três cortes a avançar, cada um deixa fogo no chão
+			"procession": {"wind": 0.5, "act": 0.14, "rec": 0.22, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [0, 6, 60, 30], "lunge": 150.0, "next": "procession2"},
+			"procession2": {"anim": "procession", "wind": 0.26, "act": 0.14, "rec": 0.22, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [0, 6, 60, 30], "lunge": 150.0, "next": "procession3"},
+			"procession3": {"anim": "procession", "wind": 0.3, "act": 0.16, "rec": 0.6, "dmg": 24, "tell": "red", "sfx": "heavy_slam", "hb": [0, 0, 64, 34], "lunge": 170.0},
+			# Auto-de-fé: ergue o candelabro e chovem brasas do teto em sítios marcados no chão
+			"autodafe": {"wind": 0.7, "act": 2.0, "rec": 0.5, "tell": "", "sfx": "charge"},
 			"pillars": {"wind": 0.5, "act": 1.75, "rec": 0.5, "tell": "", "sfx": "charge"},
 			"smoke": {"wind": 0.4, "act": 0.5, "rec": 0.3, "tell": "", "sfx": "wind"},
 			"censer": {"wind": 0.6, "act": 0.1, "rec": 0.6, "tell": "", "sfx": "swing"},
@@ -30,6 +38,10 @@ func _think_boss(dt: float) -> void:
 	if cool > 0:
 		walk(facing if d > 90 else (-facing if d < 40 else 0), 80, dt); return
 	var r := randf()
+	if phase > 0 and randf() < 0.45:
+		# golpes só da segunda fase
+		attack("procession" if d < 140 and randf() < 0.6 else "autodafe")
+		return
 	if d < 70:
 		attack("flail2" if r < 0.38 else ("flail" if r < 0.75 else "smoke"))
 	elif d < 200:
@@ -48,9 +60,36 @@ func tick(dt: float) -> void:
 	elif atk["name"] != "plunge":
 		_hopped = false
 
+## segunda fase: em vez de saltar logo para golpes, faz o Rito do Fogo (não leva dano durante)
+func _on_phase(p: int) -> void:
+	if p == 1:
+		atk = {}; stagger = 0.0; dazed = false
+		attack("transform")
+
+var _rain := []   # brasas marcadas no chão: {x, t}
+var _rain_cd := 0.0
+
 func _act(nm: String, _s: Dictionary) -> void:
 	match nm:
+		"transform":
+			world.shake(0.8); world.flash_screen(Color(1, 0.6, 0.3), 0.35); world.hitstop(0.1)
+			world.fx.burst(Vector2(cx, cy), 50, Color(1, 0.55, 0.2), 260.0, true)
+			world.fx.ring(cx, bottom - 6, 80, 22, Color8(255, 150, 60), 0.5, 3.0)
+			world.audio.sfx("explode", 0.7); world.audio.sfx("fire")
+			for sd in [-1, 1]:
+				fire_pool(cx + sd * 40, 36, 2.5)
+		"procession", "procession2", "procession3":
+			fire_pool(cx + facing * 40, 40 if nm != "procession3" else 60, 3.0)
+			if nm == "procession3":
+				world.shake(0.45); world.fx.rubble(cx + facing * 40, bottom - 2, 1.2, "#8a8078", facing)
+				for sd in [-1, 1]:
+					world.spawn_projectile({"pos": Vector2(cx + facing * 40, bottom - 10), "vel": Vector2(sd * 190.0, 0), "size": Vector2(14, 12), "dmg": 14.0, "kind": "shockwave", "color": Color("#ff7020"), "life": 1.0, "solid": false, "parryable": false, "fire": true})
+		"autodafe":
+			_rain = []; _rain_cd = 0.0
 		"flail", "flail2":
+			if phase > 0 and nm == "flail":
+				# na 2.ª fase o Arco Carmesim solta uma onda de fogo pelo chão
+				world.spawn_projectile({"pos": Vector2(cx + facing * 30, bottom - 12), "vel": Vector2(facing * 210.0, 0), "size": Vector2(14, 12), "dmg": 14.0, "kind": "shockwave", "color": Color("#ff7020"), "life": 1.1, "solid": false, "parryable": false, "fire": true})
 			# o arco de fogo larga brasas à frente
 			for i in 10:
 				world.fx.burst_o(cx + facing * randf_range(10, 56), cy + randf_range(-16, 10), 1, {"vx": facing * randf_range(40, 140), "vy": randf_range(-80, -10), "life": randf_range(0.3, 0.6), "size": randf_range(1, 2.2), "color": ["#ffb040", "#ff5010", "#ffe0a0"].pick_random(), "add": true})
@@ -75,6 +114,24 @@ func _act(nm: String, _s: Dictionary) -> void:
 					"dmg": 14.0, "kind": "fire", "color": Color("#ff7020"), "life": 3.0, "fire": true, "on_wall": "fire", "parryable": false})
 
 func _dur(nm: String, _s: Dictionary, dt: float) -> void:
+	if nm == "transform":
+		vel.x = 0
+		if randf() < 0.8:
+			world.fx.burst_o(cx + randf_range(-20, 20), bottom - randf_range(0, 60), 1, {"vx": randf_range(-30, 30), "vy": randf_range(-160, -60), "life": 0.6, "size": randf_range(1.5, 3.2), "color": ["#ffb040", "#ff5010", "#ffe0a0"].pick_random(), "add": true, "shrink": true})
+	if nm == "autodafe":
+		vel.x = 0
+		_rain_cd -= dt
+		if _rain_cd <= 0.0 and atk["t"] < float(_s["act"]) - 0.6:
+			# marca o chão (perto de ti e ao acaso) e a brasa cai daí a 0,55 s
+			_rain_cd = 0.28 if phase > 0 else 0.4
+			var x: float = player.cx + randf_range(-30, 30) if randf() < 0.5 else randf_range(arena["x0"] + 20, arena["x1"] - 20)
+			_rain.append({"x": x, "t": 0.0, "fell": false})
+		for e in _rain:
+			e["t"] += dt
+			if not e["fell"] and e["t"] >= 0.55:
+				e["fell"] = true
+				world.spawn_projectile({"pos": Vector2(e["x"] - 6, arena["floor"] - 220), "vel": Vector2(0, 520), "size": Vector2(12, 14), "dmg": 16.0, "kind": "fire", "color": Color("#ff7020"), "life": 1.2, "solid": false, "parryable": false, "fire": true, "trail": true, "on_wall": "fire"})
+		_rain = _rain.filter(func(e): return e["t"] < 1.2)
 	if nm == "flail" or nm == "flail2":
 		# o arco de fogo vive: labaredas que se soltam ao longo do corte
 		var k: float = atk["t"] / maxf(0.01, float(_s["act"]))
@@ -124,10 +181,23 @@ func _on_end(nm: String) -> void:
 			if phase > 0 and randf() < 0.6: s["next"] = "flail2"
 			else: s.erase("next")
 
+func on_hit(b: Dictionary) -> bool:
+	if not atk.is_empty() and atk["name"] == "transform":
+		world.fx.block(cx - facing * 8, cy, -facing, true); world.audio.sfx("hit_metal", 0.6)
+		return false
+	return super.on_hit(b)
+
 func damage_mult(_b: Dictionary) -> float:
 	return 1.8 if not atk.is_empty() and atk["name"] == "stuck" and atk["phase"] != "wind" else 1.0
 
 func _draw() -> void:
+	for e in _rain:
+		if not e["fell"]:
+			var k: float = e["t"] / 0.55
+			var lx: float = e["x"] - position.x
+			var fl0: float = arena["floor"] - position.y
+			draw_rect(Rect2(lx - 7, fl0 - 2, 14, 2), Color(1, 0.4 + 0.4 * k, 0.12, 0.5 + 0.5 * k))
+			draw_circle(Vector2(lx, fl0 - 1), 3.0 + 5.0 * k, Color(1, 0.5, 0.15, 0.25 * k))
 	# muros de fogo da pira (aviso antes de acender)
 	if not pyre.is_empty() and not atk.is_empty() and atk["name"] == "pillars" and pyre["boom"] <= 0:
 		var fl: float = arena["floor"] - position.y

@@ -82,6 +82,18 @@ func _ready() -> void:
 		for i in 4: steps += [[0.9, "tap", "interact"]]
 		steps += [[4.5, "noop", ""], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "fight_vael2":
+		# segunda fase do Vael: o rito, os golpes novos e os antigos em chamas
+		steps += [[0.4, "room", BOSS_ROOMS["vael"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		var approach2 := [[0.0, "heal", ""], [0.0, "face_boss", ""], [0.45, "release_dirs", ""], [0.0, "near_boss", "30"]]
+		steps += approach2 + [[0.0, "tap", "attack"], [0.3, "tap", "attack"], [0.3, "boss_hp", "0.49"], [0.3, "tap", "attack"], [0.3, "tap", "attack"], [0.6, "shot", "t1"], [0.6, "shot", "t2"], [0.8, "shot", "t3"]]
+		for a in ["procession", "autodafe", "flail", "procession", "smoke", "autodafe", "flail2"]:
+			steps += approach2 + [[0.0, "boss_attack", a], [0.5, "shot", a + "_a"], [0.5, "tap", "dodge"], [0.4, "shot", a + "_b"], [1.2, "shot", a + "_c"], [0.6, "noop", ""]]
+		steps += approach2 + [[0.0, "boss_hp", "0.02"], [0.0, "tap", "attack"], [0.1, "boss_hp", "0"], [5.5, "noop", ""]]
+		for i in 4: steps += [[0.9, "tap", "interact"]]
+		steps += [[4.5, "noop", ""], [0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq == "parry_back":
 		# aparo de frente (deve resultar) e de costas (deve levar o golpe)
 		steps += [[0.4, "room", BOSS_ROOMS["vael"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
