@@ -18,8 +18,8 @@ func _def() -> Dictionary:
 			"transform": {"wind": 0.9, "act": 0.7, "rec": 0.5, "tell": "", "sfx": "roar"},
 			# Procissão: três cortes a avançar, cada um deixa fogo no chão
 			"procession": {"wind": 0.5, "act": 0.14, "rec": 0.22, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [0, 6, 60, 30], "lunge": 150.0, "next": "procession2"},
-			"procession2": {"anim": "procession", "wind": 0.26, "act": 0.14, "rec": 0.22, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [0, 6, 60, 30], "lunge": 150.0, "next": "procession3"},
-			"procession3": {"anim": "procession", "wind": 0.3, "act": 0.16, "rec": 0.6, "dmg": 24, "tell": "red", "sfx": "heavy_slam", "hb": [0, 0, 64, 34], "lunge": 170.0},
+			"procession2": {"wind": 0.26, "act": 0.14, "rec": 0.22, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [0, 6, 60, 30], "lunge": 150.0, "next": "procession3"},
+			"procession3": {"wind": 0.3, "act": 0.16, "rec": 0.6, "dmg": 24, "tell": "red", "sfx": "heavy_slam", "hb": [0, 0, 64, 34], "lunge": 170.0},
 			# Auto-de-fé: ergue o candelabro e chovem brasas do teto em sítios marcados no chão
 			"autodafe": {"wind": 0.7, "act": 2.0, "rec": 0.5, "tell": "", "sfx": "charge"},
 			"pillars": {"wind": 0.5, "act": 1.75, "rec": 0.5, "tell": "", "sfx": "charge"},

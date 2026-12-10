@@ -17,7 +17,7 @@ func _def() -> Dictionary:
 			"sweep": {"wind": 0.9, "act": 0.9, "rec": 0.6, "tell": "", "sfx": "light"},
 			"blink": {"wind": 0.3, "act": 0.3, "rec": 0.2, "tell": "", "sfx": "light"},
 			# Excomunhão: corrente de luz rente ao chão; se te apanha, ergue-te no ar e larga-te numa auréola
-			"excom": {"anim": "pillars", "wind": 0.55, "act": 0.35, "rec": 0.7, "tell": "red", "sfx": "chime"},
+			"excom": {"wind": 0.55, "act": 0.35, "rec": 0.7, "tell": "red", "sfx": "chime"},
 			# 2.ª fase — Mitra Partida: a mitra estilhaça-se e abrem-se asas de vitral (não leva dano)
 			"transform": {"anim": "blink", "wind": 0.8, "act": 0.6, "rec": 0.5, "tell": "", "sfx": "choir_hit"},
 			# Cálice Derramado (só na 2.ª fase): chuva de gotas de luz em leque à frente dele
