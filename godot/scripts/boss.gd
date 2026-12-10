@@ -385,11 +385,10 @@ func die() -> void:
 			a.queue_free()
 		elif a != self and a is Enemy and a.summoned:
 			a.die()
-	world.audio.sfx("boss_die"); world.shake(0.8); world.flash_screen(Color.WHITE, 0.6); world.hitstop(0.4)
-	# golpe final: o tempo quase pára e a câmara aproxima-se do chefe
-	world.slowmo(0.28, 1.1)
-	world.cam_punch(Vector2(cx, cy), 0.35, 2.2)
-	world.fx.burst(Vector2(cx, cy), 30, Color(1, 0.92, 0.75), 200.0, true)
+	world.shake(0.8)
+	# golpe final: o mundo pára num quadro negro com o chefe e a protagonista em silhueta carmesim
+	world.kill_freeze(self)
+	world.fx.burst(Vector2(cx, cy), 30, Color(0.75, 0.08, 0.12), 200.0, false)
 	Audio.stop_music(1.2)
 	world.boss_down(self)
 
@@ -432,7 +431,9 @@ var _burst_done := false
 
 func reward() -> void:
 	if world.trial_echo != "":
-		world.echo_won(boss_id); return
+		var w0 = world; var id0 := boss_id
+		w0.requiem(func(): if is_instance_valid(w0): w0.echo_won(id0))
+		return
 	var R: Dictionary = REWARDS.get(boss_id, {})
 	GameState.ash += int(R.get("ash", 0))
 	var w = world
@@ -453,10 +454,14 @@ func reward() -> void:
 	var sp := "boss_" + boss_id
 	for k in POST.get(boss_id, []):
 		lines.append({"s": sp, "k": k})
+	# últimas palavras do chefe, depois o letreiro dourado e só então as recompensas
+	var card := func(_c = 0):
+		if is_instance_valid(w):
+			w.requiem(after)
 	if lines.is_empty():
-		after.call()
+		card.call()
 	else:
-		w.hud.dialogue(lines, [], after)
+		w.hud.dialogue(lines, [], card)
 
 # ------------------------------------------------------------------ desenho
 func _process(delta: float) -> void:

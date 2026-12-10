@@ -51,6 +51,15 @@ func _ready() -> void:
 			steps += [[0.8, "stun", ""], [0.1, "release_dirs", ""], [0.05, "near_boss", ""], [0.05, "riposte_ready", ""], [0.0, "tap", "attack"], [0.12, "shot", "e%d_a" % k], [0.25, "shot", "e%d_b" % k], [0.5, "shot", "e%d_c" % k], [1.2, "noop", ""]]
 		steps.append([0.5, "quit", ""])
 		seq = "b_x"
+	elif seq.begins_with("kill_"):
+		# morte de um chefe: quadro carmesim, queda, últimas palavras, letreiro dourado e recompensa
+		var id3 := seq.substr(5)
+		steps += [[0.4, "room", BOSS_ROOMS[id3]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		steps += [[0.6, "noop", ""], [0.0, "near_boss", "30"], [0.0, "tap", "attack"], [0.15, "boss_hp", "0"], [0.12, "shot", "k1_freeze"], [0.6, "shot", "k2_freeze"], [1.2, "shot", "k3_kneel"], [1.6, "shot", "k4_burst"], [1.2, "shot", "k5_after"]]
+		for i in 4: steps += [[0.7, "shot", "k6_%d" % i], [0.1, "tap", "interact"]]
+		steps += [[0.6, "shot", "k7_card"], [1.2, "shot", "k8_card"], [2.0, "shot", "k9_card"], [1.5, "shot", "k10_reward"], [0.5, "quit", ""]]
+		seq = "b_x"
 	elif seq == "vid_gemeos":
 		# vídeo: os dois gémeos lutam, o primeiro cai, fundem-se e o Gémeo Fundido ataca até morrer
 		steps += [[0.4, "room", BOSS_ROOMS["gemeos"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
@@ -534,7 +543,8 @@ func _process(delta: float) -> void:
 		"near_boss":
 			if w.boss and is_instance_valid(w.boss):
 				var sd := -1.0 if w.player.cx < w.boss.cx else 1.0
-				w.player.pos.x = w.boss.cx + sd * (w.boss.size.x * 0.5 + 14.0) - w.player.size.x * 0.5
+				var gap := 14.0 if str(s[2]) == "" else float(s[2])
+				w.player.pos.x = w.boss.cx + sd * (w.boss.size.x * 0.5 + gap) - w.player.size.x * 0.5
 				w.player.facing = int(-sd)
 		"noop":
 			pass

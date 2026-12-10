@@ -188,6 +188,7 @@ func die() -> void:
 	if dead:
 		return
 	dead = true; hittable = false; atk = {}
+	world.kill_freeze(self)
 	GameState.bosses["coveiro"] = true
 	GameState.abilities["dash"] = true
 	world.on_boss_defeated(self)

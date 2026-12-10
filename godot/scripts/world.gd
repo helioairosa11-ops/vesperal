@@ -100,13 +100,30 @@ func start(room_id: String) -> void:
 
 func _cam_zoom() -> void:
 	var vs := get_viewport().get_visible_rect().size
-	var z := vs.y / 360.0 * float(Settings.get_v("zoom")) * _punch_z
+	var ease := _boss_frame * _boss_frame * (3.0 - 2.0 * _boss_frame)
+	var z := vs.y / 360.0 * float(Settings.get_v("zoom")) * _punch_z * (1.0 - 0.12 * ease)
 	cam.zoom = Vector2(z, z)
+
+var _boss_frame := 0.0
 
 ## câmara lenta (tempo real): golpes finais e momentos grandes
 var _slow_t := 0.0
 func slowmo(scale: float, real_dur: float) -> void:
 	Engine.time_scale = scale; _slow_t = maxf(_slow_t, real_dur)
+
+## golpe final num chefe: ecrã negro com o chefe e a protagonista em silhueta carmesim
+func kill_freeze(b) -> void:
+	var k = preload("res://scripts/kill_freeze.gd").new()
+	add_child(k)
+	k.setup(self, b, player)
+	hitstop(0.1)
+	audio.sfx("boss_die"); audio.sfx("hit_heavy", 0.9)
+
+## letreiro dourado depois de um chefe cair; `cb` corre quando desaparece
+func requiem(cb: Callable) -> void:
+	var r = preload("res://scripts/requiem.gd").new()
+	r.done = cb
+	add_child(r)
 
 ## a câmara aproxima-se de um ponto (golpe final num chefe) e volta sozinha
 var _punch_z := 1.0
@@ -479,6 +496,14 @@ func _process(delta: float) -> void:
 	var look: float = player.facing * 28.0
 	var pp: Vector2 = player.draw_anchor(player.size / 2.0)
 	cam.position = Vector2(pp.x + look, pp.y - 20)
+	# luta com um chefe: a câmara afasta-se um pouco e enquadra os dois (a arena inteira à vista)
+	var bf := 0.0
+	if boss_active and boss != null and is_instance_valid(boss) and not boss.dead:
+		bf = 1.0
+		var bp := Vector2(boss.cx, boss.cy)
+		var mid := pp.lerp(bp, 0.42)
+		cam.position = Vector2(mid.x, minf(pp.y, mid.y) - 22)
+	_boss_frame = move_toward(_boss_frame, bf, delta * 1.2)
 	_cinema_update(delta)
 	if shake_t > 0:
 		shake_t = maxf(0.0, shake_t - delta)
@@ -1044,9 +1069,11 @@ func on_boss_defeated(b) -> void:
 	hud.boss = null
 	Audio.stop_music(1.2)
 	_refresh_doors()
-	hud.item_get("ab_dash")
-	toast(Data.t("tut_dash"))
 	GameState.save()
+	await get_tree().create_timer(2.6).timeout
+	requiem(func():
+		hud.item_get("ab_dash")
+		toast(Data.t("tut_dash")))
 
 func on_player_dead() -> void:
 	dead_t = 0.0
