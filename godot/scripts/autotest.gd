@@ -60,6 +60,41 @@ func _ready() -> void:
 		for i in 4: steps += [[0.7, "shot", "k6_%d" % i], [0.1, "tap", "interact"]]
 		steps += [[0.6, "shot", "k7_card"], [1.2, "shot", "k8_card"], [2.0, "shot", "k9_card"], [1.5, "shot", "k10_reward"], [0.5, "quit", ""]]
 		seq = "b_x"
+	elif seq == "fight_vael":
+		# vídeo de combate: aproxima-se, ataca, apara, esquiva, castiga a espada presa, execução e morte
+		steps += [[0.4, "room", BOSS_ROOMS["vael"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		var approach := [[0.0, "heal", ""], [0.0, "face_boss", ""], [0.45, "release_dirs", ""], [0.0, "near_boss", "22"]]
+		var combo := [[0.0, "tap", "attack"], [0.28, "tap", "attack"], [0.28, "tap", "attack"], [0.4, "noop", ""]]
+		for a in ["flail", "censer", "flail2", "smoke", "flail", "pillars", "flail2", "flail"]:
+			steps += approach + combo + [[0.0, "heal", ""], [0.0, "near_boss", "26"], [0.0, "face_boss", ""], [0.0, "release_dirs", ""], [0.0, "boss_attack", a]]
+			match a:
+				"flail":
+					steps += [[0.42, "tap", "parry"], [0.35, "tap", "attack"], [0.3, "tap", "attack"], [0.9, "noop", ""]]
+				"flail2":
+					steps += [[0.2, "tap", "dodge"], [1.0, "noop", ""], [0.0, "face_boss", ""], [0.25, "release_dirs", ""], [0.0, "near_boss", "14"], [0.0, "tap", "attack"], [0.3, "tap", "attack"], [0.3, "tap", "attack"], [0.3, "tap", "attack"], [1.2, "noop", ""]]
+				"pillars":
+					steps += [[0.9, "noop", ""], [0.0, "heal", ""], [1.8, "noop", ""]]
+				_:
+					steps += [[0.35, "tap", "dodge"], [1.3, "noop", ""]]
+		steps += approach + [[0.0, "stun", ""], [0.0, "near_boss", "14"], [0.05, "riposte_ready", ""], [0.0, "tap", "attack"], [1.6, "noop", ""]]
+		steps += approach + [[0.0, "boss_hp", "0.03"], [0.0, "near_boss", "20"], [0.0, "tap", "attack"], [0.12, "boss_hp", "0"], [5.5, "noop", ""]]
+		for i in 4: steps += [[0.9, "tap", "interact"]]
+		steps += [[4.5, "noop", ""], [0.3, "quit", ""]]
+		seq = "b_x"
+	elif seq == "parry_back":
+		# aparo de frente (deve resultar) e de costas (deve levar o golpe)
+		steps += [[0.4, "room", BOSS_ROOMS["vael"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		for k in ["front", "back"]:
+			steps += [[0.3, "heal", ""], [0.0, "bcool", "5"], [0.0, "near_boss", "16"], [0.0, "face", k], [0.0, "ptest", k], [0.8, "noop", ""]]
+		# carregar no aparo sem parar enquanto ela ataca: não pode aparar tudo
+		for r in 4:
+			steps += [[0.6, "heal", ""], [0.0, "bcool", "5"], [0.0, "near_boss", "20"], [0.0, "face", "front"], [0.0, "boss_attack", "flail"]]
+			for i in 14: steps += [[0.1, "tap", "parry" if r > 0 else "noop_key"], [0.0, "pdbg", ""]]
+			steps += [[0.3, "plog", "spam%d" % r]]
+		steps += [[0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq == "walk_vael":
 		# o andar do Vael: o jogador longe, ela vem a andar
 		steps += [[0.4, "room", BOSS_ROOMS["vael"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
@@ -567,7 +602,7 @@ func _process(delta: float) -> void:
 					a.die()
 		"boss_attack":
 			if w.boss and is_instance_valid(w.boss) and not w.boss.dead:
-				w.boss.atk = {}; w.boss.stagger = 0; w.boss.attack(s[2])
+				w.boss.atk = {}; w.boss.stagger = 0; w.boss.face(); w.boss.attack(s[2])
 		"boss_hp":
 			if w.boss and is_instance_valid(w.boss):
 				w.boss.hp = w.boss.max_hp * float(s[2])
@@ -586,6 +621,21 @@ func _process(delta: float) -> void:
 				w.player.facing = int(-sd)
 		"noop":
 			pass
+		"plog":
+			log_lines.append("PLOG %s hp=%d parries=%d lock=%.2f whiffs=%d" % [s[2], w.player.hp, w.player.parries_done, w.player.parry_lock, w.player._whiffs])
+		"pdbg":
+			var bb = w.boss
+			log_lines.append("DBG atk=%s ph=%s t=%.2f dx=%.1f bface=%d pif=%.2f boxes=%d pact=%s" % [bb.atk.get("name", "-"), bb.atk.get("phase", "-"), bb.atk.get("t", 0.0), w.player.cx - bb.cx, bb.facing, w.player.iframes, bb.attack_boxes.size(), w.player.action.get("type", "")])
+		"ptest":
+			var p = w.player
+			p.iframes = 0.0; p.action = {}; p.pending_hit = {}
+			p._start_parry()
+			var hp0: float = p.hp
+			p.receive({"rect": Rect2(w.boss.cx - 10, p.pos.y, 20, 20), "dmg": 18.0, "id": 999000 + randi() % 1000, "parryable": true, "knock": 170.0, "src": w.boss})
+			log_lines.append("PTEST %s facing=%d boss_side=%d parried=%s hp %d -> %d" % [s[2], p.facing, signi(int(w.boss.cx - p.cx)), str(p.action.get("success", false)), hp0, p.hp])
+		"face":
+			var sd: int = 1 if w.boss.cx > w.player.cx else -1
+			w.player.facing = sd if s[2] == "front" else -sd
 		"bcool":
 			w.boss.atk = {}; w.boss.cool = float(s[2])
 		"heal":

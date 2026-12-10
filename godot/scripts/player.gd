@@ -59,6 +59,9 @@ var afterimages: Array = []
 var parry_flash := 0.0
 var heal_glow := 0.0
 var pending_hit: Dictionary = {}
+var parry_lock := 0.0   # depois de um aparo falhado: sem aparar por uns instantes
+var _whiffs := 0
+var _whiff_t := 0.0
 var step_t := 0.0
 var light: PointLight2D
 
@@ -129,10 +132,12 @@ func tick(dt: float) -> void:
 		vel.x = move_toward(vel.x, 0, C["FRIC"] * dt)
 		physics(dt)
 		return
+	parry_lock = maxf(0.0, parry_lock - dt)
+	_whiff_t = maxf(0.0, _whiff_t - dt)
 	# golpe à espera: aparo tardio (até 0,07 s depois)
 	if not pending_hit.is_empty():
 		pending_hit["t"] -= dt
-		if _jp("parry"):
+		if _jp("parry") and parry_lock <= 0.0 and action.get("type", "") != "parry":
 			_parried(pending_hit["box"])
 			pending_hit = {}
 		elif pending_hit["t"] <= 0:
@@ -151,7 +156,7 @@ func tick(dt: float) -> void:
 		facing = int(ax)
 	crouch = on_ground and down and action.is_empty()
 	# ---- iniciar ações
-	if _jp("parry") and (action.is_empty() or can_act()):
+	if _jp("parry") and (action.is_empty() or can_act()) and action.get("type", "") != "parry" and parry_lock <= 0.0:
 		_start_parry()
 	elif action.is_empty() or can_act():
 		_try_actions(ax, up, down)
@@ -430,6 +435,13 @@ func _update_action(dt: float) -> void:
 					vel.x *= 0.5
 		"parry":
 			if action["t"] >= action["dur"]:
+				if not action.get("success", false):
+					# aparo falhado: a guarda fica aberta um instante (não dá para carregar sem parar)
+					_whiffs = _whiffs + 1 if _whiff_t > 0.0 else 1
+					_whiff_t = 1.4
+					parry_lock = [0.35, 0.6, 0.9][mini(_whiffs - 1, 2)]
+				else:
+					_whiffs = 0
 				action = {}
 		"spell":
 			vel.x = move_toward(vel.x, 0, 900 * dt)
@@ -466,7 +478,8 @@ func receive(box: Dictionary) -> void:
 			action["perfect"] = true
 			world.fx.burst_o(cx, cy, 10, {"color": "#d0c0ff", "speed": 60.0, "life": 0.4, "size": 1.4, "add": true})
 		return
-	var parryable: bool = box.get("parryable", true) and not box.get("unblockable", false)
+	# só se apara o que vem pela frente: de costas leva-se o golpe
+	var parryable: bool = box.get("parryable", true) and not box.get("unblockable", false) and _from_front(box)
 	if action.get("type", "") == "parry" and action["t"] <= action["window"] and parryable:
 		_parried(box); return
 	if parryable and pending_hit.is_empty():
@@ -474,7 +487,20 @@ func receive(box: Dictionary) -> void:
 		return
 	_take_damage(box)
 
+## o golpe vem do lado para onde ela está virada? (projéteis: pela posição do projétil; corpo a corpo: pelo atacante)
+func _from_front(box: Dictionary) -> bool:
+	var sx: float
+	var src = box.get("src")
+	if not box.get("projectile", false) and src != null and is_instance_valid(src) and "cx" in src:
+		sx = float(src.cx)
+	else:
+		sx = (box["rect"] as Rect2).get_center().x if box.has("rect") else cx + facing
+	var d: float = sx - cx
+	return absf(d) < 4.0 or signf(d) == float(facing)
+
+var parries_done := 0
 func _parried(box: Dictionary) -> void:
+	parries_done += 1
 	action = {"type": "parry", "t": 0.0, "phase": "act", "window": 0.0, "dur": 0.3, "success": true, "can_turn": false}
 	riposte_t = 0.9
 	parry_flash = 1.0
