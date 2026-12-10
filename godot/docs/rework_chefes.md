@@ -11,19 +11,19 @@ Objetivo por chefe (o que a Vael já tem):
 Processo: folhas no Gemini (fundo verde, 2–3 linhas) → tools/key_sheet.py → tools/build_enemy.py (baseline) →
 fases/tempos no script do chefe → autotest → vídeo. ~8–10 imagens por chefe; o Gemini dá ~7 por janela.
 
-Ordem (dos mais pobres em quadros para os mais completos):
+Ordem (pedido do Hélio: Gémeos e Caedmon logo a seguir ao Ozias; o cão sai e entra a serpente):
 
 | # | Chefe | Hoje (quadros por golpe) | Golpes novos | 2.ª fase |
 |---|-------|--------------------------|--------------|----------|
 | 1 | Vael | feito | Procissão, Auto-de-fé | Rito do Fogo (falta arte própria dos 2 golpes e andar em chamas) |
 | 2 | Ozias | 3–4 | Cálice Derramado (chuva de luz em leque), Excomunhão (agarra e ergue no ar) | a mitra parte-se, asas de vitral; voa mais baixo e mais depressa |
-| 3 | Corvin | 2–4 | Balada Fúnebre (corda que prende o chão), Dança do Corvo (3 saltos com corte) | parte o alaúde e luta com o braço do alaúde como lança |
-| 4 | Gémeos A/B + Fundido | 3–4 | Tesoura (os dois cruzam golpes), Atropelo (B arremessa A) | o Fundido ganha golpes desenhados (falta arte) |
+| 5 | Corvin | 2–4 (lógica nova já feita) | Balada Fúnebre (corda que prende o chão), Dança do Corvo (3 saltos com corte) | parte o alaúde e luta com o braço do alaúde como lança |
+| 3 | Gémeos A/B + Fundido | 3–4 (o A anda torto e tem duas espadas) | Tesoura (os dois cruzam golpes), Atropelo (B arremessa A) | o Fundido ganha golpes desenhados |
 | 5 | Autómato | 4 | Pistões (golpe duplo a avançar), Fornalha Aberta (sopro em cone) | a couraça salta, fornalha exposta, anda a vapor |
 | 6 | Hilde | 3–6 | Forja Viva (arrasta o malho em brasa pelo chão), Têmpera (mergulha-o e salpica) | malho incandescente, avental em chamas |
 | 7 | Elowen | 4–6 | Embalo (balança o berço de silvas), Raízes-Mãe (prende e puxa) | as silvas florescem, flores que rebentam em pólen |
-| 8 | Caedmon | 3–6 | Muralha (avança com o escudo e esmaga contra a parede), Estocada Real | escudo rachado, espada a duas mãos |
-| 9 | Matilheira | 1–8 | Sacudir (atira-te ao ar), Rasto de Sangue | fúria com pelo eriçado e olhos em brasa |
+| 4 | Caedmon | 3–6 (quadros com duas espadas; o escudo nunca se mexe) | Muralha (avança com o escudo e esmaga contra a parede), Estocada Real; aparar com o escudo animado | escudo rachado, espada a duas mãos |
+| 9 | Serpente das Catacumbas (substitui a Matilheira) | nova | sai das paredes e do chão, morde, varre com a cauda, enrola-se | troca de pele, mais rápida |
 | 10 | Coveiro | 4–7 | Cova Aberta (o chão abre-se), Pá ao Ombro | já tem folha de fase 2 — redesenhar ao mesmo nível |
 | 11 | Mariposa | 5–7 | Espiral (voa em círculo a largar pó), Casulo | asas rasgadas, voo errático |
 | 12 | Custódio | 6–8 | Ostensório (raio em cruz), Coroa de Luz | a luz racha-o, núcleo exposto |
@@ -34,3 +34,5 @@ Ordem (dos mais pobres em quadros para os mais completos):
 
 Pendentes de cenário que entram entre chefes: armadilhas (sino, lâmina, incensário, erupções do chão),
 fundo da área inicial (castelo com construções), santuário da Ione (fundo e animações), andar dos zombies magros.
+
+Inimigos: os cães da Muralha foram trocados por corvos (feito).
