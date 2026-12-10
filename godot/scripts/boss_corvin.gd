@@ -30,6 +30,16 @@ func _def() -> Dictionary:
 			"dive": {"wind": 0.55, "act": 0.62, "rec": 0.2, "tell": "red", "sfx": "lute_dive"},
 			"spin": {"wind": 0.5, "act": 0.55, "rec": 0.5, "tell": "red", "sfx": "lute_spin"},
 			"fan": {"wind": 0.4, "act": 0.12, "rec": 0.5, "tell": ""},
+			# Dança do Corvo: três saltinhos, cada um com um corte do alaúde
+			"dance": {"anim": "strike", "wind": 0.24, "act": 0.14, "rec": 0.1, "dmg": 15, "tell": "white", "sfx": "lute_strike", "hb": [0, 8, 46, 40], "lunge": 170.0, "next": "dance2"},
+			"dance2": {"anim": "strike", "wind": 0.16, "act": 0.14, "rec": 0.1, "dmg": 15, "tell": "white", "sfx": "lute_strike2", "hb": [0, 8, 46, 40], "lunge": 170.0, "next": "dance3"},
+			"dance3": {"anim": "strike", "wind": 0.2, "act": 0.16, "rec": 0.55, "dmg": 20, "tell": "red", "sfx": "lute_dive", "hb": [0, 0, 52, 50], "lunge": 190.0},
+			# Balada Fúnebre: cordas de luz esticam-se pelo chão; quem lá estiver quando vibram leva
+			"ballad": {"anim": "fan", "wind": 0.5, "act": 1.9, "rec": 0.4, "tell": "", "sfx": "chime"},
+			# 2.ª fase: parte o alaúde no joelho e fica com o braço do alaúde como lança
+			"transform": {"anim": "strike", "wind": 0.7, "act": 0.4, "rec": 0.6, "tell": "", "sfx": "crush"},
+			# Lança (2.ª fase): estocada longa com o braço do alaúde
+			"lance": {"anim": "strike2", "wind": 0.4, "act": 0.16, "rec": 0.45, "dmg": 20, "tell": "white", "sfx": "lute_strike2", "hb": [0, 22, 78, 16], "lunge": 230.0},
 		}}
 
 func _init_boss() -> void:
@@ -146,6 +156,12 @@ func _ground(dt: float) -> void:
 	if cool > 0:
 		walk(facing if d > 62 else (-facing if d < 30 else 0), 100, dt); return
 	var r := randf()
+	if want_transform:
+		want_transform = false; attack("transform"); return
+	if r < 0.22:
+		attack("dance" if d < 150 else "ballad"); return
+	if broken and d < 110 and r < 0.5:
+		attack("lance"); return
 	if d < 64:
 		attack("strike" if r < 0.55 else ("spin" if r < 0.8 else "fan"))
 	elif d < 170:
@@ -155,8 +171,38 @@ func _ground(dt: float) -> void:
 		if r < 0.025:
 			attack("fan")
 
+var want_transform := false
+var broken := false          # 2.ª fase: o alaúde partiu-se
+var strings: Array = []      # Balada Fúnebre: {x0, x1, t}
+
+func tick(dt: float) -> void:
+	super.tick(dt)
+	for st in strings:
+		st["t"] += dt
+		# 0,6 s de aviso, depois a corda vibra 1,2 s
+		if st["t"] > 0.6 and st["t"] < 1.8:
+			attack_boxes.append({"rect": Rect2(st["x0"], arena["floor"] - 8, st["x1"] - st["x0"], 8), "dmg": 12.0, "id": st["id"], "unblockable": true, "parryable": false, "src": self})
+	strings = strings.filter(func(st): return st["t"] < 1.9)
+
 func _act(nm: String, _s: Dictionary) -> void:
 	match nm:
+		"dance", "dance2", "dance3":
+			vel.y = -170.0
+		"ballad":
+			# três cordas: uma debaixo de ti e duas ao lado, com espaço entre elas para pousar
+			strings.clear()
+			var W: float = world.room.size_px().x
+			for k in [-1, 0, 1]:
+				var c: float = clampf(player.cx + k * 120.0, arena["x0"] + 50, arena["x1"] - 50)
+				strings.append({"x0": c - 45.0, "x1": c + 45.0, "t": 0.0, "id": Actor.new_attack_id()})
+			world.audio.sfx("note")
+		"transform":
+			broken = true
+			world.shake(0.7); world.hitstop(0.12); world.flash_screen(Color("#ffe0a0"), 0.3)
+			world.audio.sfx("crush"); world.audio.sfx("lute_dive")
+			for i in 30:
+				world.fx.emit({"x": cx + facing * 10, "y": cy, "vx": randf_range(-160, 160), "vy": randf_range(-220, -40), "life": randf_range(0.5, 1.0), "size": randf_range(1.2, 2.6),
+					"color": [Color("#7a5030"), Color("#a07040"), Color("#ffe0a0")].pick_random(), "grav": 400.0})
 		"dive":
 			mode = "dive"
 			dv = {"x0": pos.x, "y0": pos.y, "x1": clampf(player.cx - size.x / 2 + randf_range(-30, 30), arena["x0"] + 10, arena["x1"] - size.x - 10),
@@ -211,10 +257,17 @@ func _on_end(nm: String) -> void:
 			if not hint_groggy:
 				hint_groggy = true; world.toast(Data.t("tip_corvin_groggy"))
 
-func _on_phase(_p: int) -> void:
+func _on_phase(p: int) -> void:
 	world.audio.sfx("chime")
+	if p == 1:
+		want_transform = true
 	if mode == "perch":
 		_leap()
+
+func on_hit(b: Dictionary) -> bool:
+	if not atk.is_empty() and atk["name"] == "transform":
+		world.fx.block(cx - facing * 8, cy, -facing, true); return false
+	return super.on_hit(b)
 
 func damage_mult(_b: Dictionary) -> float:
 	return 1.4 if groggy > 0 else 1.0
@@ -254,3 +307,26 @@ func _anim_state() -> Dictionary:
 	if atk.is_empty() and absf(vel.x) < 6:
 		return {"anim": "play", "idx": minf(5.99, (1.0 - strum) * 6.0)}
 	return {}
+
+## Balada Fúnebre: corda apagada (aviso) e depois a vibrar, dourada
+func _draw() -> void:
+	super._draw()
+	for st in strings:
+		var y: float = arena["floor"] - position.y - 3.0
+		var x0: float = st["x0"] - position.x
+		var x1: float = st["x1"] - position.x
+		if st["t"] < 0.6:
+			var a: float = 0.3 + 0.5 * st["t"] / 0.6
+			draw_line(Vector2(x0, y), Vector2(x1, y), Color(1, 0.88, 0.6, a), 1.0)
+			draw_rect(Rect2(x0 - 1, y - 3, 2, 6), Color(0.6, 0.45, 0.3, a)); draw_rect(Rect2(x1 - 1, y - 3, 2, 6), Color(0.6, 0.45, 0.3, a))
+		else:
+			# vibra: onda que corre pela corda
+			var n := int((x1 - x0) / 2.0)
+			var prev := Vector2(x0, y)
+			for i in range(1, n + 1):
+				var px: float = x0 + i * 2.0
+				var amp: float = 3.0 * sin(float(i) / n * PI)
+				var q := Vector2(px, y + sin(t * 60.0 + i * 0.9) * amp)
+				draw_line(prev, q, Color(1, 0.9, 0.55, 0.95), 1.0)
+				prev = q
+			draw_rect(Rect2(x0 - 1, y - 3, 2, 6), Color(0.8, 0.6, 0.35)); draw_rect(Rect2(x1 - 1, y - 3, 2, 6), Color(0.8, 0.6, 0.35))

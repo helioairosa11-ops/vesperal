@@ -471,7 +471,7 @@ func current_frame() -> Dictionary:
 			return Data.frame(sh, st["anim"], st["idx"])
 		return _timed(st["anim"])
 	if not atk.is_empty() and atk["name"] != "_repel":
-		var an: String = anim_map.get(atk["name"], "atk_" + String(atk["name"]))
+		var an: String = anim_map.get(atk["name"], "atk_" + String(atk["s"].get("anim", atk["name"])))
 		if A.has(an):
 			var s: Dictionary = atk["s"]
 			var d: float = s[atk["phase"]]

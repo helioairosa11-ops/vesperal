@@ -96,6 +96,15 @@ func _ready() -> void:
 		seq = "b_x"
 	elif seq == "intro":
 		steps += [[0.4, "room", "r1_wake"], [0.3, "begin_intro", ""], [0.8, "shot", "i0"], [2.0, "shot", "i1"], [4.6, "shot", "i2"], [4.6, "shot", "i3"], [4.6, "shot", "i4"], [1.8, "shot", "i5"], [1.2, "shot", "i6"], [1.2, "shot", "i7"], [1.2, "shot", "i8"], [1.0, "shot", "i9"], [0.3, "quit", ""]]
+	elif seq == "fight_corvin":
+		steps += [[0.4, "room", BOSS_ROOMS["corvin"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		steps += [[0.5, "boss_attack", "dive"], [2.5, "noop", ""]]
+		for a in ["dance", "ballad", "strike"]:
+			steps += [[0.0, "heal", ""], [0.0, "boss_attack", a], [0.4, "shot", "c_" + a + "_a"], [0.6, "shot", "c_" + a + "_b"], [1.2, "shot", "c_" + a + "_c"], [0.6, "noop", ""]]
+		steps += [[0.0, "heal", ""], [0.0, "boss_hp", "0.59"], [0.0, "near_boss", "20"], [0.0, "tap", "attack"], [0.3, "noop", ""], [0.0, "boss_attack", "transform"], [0.5, "shot", "c_tr_a"], [0.7, "shot", "c_tr_b"], [1.0, "noop", ""]]
+		steps += [[0.0, "heal", ""], [0.0, "boss_attack", "lance"], [0.5, "shot", "c_lance"], [1.2, "noop", ""], [0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq == "fight_ozias":
 		# Ozias: golpes antigos, Excomunhão, 2.ª fase (Mitra Partida) e Cálice Derramado
 		steps += [[0.4, "room", BOSS_ROOMS["ozias"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
