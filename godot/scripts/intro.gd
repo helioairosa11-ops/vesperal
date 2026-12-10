@@ -1,12 +1,11 @@
 extends CanvasLayer
 ## Abertura de um jogo novo: ecrã negro com brasas a subir e o texto da lenda, linha a linha.
-## No fim nasce uma pequena chama no centro (o Lume no peito dela) e o ecrã abre-se para a fossa de cinza.
+## No fim o ecrã abre-se para a fossa de cinza.
 
-const LINES := ["intro_1", "intro_2", "intro_3", "intro_4", "intro_5"]
+const LINES := ["intro_1", "intro_2", "intro_3", "intro_4"]
 const T_IN := 1.1
 const T_HOLD := 2.6
 const T_OUT := 0.9
-const T_LAST := 2.2      # a última linha ("Acorda.") fica menos tempo e acaba na chama
 const FADE_END := 1.4
 
 var done: Callable
@@ -37,7 +36,7 @@ func _new_ember(anywhere := false) -> Dictionary:
 		"life": randf_range(0.6, 1.0), "c": [Color("#ff9a3a"), Color("#ff6a1a"), Color("#ffd27a"), Color("#e2451a")].pick_random()}
 
 func _line_dur(i: int) -> float:
-	return (T_LAST if i == LINES.size() - 1 else T_IN + T_HOLD + T_OUT)
+	return T_IN + T_HOLD + T_OUT
 
 func _total() -> float:
 	var s := 0.0
@@ -94,7 +93,7 @@ func _draw_all() -> void:
 		var d := _line_dur(i)
 		if t >= acc and t < acc + d:
 			var lt := t - acc
-			var last := i == LINES.size() - 1
+			var last := false
 			var k := 1.0
 			if lt < T_IN:
 				k = lt / T_IN
@@ -105,8 +104,6 @@ func _draw_all() -> void:
 			var fnt: Font = _font_b if last else _font
 			var fs := int((26.0 if last else 16.0) * u)
 			_draw_wrapped(txt, fnt, fs, vs, u, k, last)
-			if last:
-				_flame(Vector2(vs.x / 2.0, vs.y * 0.62), u, clampf(lt / T_LAST, 0.0, 1.0) * fade)
 		acc += d
 	# dica para saltar
 	if _end_t < 0.0 and t > 1.0:
@@ -134,16 +131,3 @@ func _draw_wrapped(txt: String, fnt: Font, fs: int, vs: Vector2, u: float, k: fl
 		var p := Vector2(vs.x / 2.0 - lw / 2.0, y0 + j * lh)
 		_c.draw_string(fnt, p + Vector2(0, 2 * u), lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7 * k))
 		_c.draw_string(fnt, p, lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.93, 0.78, 0.55, k) if not last else Color(1.0, 0.62, 0.28, k))
-
-## a pequena chama do Lume a nascer no escuro
-func _flame(c: Vector2, u: float, k: float) -> void:
-	if k <= 0.0:
-		return
-	var FD = preload("res://scripts/flame_draw.gd")
-	var sc := u * 3.0
-	_c.draw_set_transform(c, 0.0, Vector2(sc, sc))
-	for i in 6:
-		_c.draw_circle(Vector2(0, -4), (18.0 - i * 2.5) * k, Color(1.0, 0.5, 0.15, 0.04 * k))
-	FD.tongue(_c, 0.0, 0.0, 9.0 * k, 22.0 * k, t, 1.3, k)
-	FD.tongue(_c, -2.0, 0.0, 5.0 * k, 14.0 * k, t, 4.1, k * 0.9)
-	_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
