@@ -73,7 +73,7 @@ func _act(nm: String, _s: Dictionary) -> void:
 			if howl_broken:
 				return
 			for sd in [-1, 1]:
-				summon("hound", cx + sd * 140)
+				summon("raven", cx + sd * 140)
 
 func _dur(nm: String, _s: Dictionary, dt: float) -> void:
 	match nm:
