@@ -188,9 +188,11 @@ func _draw() -> void:
 				for i in 4:
 					draw_rect(Rect2(3 + i * 4, T - 3, 2, 2), Color("#ff6010") if state != "idle" else Color("#3a2018"))
 				if state == "fire":
+					# coluna de fogo viva a sair da grelha
 					var h := length * T
-					draw_rect(Rect2(4, T - h, T - 8, h), Color(1, 0.45, 0.1, 0.35))
-					draw_rect(Rect2(7, T - h * 0.9, T - 14, h * 0.9), Color(1, 0.8, 0.4, 0.5))
+					var FD = preload("res://scripts/flame_draw.gd")
+					for i in 3:
+						FD.tongue(self, T / 2.0 + (i - 1) * 4.0, T - 3, 9.0 - absf(i - 1) * 3.0, h * (0.75 - absf(i - 1) * 0.25) * (0.85 + 0.15 * sin(t * 9.0 + i)), t, tx * 1.3 + i * 2.2)
 			else:
 				var c1 := Color("#d8ccb0") if k == "bones" else Color("#4a6a3a")
 				var c2 := Color("#8a7e6a") if k == "bones" else Color("#2a3a20")

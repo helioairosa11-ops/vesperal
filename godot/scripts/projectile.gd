@@ -35,7 +35,7 @@ func setup(o: Dictionary) -> void:
 	size = o.get("size", Vector2(8, 8))
 	pos = o["pos"] - size / 2.0
 	vel = o.get("vel", Vector2.ZERO)
-	dmg = o.get("dmg", 10.0); life = o.get("life", 3.0); kind = o.get("kind", "orb")
+	dmg = o.get("dmg", 10.0); life = o.get("life", 3.0); kind = o.get("kind", "orb"); life0 = life
 	fire = o.get("fire", false); grav = o.get("grav", 0.0)
 	color = o.get("color", Color("#ffb060")); trail = o.get("trail", false)
 	parryable = o.get("parryable", true); solid = o.get("solid", true); on_wall = o.get("on_wall", "")
@@ -47,6 +47,8 @@ func setup(o: Dictionary) -> void:
 	aid = Actor.new_attack_id()
 	sh = Data.sheet("fx_proj")
 
+var life0 := 3.0
+const FD = preload("res://scripts/flame_draw.gd")
 const SOLIDS := ["clod", "anvil", "ingot", "tongs", "dust"]
 ## tiros de energia: em vez do disco chapado do sprite, desenha-se um orbe vivo (núcleo + halo + cintilação)
 const ENERGY := ["light", "holy", "orb", "orbFire", "spark"]
@@ -151,6 +153,22 @@ func _draw() -> void:
 		var fi := int(t * 10.0 + spin) % 4
 		VA.draw(self, "orb", fi, Vector2.ZERO, sc, cc)
 		VA.draw(self, "orbc", fi, Vector2.ZERO, sc, Color.WHITE)
+		return
+	if kind == "fire" and vel.length() < 30.0:
+		# fogo no chão: línguas de chama vivas, que nascem e se apagam (nada de imagem colada)
+		var grow := clampf((life0 - life) / 0.25, 0.0, 1.0) * clampf(life / 0.45, 0.0, 1.0)
+		FD.floor_fire(self, -size.x / 2.0, size.y / 2.0, size.x, clampf(size.x * 0.45, 10.0, 22.0), t, float(aid % 97), grow)
+		return
+	if kind == "shockwave" and fire:
+		# onda de fogo a correr pelo chão: a frente é a chama mais alta, atrás vai baixando
+		var dirx := signf(vel.x) if vel.x != 0.0 else 1.0
+		var grow2 := clampf((life0 - life) / 0.12, 0.0, 1.0) * clampf(life / 0.3, 0.0, 1.0)
+		var y0 := size.y / 2.0
+		draw_rect(Rect2(-size.x / 2.0 - dirx * 10.0 if dirx > 0 else -size.x / 2.0, y0 - 1, size.x + 10.0, 1.0), Color(1.0, 0.45, 0.1, 0.8 * grow2))
+		for i in 5:
+			var k := float(i) / 4.0
+			var hx := dirx * (size.x * 0.5 - k * (size.x + 12.0))
+			FD.tongue(self, hx, y0 - 1, 7.0 - k * 2.5, (26.0 - k * 17.0) * grow2 * (0.85 + 0.15 * sin(t * 13.0 + i)), t, float(aid % 53) + i * 1.7)
 		return
 	var def: Array = PROJ.get(kind, [])
 	if sh.is_empty() or def.is_empty() or not Data.has_anim(sh, def[0]):

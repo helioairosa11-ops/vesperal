@@ -206,10 +206,8 @@ func _draw() -> void:
 			if atk["t"] < 0.45:
 				draw_rect(Rect2(lx - 8, fl - 2, 16, 2), Color(1, 0.38, 0.12, 0.9))
 			else:
-				for i in 5:
-					var ph: float = t * 16.0 + i * 1.7 + x * 0.05
-					var hh: float = 22.0 + 12.0 * absf(sin(ph))
-					var ox: float = lx + (i - 2) * 3.2
-					var c := Color(1, 0.94, 0.78, 0.9) if i == 2 else Color(1, (110 + i * 20) / 255.0, 0.16, 0.7)
-					draw_colored_polygon(PackedVector2Array([Vector2(ox - 4.5, fl), Vector2(ox + sin(ph) * 2.5, fl - hh), Vector2(ox + 4.5, fl)]), c)
+				# muro de fogo vivo (as mesmas chamas do fogo no chão)
+				var FD = preload("res://scripts/flame_draw.gd")
+				for i in 3:
+					FD.tongue(self, lx + (i - 1) * 4.0, fl, 8.0 - absf(i - 1) * 2.0, (34.0 - absf(i - 1) * 10.0) * (0.85 + 0.15 * sin(t * 7.0 + i + x * 0.1)), t, x * 0.13 + i * 2.1)
 	super._draw()
