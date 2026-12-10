@@ -60,6 +60,24 @@ func _ready() -> void:
 		for i in 4: steps += [[0.7, "shot", "k6_%d" % i], [0.1, "tap", "interact"]]
 		steps += [[0.6, "shot", "k7_card"], [1.2, "shot", "k8_card"], [2.0, "shot", "k9_card"], [1.5, "shot", "k10_reward"], [0.5, "quit", ""]]
 		seq = "b_x"
+	elif seq == "vid_vael":
+		# vídeo do Vael: cada golpe à vista, golpes nela (reação), atordoada e a morte
+		steps += [[0.4, "room", BOSS_ROOMS["vael"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		steps += [[1.6, "heal", ""]]
+		for a in ["flail", "flail2", "pillars", "smoke", "censer", "flail"]:
+			steps += [[0.0, "heal", ""], [0.0, "release_dirs", ""], [0.05, "near_boss", "46"], [0.0, "boss_attack", a]]
+			if a == "flail2":
+				steps += [[1.5, "noop", ""], [0.0, "near_boss", "10"], [0.25, "tap", "attack"], [0.3, "tap", "attack"], [0.3, "tap", "attack"], [1.6, "noop", ""]]
+			elif a == "pillars":
+				steps += [[3.2, "noop", ""]]
+			else:
+				steps += [[1.0, "tap", "dodge"], [1.2, "noop", ""]]
+		steps += [[0.0, "heal", ""], [0.0, "near_boss", "12"], [0.0, "tap", "attack"], [0.3, "tap", "attack"], [0.3, "tap", "attack"], [0.4, "stun", ""], [0.3, "tap", "attack"], [0.35, "tap", "attack"], [1.6, "noop", ""],
+			[0.0, "near_boss", "30"], [0.0, "tap", "attack"], [0.15, "boss_hp", "0"], [5.5, "noop", ""]]
+		for i in 4: steps += [[0.9, "tap", "interact"]]
+		steps += [[4.5, "noop", ""], [0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq == "vid_gemeos":
 		# vídeo: os dois gémeos lutam, o primeiro cai, fundem-se e o Gémeo Fundido ataca até morrer
 		steps += [[0.4, "room", BOSS_ROOMS["gemeos"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
@@ -548,6 +566,8 @@ func _process(delta: float) -> void:
 				w.player.facing = int(-sd)
 		"noop":
 			pass
+		"heal":
+			w.player.hp = w.player.max_hp; GameState.hp = GameState.max_hp
 		"parries":
 			for i in int(s[2]):
 				w.boss.t += 0.5

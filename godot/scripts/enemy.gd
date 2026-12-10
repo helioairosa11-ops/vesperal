@@ -1444,7 +1444,7 @@ func _draw_slash() -> void:
 
 ## rasto da arma durante o golpe: crescente curvo à volta do punho (ER.smear)
 func _draw_smear(f: Dictionary) -> void:
-	if atk.is_empty() or atk["phase"] != "act" or dead or atk["t"] > 0.18:
+	if atk.is_empty() or atk["phase"] != "act" or dead or atk["t"] > 0.18 or K.get("art_smear", false):
 		_sm = {}; return
 	var g = _pt(f, "grip"); var tp = _pt(f, "tip")
 	if g == null or tp == null:

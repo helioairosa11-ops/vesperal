@@ -6,7 +6,7 @@ var pyre := {}
 var stuck_hint := false
 
 func _def() -> Dictionary:
-	return {"w": 28, "h": 62, "hp": 820, "music": "sb_vael", "phases": [0.5], "eye": Color("#ff8040"),
+	return {"w": 28, "h": 62, "hp": 820, "music": "sb_vael", "phases": [0.5], "eye": Color("#ff8040"), "art_smear": true,
 		"attacks": {
 			# Arco Carmesim: recua a espada sobre o ombro, passo explosivo e um arco de fogo
 			"flail": {"wind": 0.55, "act": 0.15, "rec": 0.5, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [0, 6, 60, 30], "lunge": 170.0},
@@ -75,6 +75,15 @@ func _act(nm: String, _s: Dictionary) -> void:
 					"dmg": 14.0, "kind": "fire", "color": Color("#ff7020"), "life": 3.0, "fire": true, "on_wall": "fire", "parryable": false})
 
 func _dur(nm: String, _s: Dictionary, dt: float) -> void:
+	if nm == "flail" or nm == "flail2":
+		# o arco de fogo vive: labaredas que se soltam ao longo do corte
+		var k: float = atk["t"] / maxf(0.01, float(_s["act"]))
+		for i in 3:
+			var ang: float = lerpf(-1.2, 1.0, randf()) if nm == "flail" else lerpf(-1.6, 0.2, randf())
+			var r: float = randf_range(30.0, 50.0)
+			var p := Vector2(cx + facing * cos(ang) * r, cy - 4 + sin(ang) * r * 0.8)
+			world.fx.burst_o(p.x, p.y, 1, {"vx": facing * randf_range(20, 90) * (1.0 - k), "vy": randf_range(-90, -30), "life": randf_range(0.25, 0.5), "size": randf_range(1.4, 3.0),
+				"color": ["#ffb040", "#ff5010", "#ffe0a0", "#ff7a20"].pick_random(), "add": true, "shrink": true})
 	if nm == "stuck":
 		vel.x = 0
 		if randf() < 0.08:

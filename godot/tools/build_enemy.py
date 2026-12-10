@@ -98,7 +98,7 @@ def run(key, spec):
         for crop, fx, bo in fr:
             im = Image.fromarray(crop)
             im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
-            a = np.array(im).astype(int); a[a[..., 3] < 40, 3] = 0
+            a = np.array(im).astype(int); a[a[..., 3] < 12, 3] = 0
             g = a[..., 1]; rb = np.maximum(a[..., 0], a[..., 2]); sp = (g > rb + 12) & (a[..., 3] > 0); a[..., 1][sp] = rb[sp]
             a = a.astype(np.uint8); w, h = a.shape[1], a.shape[0]
             ax = fx * k; ay = (bo * k if spec.get('baseline') else h) - 0.5 * S
