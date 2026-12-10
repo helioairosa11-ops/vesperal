@@ -94,6 +94,17 @@ func _ready() -> void:
 		for i in 4: steps += [[0.9, "tap", "interact"]]
 		steps += [[4.5, "noop", ""], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "fight_ozias":
+		# Ozias: golpes antigos, Excomunhão, 2.ª fase (Mitra Partida) e Cálice Derramado
+		steps += [[0.4, "room", BOSS_ROOMS["ozias"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		for a in ["excom", "shards", "orb", "pillars", "sweep"]:
+			steps += [[0.0, "heal", ""], [0.0, "boss_attack", a], [0.6, "shot", "o_" + a + "_a"], [0.6, "shot", "o_" + a + "_b"], [1.4, "noop", ""]]
+		steps += [[0.0, "heal", ""], [0.0, "boss_hp", "0.59"], [0.0, "near_boss", "20"], [0.0, "tap", "attack"], [0.8, "shot", "o_tr_a"], [0.8, "shot", "o_tr_b"], [1.2, "noop", ""]]
+		for a in ["chalice", "excom"]:
+			steps += [[0.0, "heal", ""], [0.0, "boss_attack", a], [0.8, "shot", "o2_" + a + "_a"], [0.8, "shot", "o2_" + a + "_b"], [1.4, "noop", ""]]
+		steps += [[0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq == "parry_back":
 		# aparo de frente (deve resultar) e de costas (deve levar o golpe)
 		steps += [[0.4, "room", BOSS_ROOMS["vael"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
