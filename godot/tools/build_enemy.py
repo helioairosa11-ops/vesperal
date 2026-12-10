@@ -34,13 +34,16 @@ def split(path, k):
             owner[m] = np.bincount(fr, minlength=k).argmax()
         else:
             owner[m] = fr
-    out = []
+    out = []; boxes = []
     for f in range(k):
         m = owner == f; yy, xx = np.nonzero(m)
-        x0, x1, y0, y1 = xx.min(), xx.max() + 1, yy.min(), yy.max() + 1
+        boxes.append((m, xx.min(), xx.max() + 1, yy.min(), yy.max() + 1))
+    # linha do chão da tira: mediana dos fundos (quem salta fica no ar, o pó por baixo não empurra)
+    base = float(np.median([b[4] for b in boxes]))
+    for m, x0, x1, y0, y1 in boxes:
         crop = im[y0:y1, x0:x1].copy(); crop[~m[y0:y1, x0:x1], 3] = 0
         h = y1 - y0; bm = m[y1 - max(3, int(h * 0.06)):y1, x0:x1]
-        out.append((crop, float(np.nonzero(bm)[1].mean())))
+        out.append((crop, float(np.nonzero(bm)[1].mean()), base - y0))
     return out
 
 
@@ -82,9 +85,9 @@ def run(key, spec):
         if m == 'last': return float(fr[-1][0].shape[0])
         if m == 'first': return float(fr[0][0].shape[0])
         if isinstance(m, str) and m.startswith('w:'):   # escala pela largura, como a da animação indicada
-            o = m[2:]; wr = np.median([c.shape[1] for c, _ in strips[o]]) / np.median([c.shape[1] for c, _ in fr])
-            return float(np.median([c.shape[0] for c, _ in strips[o]])) / wr
-        return float(np.median([c.shape[0] for c, _ in fr]))
+            o = m[2:]; wr = np.median([c.shape[1] for c, *_ in strips[o]]) / np.median([c.shape[1] for c, *_ in fr])
+            return float(np.median([c.shape[0] for c, *_ in strips[o]])) / wr
+        return float(np.median([c.shape[0] for c, *_ in fr]))
     hmed = {an: href(an, fr) for an, fr in strips.items()}
     S = max(4.0, f0.get('s', S0))           # píxeis por unidade: nunca menos detalhe do que a folha antiga
     T = S * H_units
@@ -92,13 +95,13 @@ def run(key, spec):
     for an, fr in strips.items():
         k = T / hmed[an] * spec.get('scale', {}).get(an, 1.0)
         idx = []
-        for crop, fx in fr:
+        for crop, fx, bo in fr:
             im = Image.fromarray(crop)
             im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
             a = np.array(im).astype(int); a[a[..., 3] < 40, 3] = 0
             g = a[..., 1]; rb = np.maximum(a[..., 0], a[..., 2]); sp = (g > rb + 12) & (a[..., 3] > 0); a[..., 1][sp] = rb[sp]
             a = a.astype(np.uint8); w, h = a.shape[1], a.shape[0]
-            ax = fx * k; ay = h - 0.5 * S
+            ax = fx * k; ay = (bo * k if spec.get('baseline') else h) - 0.5 * S
             frames.append({'ox': round(-ax / S, 3), 'oy': round(-ay / S, 3), 'pts': pts_for(a, ax, ay, S), 'dur': None, 'w': w, 'h': h, 's': round(S, 4)})
             imgs.append(Image.fromarray(a)); idx.append(len(frames) - 1)
         anim_idx[an] = idx

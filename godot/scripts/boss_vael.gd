@@ -8,9 +8,12 @@ var stuck_hint := false
 func _def() -> Dictionary:
 	return {"w": 28, "h": 62, "hp": 820, "music": "sb_vael", "phases": [0.5], "eye": Color("#ff8040"),
 		"attacks": {
-			"flail": {"wind": 0.45, "act": 0.16, "rec": 0.3, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [0, 6, 56, 28]},
-			"flail2": {"wind": 0.3, "act": 0.16, "rec": 0.2, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [-10, 0, 66, 22], "next": "stuck"},
-			"stuck": {"wind": 0.05, "act": 1.5, "rec": 0.35, "tell": "", "sfx": "crush"},
+			# Arco Carmesim: recua a espada sobre o ombro, passo explosivo e um arco de fogo
+			"flail": {"wind": 0.55, "act": 0.15, "rec": 0.5, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [0, 6, 60, 30], "lunge": 170.0},
+			# Juízo: corte ascendente, pirueta, salto e espada cravada no chão (fica presa)
+			"flail2": {"wind": 0.28, "act": 0.13, "rec": 0.34, "dmg": 16, "tell": "white", "sfx": "whip", "hb": [-6, 10, 50, 46], "lunge": 90.0, "next": "plunge"},
+			"plunge": {"wind": 0.34, "act": 0.12, "rec": 0.16, "dmg": 24, "tell": "red", "sfx": "heavy_slam", "hb": [4, 0, 46, 22], "lunge": 140.0, "next": "stuck"},
+			"stuck": {"wind": 0.05, "act": 1.5, "rec": 0.42, "tell": "", "sfx": "crush"},
 			"pillars": {"wind": 0.5, "act": 1.75, "rec": 0.5, "tell": "", "sfx": "charge"},
 			"smoke": {"wind": 0.4, "act": 0.5, "rec": 0.3, "tell": "", "sfx": "wind"},
 			"censer": {"wind": 0.6, "act": 0.1, "rec": 0.6, "tell": "", "sfx": "swing"},
@@ -34,8 +37,26 @@ func _think_boss(dt: float) -> void:
 	else:
 		attack("pillars" if r < 0.5 else "smoke")
 
+## o salto do Juízo começa na preparação (sobe com a espada erguida e cai a cravá-la)
+var _hopped := false
+func tick(dt: float) -> void:
+	super.tick(dt)
+	if dead or atk.is_empty():
+		_hopped = false; return
+	if atk["name"] == "plunge" and atk["phase"] == "wind" and not _hopped and on_ground:
+		_hopped = true; vel.y = -170.0; vel.x = facing * 60.0
+	elif atk["name"] != "plunge":
+		_hopped = false
+
 func _act(nm: String, _s: Dictionary) -> void:
 	match nm:
+		"flail", "flail2":
+			# o arco de fogo larga brasas à frente
+			for i in 10:
+				world.fx.burst_o(cx + facing * randf_range(10, 56), cy + randf_range(-16, 10), 1, {"vx": facing * randf_range(40, 140), "vy": randf_range(-80, -10), "life": randf_range(0.3, 0.6), "size": randf_range(1, 2.2), "color": ["#ffb040", "#ff5010", "#ffe0a0"].pick_random(), "add": true})
+		"plunge":
+			world.fx.rubble(cx + facing * 26, bottom - 2, 1.2, "#8a8078", facing)
+			world.fx.sparks_fx(cx + facing * 26, bottom - 4, 10, facing, {"speed": 280.0})
 		"stuck":
 			world.shake(0.25); world.fx.dust(Vector2(cx + facing * 34, bottom - 2), 12)
 			if not stuck_hint:
