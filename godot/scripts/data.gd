@@ -114,6 +114,20 @@ func frame(sh: Dictionary, anim: String, k: float) -> Dictionary:
 		return {}
 	var fr: Array = a["frames"]
 	var n := fr.size()
+	if a.has("w") and (a["w"] as Array).size() == n:
+		# quadros com pesos (o andar): cada quadro dura o que o pé apoiado anda nele, e o pé não escorrega
+		var W: Array = a["w"]
+		var tot := 0.0
+		for x in W: tot += float(x)
+		var cyc := floorf(k / n)
+		var p := (k / n - cyc) * tot
+		var acc := 0.0
+		for q in n:
+			var wq: float = float(W[q])
+			if p < acc + wq or q == n - 1:
+				k = cyc * n + q + clampf((p - acc) / maxf(wq, 0.001), 0.0, 0.999)
+				break
+			acc += wq
 	var i := int(floor(k))
 	var j := i + 1
 	if a.get("loop", false):

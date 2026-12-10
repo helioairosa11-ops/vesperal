@@ -9,9 +9,9 @@ func _def() -> Dictionary:
 	return {"w": 28, "h": 62, "hp": 820, "music": "sb_vael", "phases": [0.5], "eye": Color("#ff8040"), "art_smear": true,
 		"attacks": {
 			# Arco Carmesim: recua a espada sobre o ombro, passo explosivo e um arco de fogo
-			"flail": {"wind": 0.55, "act": 0.15, "rec": 0.5, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [0, 6, 60, 30], "lunge": 170.0},
+			"flail": {"wind": 0.55, "act": 0.15, "rec": 0.5, "dmg": 18, "tell": "white", "sfx": "whip", "hb": [0, 6, 60, 30], "lunge": 120.0},
 			# Juízo: corte ascendente, pirueta, salto e espada cravada no chão (fica presa)
-			"flail2": {"wind": 0.28, "act": 0.13, "rec": 0.34, "dmg": 16, "tell": "white", "sfx": "whip", "hb": [-6, 10, 50, 46], "lunge": 90.0, "next": "plunge"},
+			"flail2": {"wind": 0.28, "act": 0.13, "rec": 0.34, "dmg": 16, "tell": "white", "sfx": "whip", "hb": [-6, 10, 50, 46], "lunge": 60.0, "next": "plunge"},
 			"plunge": {"wind": 0.34, "act": 0.12, "rec": 0.16, "dmg": 24, "tell": "red", "sfx": "heavy_slam", "hb": [4, 0, 46, 22], "lunge": 140.0, "next": "stuck"},
 			"stuck": {"wind": 0.05, "act": 1.5, "rec": 0.42, "tell": "", "sfx": "crush"},
 			"pillars": {"wind": 0.5, "act": 1.75, "rec": 0.5, "tell": "", "sfx": "charge"},

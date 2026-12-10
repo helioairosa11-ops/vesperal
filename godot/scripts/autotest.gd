@@ -60,6 +60,15 @@ func _ready() -> void:
 		for i in 4: steps += [[0.7, "shot", "k6_%d" % i], [0.1, "tap", "interact"]]
 		steps += [[0.6, "shot", "k7_card"], [1.2, "shot", "k8_card"], [2.0, "shot", "k9_card"], [1.5, "shot", "k10_reward"], [0.5, "quit", ""]]
 		seq = "b_x"
+	elif seq == "walk_vael":
+		# o andar do Vael: o jogador longe, ela vem a andar
+		steps += [[0.4, "room", BOSS_ROOMS["vael"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		steps += [[0.3, "near_boss", "230"], [0.0, "heal", ""], [0.0, "bcool", "5"], [0.3, "noop", ""]]
+		for i in 16: steps.append([0.033, "bshot", "w%02d" % i])
+		steps += [[0.0, "near_boss", "260"], [0.0, "bcool", "5"], [2.5, "noop", ""], [0.0, "near_boss", "260"], [0.0, "bcool", "5"], [2.5, "noop", ""]]
+		steps += [[0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq == "vid_vael":
 		# vídeo do Vael: cada golpe à vista, golpes nela (reação), atordoada e a morte
 		steps += [[0.4, "room", BOSS_ROOMS["vael"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
@@ -439,6 +448,17 @@ func _process(delta: float) -> void:
 		print("lume ", GameState.lume)
 		return
 	match s[1]:
+		"bshot":
+			# recorte à volta dos pés do chefe (para ver se desliza)
+			var im2 := get_viewport().get_texture().get_image()
+			var b2 = w.boss
+			var sp: Vector2 = w.get_viewport().get_canvas_transform() * Vector2(b2.cx, b2.bottom)
+			var ks: float = float(im2.get_width()) / w.get_viewport().get_visible_rect().size.x
+			sp *= ks
+			var r := Rect2i(int(sp.x) - 200, int(sp.y) - 170, 400, 200).intersection(Rect2i(0, 0, im2.get_width(), im2.get_height()))
+			if r.size.x > 10 and r.size.y > 10:
+				im2.get_region(r).save_png(shots_dir.path_join(s[2] + ".png"))
+			log_lines.append("%s boss_x=%.1f vel=%.1f sx=%d sy=%d k=%.2f" % [s[2], b2.pos.x, b2.vel.x, int(sp.x), int(sp.y), ks])
 		"shot":
 			var img := get_viewport().get_texture().get_image()
 			img.save_png(shots_dir.path_join(s[2] + ".png"))
@@ -566,6 +586,8 @@ func _process(delta: float) -> void:
 				w.player.facing = int(-sd)
 		"noop":
 			pass
+		"bcool":
+			w.boss.atk = {}; w.boss.cool = float(s[2])
 		"heal":
 			w.player.hp = w.player.max_hp; GameState.hp = GameState.max_hp
 		"parries":
