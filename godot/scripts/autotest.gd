@@ -94,6 +94,8 @@ func _ready() -> void:
 		for i in 4: steps += [[0.9, "tap", "interact"]]
 		steps += [[4.5, "noop", ""], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "intro":
+		steps += [[0.4, "room", "r1_wake"], [0.3, "begin_intro", ""], [0.8, "shot", "i0"], [2.0, "shot", "i1"], [4.6, "shot", "i2"], [4.6, "shot", "i3"], [4.6, "shot", "i4"], [1.8, "shot", "i5"], [1.2, "shot", "i6"], [1.2, "shot", "i7"], [1.2, "shot", "i8"], [1.0, "shot", "i9"], [0.3, "quit", ""]]
 	elif seq == "fight_ozias":
 		# Ozias: golpes antigos, Excomunhão, 2.ª fase (Mitra Partida) e Cálice Derramado
 		steps += [[0.4, "room", BOSS_ROOMS["ozias"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
@@ -659,6 +661,8 @@ func _process(delta: float) -> void:
 		"face":
 			var sd: int = 1 if w.boss.cx > w.player.cx else -1
 			w.player.facing = sd if s[2] == "front" else -sd
+		"begin_intro":
+			w.begin_intro()
 		"bcool":
 			w.boss.atk = {}; w.boss.cool = float(s[2])
 		"heal":

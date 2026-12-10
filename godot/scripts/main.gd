@@ -105,6 +105,8 @@ func _start_world() -> void:
 	add_child(world)
 	world.quit_to_menu.connect(_back_to_menu)
 	world.start(GameState.room)
+	if GameState.room == "r1_wake" and not GameState.flags.get("intro_done", false) and not OS.get_cmdline_user_args().has("--autotest"):
+		world.begin_intro()
 
 func _back_to_menu() -> void:
 	if world:

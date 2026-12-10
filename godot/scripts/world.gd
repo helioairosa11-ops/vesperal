@@ -111,6 +111,23 @@ var _slow_t := 0.0
 func slowmo(scale: float, real_dur: float) -> void:
 	Engine.time_scale = scale; _slow_t = maxf(_slow_t, real_dur)
 
+## jogo novo: a abertura (texto da lenda no negro com brasas) e a protagonista a acordar na fossa de cinza
+func begin_intro() -> void:
+	cutscene = true
+	player.wake_state = "lying"
+	var it = preload("res://scripts/intro.gd").new()
+	it.done = _intro_done
+	add_child(it)
+
+func _intro_done() -> void:
+	GameState.flags["intro_done"] = true
+	player.wake_state = "rising"
+	audio.sfx("rest")
+	await get_tree().create_timer(2.1).timeout
+	player.wake_state = ""
+	cutscene = false
+	GameState.save()
+
 ## golpe final num chefe: ecrã negro com o chefe e a protagonista em silhueta carmesim
 func kill_freeze(b) -> void:
 	var k = preload("res://scripts/kill_freeze.gd").new()

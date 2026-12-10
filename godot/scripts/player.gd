@@ -52,6 +52,7 @@ var climb_stam := 3.0
 var wall_lock := 0.0
 var burn := {}
 var anim_key := "idle"
+var wake_state := ""   # abertura: "lying" (deitada na cinza), "rising" (a levantar-se)
 var anim_t := 0.0
 var land_t := 0.0
 var air_t := 0.0
@@ -603,6 +604,12 @@ func _current_frame() -> Dictionary:
 	return Data.frame(sh, k, anim_t * float(sh["meta"]["anims"][k]["fps"]))
 
 func _pick_anim(dt: float) -> void:
+	if wake_state != "":
+		if anim_key != "wake":
+			anim_key = "wake"; anim_t = 0.0
+		if wake_state == "rising":
+			anim_t += dt
+		return
 	var k := "idle"
 	var tp: String = action.get("type", "")
 	if dead:
