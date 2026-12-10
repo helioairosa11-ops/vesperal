@@ -301,12 +301,29 @@ func box(r: Rect2, dmg: float, extra := {}) -> void:
 func on_hit(b: Dictionary) -> bool:
 	if intro or dead or not hittable:
 		return false
+	# EXECUÇÃO: contra-ataque num chefe atordoado (aparo ou postura quebrada) — o tempo pára, a câmara aproxima-se
+	var execu: bool = b.get("kind", "") == "riposte" and stagger > 0 and not b.get("projectile", false)
+	if execu:
+		b = b.duplicate()
+		b["dmg"] = float(b["dmg"]) * (1.6 if dazed else 1.25)
+		b["hitstop"] = 0.2
 	var r = _hit_boss(b)
 	if r == null:
 		r = super.on_hit(b)
+	if execu and r == true:
+		_execution_fx()
 	if r == true and not dead and not b.get("projectile", false) and not exposed():
 		pressure += 1.7 if b.get("kind", "") in ["heavy", "riposte"] else 1.0
 	return r == true
+
+func _execution_fx() -> void:
+	world.slowmo(0.32, 0.5)
+	world.cam_punch(Vector2(cx, cy), 0.22, 1.0)
+	world.flash_screen(Color(1, 0.85, 0.75), 0.4); world.shake(0.5)
+	world.audio.sfx("crush", 0.8); world.audio.sfx("boss_hit", 0.9)
+	world.fx.burst(Vector2(cx, cy), 28, Color(1, 0.35, 0.25), 230.0, true)
+	world.fx.ring(cx, cy, size.x * 0.9, size.x * 0.45, Color8(255, 210, 180), 0.35, 2.0)
+	vel.x = -facing * 160.0
 
 func on_hit_raw(b: Dictionary) -> bool:
 	return super.on_hit(b)
@@ -369,6 +386,10 @@ func die() -> void:
 		elif a != self and a is Enemy and a.summoned:
 			a.die()
 	world.audio.sfx("boss_die"); world.shake(0.8); world.flash_screen(Color.WHITE, 0.6); world.hitstop(0.4)
+	# golpe final: o tempo quase pára e a câmara aproxima-se do chefe
+	world.slowmo(0.28, 1.1)
+	world.cam_punch(Vector2(cx, cy), 0.35, 2.2)
+	world.fx.burst(Vector2(cx, cy), 30, Color(1, 0.92, 0.75), 200.0, true)
 	Audio.stop_music(1.2)
 	world.boss_down(self)
 
@@ -384,16 +405,30 @@ func _tick_dead(dt: float) -> void:
 		physics(dt, false)
 	else:
 		vel.y = minf(vel.y + 200 * dt, 120); pos.y = minf(pos.y + vel.y * dt, arena["floor"] - size.y)
-	if _death_t > 1.2:
+	if _death_t < KNEEL_T:
+		# ajoelhado: brasas a soltarem-se do corpo e o chão a tremer
+		if randf() < 0.55:
+			world.fx.burst(Vector2(cx + randf_range(-size.x / 2.5, size.x / 2.5), pos.y + randf() * size.y), 1, Color(1, 0.6, 0.25), 50.0, true)
+		if randf() < 0.08:
+			world.shake(0.12)
+	elif not _burst_done:
+		_burst_done = true
+		world.flash_screen(Color(1, 0.95, 0.85), 0.55); world.shake(0.7); world.hitstop(0.12)
+		world.audio.sfx("boss_die", 0.8)
+		world.fx.burst(Vector2(cx, cy), 46, Color(1, 0.85, 0.55), 240.0, true)
+		world.fx.ring(cx, cy, size.x * 1.4, size.x * 0.7, Color8(255, 230, 190), 0.5, 3.0)
+	else:
 		world.fx.dissolve(self, "#ffd080")
-	elif randf() < 0.4:
-		world.fx.burst(Vector2(cx + randf_range(-size.x / 3, size.x / 3), pos.y + randf() * size.y), 1, Color(1, 0.6, 0.25), 40.0, true)
-	if _death_t > 2.4 and not finished:
+	if _death_t > DEATH_T and not finished:
 		finished = true
 		GameState.bosses[boss_id] = true
 		world.fx.burst(Vector2(cx, cy), 40, Color(1, 0.85, 0.6), 160.0, true)
 		reward()
 		queue_free()
+
+const KNEEL_T := 1.6   # quanto tempo o chefe fica de joelhos antes de rebentar em luz
+const DEATH_T := 3.2   # fim da morte: recompensas
+var _burst_done := false
 
 func reward() -> void:
 	if world.trial_echo != "":
@@ -426,9 +461,10 @@ func reward() -> void:
 # ------------------------------------------------------------------ desenho
 func _process(delta: float) -> void:
 	super._process(delta)
-	visible = visible and _death_t < 2.4
+	visible = visible and _death_t < DEATH_T
 	if dead:
-		modulate.a = clampf(1.0 - (_death_t - 1.6) / 0.8, 0.0, 1.0)
+		modulate.a = clampf(1.0 - (_death_t - (DEATH_T - 0.6)) / 0.6, 0.0, 1.0)
+	_ghost_track()
 
 ## estados com pose própria: devolve {} para o normal
 func _anim_state() -> Dictionary:
@@ -439,7 +475,11 @@ func current_frame() -> Dictionary:
 		return {}
 	var A: Dictionary = sh["meta"]["anims"]
 	if dead:
-		return Data.frame(sh, "death", minf(_death_t * 7.0, A["death"]["frames"].size() - 0.1))
+		if _death_t < KNEEL_T:
+			# de joelhos: pose de atordoado (ou de dor) enquanto treme
+			var kn: String = "stagger" if A.has("stagger") else ("hurt" if A.has("hurt") else "idle")
+			return Data.frame(sh, kn, fmod(_death_t * 3.0, float(A[kn]["frames"].size())))
+		return Data.frame(sh, "death", minf((_death_t - KNEEL_T) * 7.0, A["death"]["frames"].size() - 0.1))
 	var st := _anim_state()
 	if not st.is_empty() and A.has(st["anim"]):
 		if st.has("idx"):
@@ -454,7 +494,71 @@ func current_frame() -> Dictionary:
 	return super.current_frame()
 
 func _life() -> Array:
-	return _stun_life(super._life(), dazed)
+	var L: Array = _stun_life(super._life(), dazed)
+	var off: Vector2 = L[0]; var rot: float = L[1]; var sc: Vector2 = L[2]
+	if dead:
+		if _death_t < KNEEL_T:
+			# cai de joelhos e treme
+			var k := clampf(_death_t / 0.35, 0.0, 1.0)
+			sc *= Vector2(1.0 + 0.06 * k, 1.0 - 0.1 * k)
+			off.x += sin(_death_t * 70.0) * 1.2 * k
+			rot += sin(_death_t * 9.0) * 0.03 * k
+		return [off, rot, sc]
+	if not atk.is_empty() and atk["name"] != "_repel":
+		var st: Dictionary = atk["s"]
+		var heavy: bool = st.get("armor", false) or String(st.get("tell", "")) == "red"
+		if atk["phase"] == "wind":
+			# antecipação: encolhe e inclina-se para trás a ganhar balanço; nos pesados treme no fim
+			var k: float = clampf(atk["t"] / maxf(0.05, float(st["wind"])), 0.0, 1.0)
+			var e := k * k * (3.0 - 2.0 * k)
+			var amt := 1.0 if heavy else 0.6
+			sc *= Vector2(1.0 + 0.05 * e * amt, 1.0 - 0.06 * e * amt)
+			off.x -= facing * 3.5 * e * amt
+			rot -= facing * 0.05 * e * amt
+			if heavy and float(st["wind"]) - atk["t"] < 0.18:
+				off.x += sin(t * 95.0) * 0.9
+		elif atk["phase"] == "act" and atk["t"] < 0.16:
+			# o golpe sai: estica para a frente e volta
+			var q: float = 1.0 - atk["t"] / 0.16
+			sc *= Vector2(1.0 + 0.09 * q, 1.0 - 0.06 * q)
+			off.x += facing * 4.0 * q
+			rot += facing * 0.05 * q
+	elif on_ground and absf(vel.x) > 20 and not flying:
+		# passo pesado: o corpo sobe e desce com cada passada
+		var ph := t * clampf(absf(vel.x) / 22.0, 3.0, 9.0)
+		off.y -= absf(sin(ph)) * 1.6
+		rot += sin(ph) * 0.015
+	if last_hit_t < 0.16:
+		# recuo de chefe ao levar o golpe (além do pequeno tranco base)
+		var h := 1.0 - last_hit_t / 0.16
+		off.x -= facing * 2.5 * h
+	return [off, rot, sc]
+
+## rastos: cópias fantasma do corpo nos golpes e investidas rápidas — o movimento parece fluido e pesado
+var _ghosts: Array = []
+var _ghost_acc := 0.0
+func _ghost_track() -> void:
+	if dead or sh.is_empty() or not visible:
+		_ghosts.clear(); return
+	var fast: bool = absf(vel.x) > 210.0 or (not atk.is_empty() and atk["name"] != "_repel" and atk["phase"] == "act")
+	_ghost_acc += get_process_delta_time()
+	if fast and _ghost_acc > 0.035:
+		_ghost_acc = 0.0
+		_ghosts.push_front({"p": pos, "f": current_frame(), "fc": facing, "L": _life(), "a": 0.5})
+		if _ghosts.size() > 5:
+			_ghosts.pop_back()
+	for g in _ghosts:
+		g["a"] -= get_process_delta_time() * (2.2 if fast else 4.0)
+	_ghosts = _ghosts.filter(func(g): return g["a"] > 0.02)
+
+func _draw_add() -> void:
+	for g in _ghosts:
+		var L: Array = g["L"]
+		var o: Vector2 = Vector2(g["p"]) - pos + Vector2(L[0])
+		fx_add.draw_set_transform(o, L[1], Vector2(g["fc"] * bulk * L[2].x, bulk * L[2].y))
+		Data.draw_frame(fx_add, sh, g["f"], Color(eye_col.r * 0.55, eye_col.g * 0.45, eye_col.b * 0.4, g["a"] * 0.55))
+	fx_add.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	super._draw_add()
 
 func _draw() -> void:
 	_stun_stars(dazed)

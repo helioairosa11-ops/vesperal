@@ -42,6 +42,15 @@ func _ready() -> void:
 			steps += [[0.05, "room", rm], [0.05, "place", "3"], [0.15, "press", "right"], [0.5, "tap", "jump"], [0.5, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "attack"], [0.4, "release", "right"]]
 		steps.append([0.3, "quit", ""])
 		seq = "b_x"
+	elif seq.begins_with("exec_"):
+		# execução: atordoa o chefe, chega-se a ele e faz o contra-ataque
+		var id2 := seq.substr(5)
+		steps += [[0.4, "room", BOSS_ROOMS[id2]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		for k in 2:
+			steps += [[0.8, "stun", ""], [0.1, "release_dirs", ""], [0.05, "near_boss", ""], [0.05, "riposte_ready", ""], [0.0, "tap", "attack"], [0.12, "shot", "e%d_a" % k], [0.25, "shot", "e%d_b" % k], [0.5, "shot", "e%d_c" % k], [1.2, "noop", ""]]
+		steps.append([0.5, "quit", ""])
+		seq = "b_x"
 	elif seq == "vid_gemeos":
 		# vídeo: os dois gémeos lutam, o primeiro cai, fundem-se e o Gémeo Fundido ataca até morrer
 		steps += [[0.4, "room", BOSS_ROOMS["gemeos"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
@@ -520,6 +529,13 @@ func _process(delta: float) -> void:
 		"stun", "stun_light":
 			if w.boss and is_instance_valid(w.boss) and not w.boss.dead:
 				w.boss.atk = {}; w.boss.dazed = s[1] == "stun"; w.boss.do_stagger(2.4 if s[1] == "stun" else 0.8, true)
+		"riposte_ready":
+			w.player.riposte_t = 0.9
+		"near_boss":
+			if w.boss and is_instance_valid(w.boss):
+				var sd := -1.0 if w.player.cx < w.boss.cx else 1.0
+				w.player.pos.x = w.boss.cx + sd * (w.boss.size.x * 0.5 + 14.0) - w.player.size.x * 0.5
+				w.player.facing = int(-sd)
 		"noop":
 			pass
 		"parries":

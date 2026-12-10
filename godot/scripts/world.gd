@@ -100,11 +100,43 @@ func start(room_id: String) -> void:
 
 func _cam_zoom() -> void:
 	var vs := get_viewport().get_visible_rect().size
-	var z := vs.y / 360.0 * float(Settings.get_v("zoom"))
+	var z := vs.y / 360.0 * float(Settings.get_v("zoom")) * _punch_z
 	cam.zoom = Vector2(z, z)
+
+## câmara lenta (tempo real): golpes finais e momentos grandes
+var _slow_t := 0.0
+func slowmo(scale: float, real_dur: float) -> void:
+	Engine.time_scale = scale; _slow_t = maxf(_slow_t, real_dur)
+
+## a câmara aproxima-se de um ponto (golpe final num chefe) e volta sozinha
+var _punch_z := 1.0
+var _punch_t := 0.0
+var _punch_dur := 1.0
+var _punch_amt := 0.0
+var _punch_pos := Vector2.ZERO
+func cam_punch(p: Vector2, amt: float, real_dur: float) -> void:
+	_punch_pos = p; _punch_amt = amt; _punch_dur = real_dur; _punch_t = real_dur
+
+func _cinema_update(delta: float) -> void:
+	var real := delta / maxf(0.01, Engine.time_scale)
+	if _slow_t > 0:
+		_slow_t -= real
+		if _slow_t <= 0:
+			Engine.time_scale = 1.0
+	if _punch_t > 0:
+		_punch_t = maxf(0.0, _punch_t - real)
+		var k := _punch_t / maxf(0.01, _punch_dur)
+		# entra depressa, segura e solta devagar
+		var w := clampf((1.0 - k) / 0.15, 0.0, 1.0) * clampf(k / 0.45, 0.0, 1.0)
+		w = w * w * (3.0 - 2.0 * w)
+		_punch_z = 1.0 + _punch_amt * w
+		cam.position = cam.position.lerp(_punch_pos, 0.6 * w)
+	else:
+		_punch_z = 1.0
 
 # ------------------------------------------------------------------ salas
 func load_room(id: String, global_pos: Vector2) -> void:
+	Engine.time_scale = 1.0; _slow_t = 0.0; _punch_t = 0.0; _punch_z = 1.0
 	var _t0 := Time.get_ticks_usec()
 	call_deferred("_report_load", _t0, id)
 	if room:
@@ -447,6 +479,7 @@ func _process(delta: float) -> void:
 	var look: float = player.facing * 28.0
 	var pp: Vector2 = player.draw_anchor(player.size / 2.0)
 	cam.position = Vector2(pp.x + look, pp.y - 20)
+	_cinema_update(delta)
 	if shake_t > 0:
 		shake_t = maxf(0.0, shake_t - delta)
 		cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 6.0 * shake_t
