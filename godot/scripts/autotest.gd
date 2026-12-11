@@ -129,9 +129,9 @@ func _ready() -> void:
 			steps += [[0.3, "plog", "spam%d" % r]]
 		steps += [[0.3, "quit", ""]]
 		seq = "b_x"
-	elif seq == "walk_vael":
-		# o andar do Vael: o jogador longe, ela vem a andar
-		steps += [[0.4, "room", BOSS_ROOMS["vael"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+	elif seq.begins_with("walk_"):
+		# o andar de um chefe: o jogador longe, ele vem a andar
+		steps += [[0.4, "room", BOSS_ROOMS[seq.substr(5)]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
 		for i in 10: steps.append([0.35, "tap", "interact"])
 		steps += [[0.3, "near_boss", "230"], [0.0, "heal", ""], [0.0, "bcool", "5"], [0.3, "noop", ""]]
 		for i in 16: steps.append([0.033, "bshot", "w%02d" % i])
