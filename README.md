@@ -8,9 +8,9 @@
 
 | Sistema | Ficheiro |
 |---|---|
-| **Windows** — instalador | [Vesperal-0.22.0-instalador-windows.exe](https://github.com/helioairosa11-ops/vesperal/releases/download/v0.22.0/Vesperal-0.22.0-instalador-windows.exe) (160 MB) |
-| **Windows** — portátil (não instala nada, é só abrir) | [Vesperal-0.22.0-windows-portatil.exe](https://github.com/helioairosa11-ops/vesperal/releases/download/v0.22.0/Vesperal-0.22.0-windows-portatil.exe) (159 MB) |
-| **Android** | [Vesperal-0.22.0-android.apk](https://github.com/helioairosa11-ops/vesperal/releases/download/v0.22.0/Vesperal-0.22.0-android.apk) (86 MB) |
+| **Windows** — instalador | [Vesperal-0.23.0-instalador-windows.exe](https://github.com/helioairosa11-ops/vesperal/releases/download/v0.23.0/Vesperal-0.23.0-instalador-windows.exe) (160 MB) |
+| **Windows** — portátil (não instala nada, é só abrir) | [Vesperal-0.23.0-windows-portatil.exe](https://github.com/helioairosa11-ops/vesperal/releases/download/v0.23.0/Vesperal-0.23.0-windows-portatil.exe) (159 MB) |
+| **Android** | [Vesperal-0.23.0-android.apk](https://github.com/helioairosa11-ops/vesperal/releases/download/v0.23.0/Vesperal-0.23.0-android.apk) (86 MB) |
 
 Todas as versões estão em [Releases](https://github.com/helioairosa11-ops/vesperal/releases). No Windows, como o ficheiro não tem assinatura digital, pode aparecer "O Windows protegeu o computador": carrega em **Mais informações** e depois em **Executar mesmo assim**. No Android, deixa o telemóvel instalar apps de fontes desconhecidas quando ele pedir.
 
