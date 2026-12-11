@@ -20,7 +20,7 @@ func _def() -> Dictionary:
 	return D
 
 func _def_base() -> Dictionary:
-	return {"w": 30, "h": 66, "hp": 620, "music": "b_caedmon", "phases": [0.66, 0.33], "eye": Color("#bcd8ff"), "aggr": [1.9, 2.3, 2.7], "speed_mult": 1.8,
+	return {"art_smear": true, "w": 30, "h": 66, "hp": 620, "music": "b_caedmon", "phases": [0.66, 0.33], "eye": Color("#bcd8ff"), "aggr": [1.9, 2.3, 2.7], "speed_mult": 1.8,
 		"anim_map": {"cut2a": "atk_cut", "combo3a": "atk_cut", "combo3b": "atk_cut2b", "combo3c": "atk_cut"},
 		"attacks": {
 			"cut": {"wind": 0.55, "act": 0.13, "rec": 0.45, "dmg": 18, "tell": "white", "hb": [2, 10, 62, 70], "lunge": 120.0},
