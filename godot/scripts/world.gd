@@ -1259,18 +1259,9 @@ func _draw_props() -> void:
 		room.draw_plank_at(props_node, r.position.x, r.position.y, r.size.x)
 	for it3 in interactables:
 		if it3["t"] == "lever":
-			var lp: Vector2 = it3["p"]
-			props_node.draw_rect(Rect2(lp.x - 6, lp.y - 4, 12, 4), Color("#3a3438"))
-			var ang: float = 0.7 if it3["pulled"] else -0.7
-			var tip: Vector2 = lp + Vector2(sin(ang), -cos(ang)) * 16
-			props_node.draw_line(lp + Vector2(0, -3), tip, Color("#6a5a4a"), 2.0)
-			props_node.draw_circle(tip, 2.5, Color("#c8a050"))
+			_draw_prop_item("lever_down" if it3["pulled"] else "lever_up", it3["p"], ptex, S, pm)
 		elif it3["t"] == "shrine":
-			var sp: Vector2 = it3["p"]
-			props_node.draw_rect(Rect2(sp.x - 10, sp.y - 30, 20, 30), Color("#3a3238"))
-			props_node.draw_rect(Rect2(sp.x - 12, sp.y - 32, 24, 3), Color("#5a5058"))
-			if not GameState.flags.get(it3["id"], false):
-				props_node.draw_circle(sp + Vector2(0, -18), 3.0, Color("#c8d8ff"))
+			_draw_prop_item("shrine_empty" if GameState.flags.get(it3["id"], false) else "shrine", it3["p"], ptex, S, pm)
 	var gtex := Data.tex("res://art/sprites/grate.png")
 	for d in doors:
 		if d["k"] <= 0.01:
