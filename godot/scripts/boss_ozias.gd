@@ -19,9 +19,9 @@ func _def() -> Dictionary:
 			# Excomunhão: corrente de luz rente ao chão; se te apanha, ergue-te no ar e larga-te numa auréola
 			"excom": {"wind": 0.55, "act": 0.35, "rec": 0.7, "tell": "red", "sfx": "chime"},
 			# 2.ª fase — Mitra Partida: a mitra estilhaça-se e abrem-se asas de vitral (não leva dano)
-			"transform": {"anim": "blink", "wind": 0.8, "act": 0.6, "rec": 0.5, "tell": "", "sfx": "choir_hit"},
+			"transform": {"wind": 0.8, "act": 0.6, "rec": 0.5, "tell": "", "sfx": "choir_hit"},
 			# Cálice Derramado (só na 2.ª fase): chuva de gotas de luz em leque à frente dele
-			"chalice": {"anim": "orb", "wind": 0.6, "act": 1.2, "rec": 0.5, "tell": "", "sfx": "light"},
+			"chalice": {"wind": 0.6, "act": 1.2, "rec": 0.5, "tell": "", "sfx": "light"},
 		}}
 
 func _think_boss(dt: float) -> void:

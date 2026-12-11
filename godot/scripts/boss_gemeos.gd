@@ -17,12 +17,16 @@ func _def() -> Dictionary:
 			"attacks": {
 				"maul": {"wind": 0.8, "act": 0.15, "rec": 0.8, "dmg": 26, "tell": "red", "hb": [4, 0, 46, 40], "armor": true},
 				"sweep": {"wind": 0.65, "act": 1.25, "rec": 0.75, "tell": "red", "armor": true},
+				# Atropelo: baixa o ombro e carrega como um aríete até parar ou bater na parede
+				"charge": {"wind": 0.4, "act": 0.55, "rec": 0.45, "tell": "red", "sfx": "roar", "armor": true},
 			}}
 	return {"w": 26, "h": 60, "hp": 540, "music": "sb_gemeos", "phases": [], "sheet": "en_b_gemeo_a",
 		"attacks": {
 			"cut": {"wind": 0.3, "act": 0.1, "rec": 0.12, "dmg": 16, "tell": "white", "hb": [4, 6, 52, 28], "lunge": 190.0},
 			"cut2": {"wind": 0.2, "act": 0.1, "rec": 0.35, "dmg": 16, "tell": "white", "hb": [4, 4, 52, 32], "lunge": 190.0},
 			"dash": {"wind": 0.36, "act": 0.22, "rec": 0.4, "dmg": 18, "tell": "white", "hb": [0, 10, 48, 20], "lunge": 520.0},
+			# Tesoura: salta a girar a espada por cima da cabeça e cai a cortar a direito
+			"leap": {"wind": 0.5, "act": 0.16, "rec": 0.5, "dmg": 20, "tell": "red", "sfx": "swing_heavy", "hb": [0, 0, 56, 50], "lunge": 150.0},
 		}}
 
 func setup_boss(id: String, d: Dictionary) -> void:
@@ -73,11 +77,19 @@ func _think_boss(dt: float) -> void:
 		if cool > 0 or _waiting():
 			# o das lâminas nunca fica parado: ronda a protagonista depressa, à distância de bote
 			walk(facing if d > 80 else (-facing if d < 46 else (facing if int(t * 1.3) % 2 == 0 else -facing)), 95, dt); return
-		attack("cut" if d < 60 else "dash")
+		if d < 60:
+			attack("cut")
+		elif d < 170 and randf() < 0.35:
+			attack("leap")
+		else:
+			attack("dash")
 	else:
 		if cool > 0 or _waiting():
 			walk(facing if d > 60 else 0, 40, dt); return
-		attack("sweep" if d < 130 and randf() < 0.45 else "maul")
+		if d > 140 and randf() < 0.4:
+			attack("charge")
+		else:
+			attack("sweep" if d < 130 and randf() < 0.45 else "maul")
 
 func _act(nm: String, _s: Dictionary) -> void:
 	match nm:
@@ -87,12 +99,29 @@ func _act(nm: String, _s: Dictionary) -> void:
 			_brother_hit(front(4, 0, 46, 40), 70, 2.4)
 		"sweep":
 			whirl_dir = facing; whirl_n = -1
+		"leap":
+			world.shake(0.35); world.audio.sfx("crush", 0.7)
+			world.fx.sparks_fx(cx + facing * 30, bottom - 3, 12, facing, {"speed": 260.0})
+			world.fx.dust(Vector2(cx + facing * 30, bottom - 2), 10)
 
 func _dur(nm: String, _s: Dictionary, _dt: float) -> void:
+	if nm == "leap" and atk["phase"] == "wind" and on_ground and atk["t"] > 0.12:
+		vel.y = -250.0; vel.x = facing * 120.0
+	if nm == "charge":
+		vel.x = facing * (340.0 if enraged else 300.0)
+		var rc := Rect2(cx - 20, bottom - 52, 44, 50)
+		attack_boxes.append({"rect": rc, "dmg": 20.0, "id": atk["id"], "unblockable": true, "parryable": false, "knock": 260.0, "src": self})
+		_brother_hit(rc, 50, 1.8)
+		if int(atk["t"] / 0.14) != int((atk["t"] - _dt) / 0.14):
+			world.fx.dust(Vector2(cx - facing * 10, bottom - 2), 4); world.audio.sfx("step_heavy", 0.6)
+		if wall_ahead(facing):
+			# bate na parede e fica tonto
+			atk["t"] = 99.0; world.shake(0.6); world.audio.sfx("crush"); stagger = 1.4
+		return
 	if nm == "sweep":
 		var n := int(atk["t"] / 0.32)
 		vel.x = whirl_dir * (175.0 if enraged else 140.0)
-		facing = (-1 if int(atk["t"] / 0.16) % 2 else 1) * whirl_dir
+		facing = whirl_dir
 		var r := Rect2(cx - 44, bottom - 40, 88, 36)
 		attack_boxes.append({"rect": r, "dmg": 16.0, "id": atk["id"] * 10 + n, "unblockable": true, "parryable": false, "knock": 200.0, "src": self})
 		if n != whirl_n:

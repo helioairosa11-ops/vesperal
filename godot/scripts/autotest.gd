@@ -160,8 +160,8 @@ func _ready() -> void:
 		# vídeo: os dois gémeos lutam, o primeiro cai, fundem-se e o Gémeo Fundido ataca até morrer
 		steps += [[0.4, "room", BOSS_ROOMS["gemeos"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
 		for i in 10: steps.append([0.35, "tap", "interact"])
-		for a in ["cut", "maul", "dash", "sweep"]:
-			steps += [[0.2, "face_boss", ""], [0.2, "release_dirs", ""], [0.1, "boss_attack", a], [0.5, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "jump"], [0.4, "tap", "attack"], [0.4, "tap", "parry"]]
+		for a in ["cut", "maul", "leap", "sweep", "dash", "charge"]:
+			steps += [[0.0, "heal", ""], [0.2, "face_boss", ""], [0.2, "release_dirs", ""], [0.1, "boss_attack", a], [0.3, "shot", "g_" + a], [0.2, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "jump"], [0.4, "tap", "attack"], [0.4, "tap", "parry"]]
 		steps += [[0.3, "tap", "attack"], [0.1, "boss_hp", "0"], [2.4, "noop", ""]]
 		for a in ["cut", "slam", "whirl", "charge", "slam", "cut"]:
 			steps += [[0.2, "face_boss", ""], [0.2, "release_dirs", ""], [0.1, "boss_attack", a], [0.5, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "jump"], [0.4, "tap", "attack"], [0.4, "tap", "parry"]]
@@ -636,7 +636,11 @@ func _process(delta: float) -> void:
 					a.die()
 		"boss_attack":
 			if w.boss and is_instance_valid(w.boss) and not w.boss.dead:
-				w.boss.atk = {}; w.boss.stagger = 0; w.boss.face(); w.boss.attack(s[2])
+				var bb = w.boss
+				# os gémeos: o golpe pode ser do irmão
+				if not bb.K["attacks"].has(s[2]) and "partner" in bb and bb.partner != null and is_instance_valid(bb.partner) and bb.partner.K["attacks"].has(s[2]):
+					bb = bb.partner
+				bb.atk = {}; bb.stagger = 0; bb.face(); bb.attack(s[2])
 		"boss_hp":
 			if w.boss and is_instance_valid(w.boss):
 				w.boss.hp = w.boss.max_hp * float(s[2])
