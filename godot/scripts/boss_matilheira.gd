@@ -16,7 +16,7 @@ var ramp_hint := false
 
 func _def() -> Dictionary:
 	return {"w": 70, "h": 46, "hp": 620, "music": "sb_matilheira", "phases": [0.5], "eye": Color("#ff8030"),
-		"anim_map": {"rampage": "move"},
+		"anim_map": {"rampage": "move"}, "art_smear": true,
 		"attacks": {
 			"lunge": {"wind": 0.5, "act": 0.3, "rec": 0.55, "dmg": 18, "tell": "", "sfx": "whip", "lunge": 380.0, "hb": [18, 6, 44, 40]},
 			"bite": {"wind": 0.32, "act": 0.14, "rec": 0.25, "dmg": 14, "tell": "white", "sfx": "whip", "hb": [24, 14, 34, 32], "lunge": 60.0},
