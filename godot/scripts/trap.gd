@@ -23,6 +23,13 @@ var cyc := -1
 var cyc_id := 0
 var last_ph := 0.0
 var once := {}
+## arte em pixel art (art/sprites/traps.png), 1 píxel = 1 unidade do mundo
+const ART := {"blade": [0, 0, 32, 30], "bell": [34, 0, 24, 31], "censer": [60, 0, 14, 24], "crusher": [76, 0, 36, 23], "grate": [114, 0, 36, 24], "dart": [152, 0, 16, 14], "spear": [170, 0, 40, 7], "thorns": [212, 0, 8, 19], "bones": [222, 0, 8, 18], "vent": [232, 0, 18, 7]}
+const TEX := preload("res://art/sprites/traps.png")
+
+func _art(n: String, r: Rect2) -> void:
+	var a: Array = ART[n]
+	draw_texture_rect_region(TEX, r, Rect2(a[0], a[1], a[2], a[3]))
 
 func setup(d: Dictionary) -> void:
 	k = d["k"]; mech = MECH.get(k, k); tx = int(d["x"]); ty = int(d["y"])
@@ -164,29 +171,14 @@ func _draw() -> void:
 				draw_rect(Rect2(q - Vector2(1, 1), Vector2(2, 2)), iron if i % 2 == 0 else edge)
 			draw_rect(Rect2(piv - Vector2(3, 2), Vector2(6, 4)), dark)
 			draw_set_transform(b, -ang, Vector2.ONE)
-			if k == "bell":
-				# sino de bronze com verdete, como os do campanário
-				var pts := PackedVector2Array([Vector2(-5, -13), Vector2(5, -13), Vector2(8, -6), Vector2(10, 3), Vector2(15, 9), Vector2(-15, 9), Vector2(-10, 3), Vector2(-8, -6)])
-				draw_colored_polygon(pts, Color("#3e5046"))
-				draw_colored_polygon(PackedVector2Array([Vector2(-4, -12), Vector2(-1, -12), Vector2(-3, 2), Vector2(-8, 7), Vector2(-9, 3)]), Color("#6a8a76"))
-				draw_polyline(pts + PackedVector2Array([pts[0]]), Color("#141a16"), 1.0)
-				draw_rect(Rect2(-14, 7, 28, 2), Color("#8a9a70"))
-				draw_rect(Rect2(-3, -16, 6, 3), Color("#2a2a26"))
-				draw_circle(Vector2(0, 11), 2.0, Color("#2a2a26"))
-			elif k == "censer":
-				draw_circle(Vector2(0, 4), 7.0, Color("#7a6040")); draw_circle(Vector2(0, 4), 7.0, Color("#2a2018"), false, 1.0)
-				draw_rect(Rect2(-5, 1, 10, 2), Color("#ffb060")); draw_rect(Rect2(-2, -4, 4, 3), Color("#5a4630"))
-			else:
-				var pts := PackedVector2Array([Vector2(-16, -2), Vector2(16, -2), Vector2(12, 6), Vector2(0, 9), Vector2(-12, 6)])
-				draw_colored_polygon(pts, iron)
-				draw_polyline(PackedVector2Array([Vector2(-12, 6), Vector2(0, 9), Vector2(12, 6)]), hi, 1.0)
-				draw_rect(Rect2(-3, -6, 6, 5), dark)
+			var nm: String = k if k in ["bell", "censer"] else "blade"
+			var a: Array = ART[nm]
+			var fy: float = {"blade": 0.35, "bell": 0.55, "censer": 0.35}[nm]
+			_art(nm, Rect2(-a[2] / 2.0, -a[3] * fy, a[2], a[3]))
 			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 		"erupt":
 			if k == "vent":
-				draw_rect(Rect2(1, T - 4, T - 2, 4), dark)
-				for i in 4:
-					draw_rect(Rect2(3 + i * 4, T - 3, 2, 2), Color("#ff6010") if state != "idle" else Color("#3a2018"))
+				_art("vent", Rect2(1, T - 7, 18, 7))
 				if state == "fire":
 					# coluna de fogo viva a sair da grelha
 					var h := length * T
@@ -200,36 +192,23 @@ func _draw() -> void:
 				if ext > 0:
 					var h := length * T * ext
 					for i in 3:
-						var x := 3.0 + i * 6.0
-						draw_colored_polygon(PackedVector2Array([Vector2(x, T), Vector2(x + 5, T), Vector2(x + 2.5, T - h)]), c1)
-						draw_line(Vector2(x + 2.5, T - h), Vector2(x + 5, T), c2, 1.0)
+						_art(k, Rect2(1.0 + i * 6.0, T - h, 6, h))
 		"thrust":
 			draw_rect(Rect2(0 if dir > 0 else T - 4, cy - pos.y - 5, 4, 10), dark)
 			if ext > 0:
 				var L := length * T * ext
 				var x0 := 0.0 if dir > 0 else T
 				for yy in [-3.0, 3.0]:
-					draw_line(Vector2(x0, T / 2 + yy), Vector2(x0 + dir * L, T / 2 + yy), Color("#5a4a3a"), 2.0)
-					draw_colored_polygon(PackedVector2Array([Vector2(x0 + dir * L, T / 2 + yy - 2), Vector2(x0 + dir * (L + 6), T / 2 + yy), Vector2(x0 + dir * L, T / 2 + yy + 2)]), edge)
+					_art("spear", Rect2(x0, T / 2 + yy - 2.5, dir * (L + 6), 5))
 		"crush":
 			var hy := head_y - pos.y
 			draw_rect(Rect2(T / 2 - 2, -4, 4, hy + 4), iron)
 			if k == "grate":
-				for i in 5:
-					draw_rect(Rect2(-8 + i * 8, hy - 6, 2, 22), iron)
-				draw_rect(Rect2(-8, hy, T + 16, 2), edge); draw_rect(Rect2(-8, hy + 14, T + 16, 2), edge)
-				for i in 5:
-					draw_colored_polygon(PackedVector2Array([Vector2(-8 + i * 8, hy + 16), Vector2(-6 + i * 8, hy + 16), Vector2(-7 + i * 8, hy + 20)]), hi)
+				_art("grate", Rect2(-8, hy - 4, 36, 24))
 			else:
-				draw_rect(Rect2(-8, hy, T + 16, 16), iron)
-				draw_rect(Rect2(-8, hy, T + 16, 2), edge)
-				draw_rect(Rect2(-8, hy + 14, T + 16, 2), dark)
-				for i in 3:
-					draw_rect(Rect2(-4 + i * 10, hy + 5, 4, 4), dark)
+				_art("crusher", Rect2(-8, hy - 7, 36, 23))
 		"dart":
-			draw_rect(Rect2(2, 5, T - 4, T - 10), iron)
-			draw_rect(Rect2((T - 4) if dir > 0 else 0, T / 2 - 2, 4, 4), dark)
-			draw_rect(Rect2(4, 7, T - 8, 1), edge)
+			_art("dart", Rect2(2, 3, 16, 14) if dir > 0 else Rect2(18, 3, -16, 14))
 		"beam":
 			draw_rect(Rect2(3, 0, T - 6, 4), Color("#a08a50"))
 			if state == "warn":
