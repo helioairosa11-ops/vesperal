@@ -8,7 +8,7 @@ var whirl_n := -1
 var _fx_done := {}
 
 func _def() -> Dictionary:
-	return {"w": 44, "h": 92, "hp": 680, "music": "sb_gemeos", "phases": [], "sheet": "en_b_gemeos_fused",
+	return {"art_smear": true, "w": 44, "h": 92, "hp": 680, "music": "sb_gemeos", "phases": [], "sheet": "en_b_gemeos_fused",
 		"aggr": [1.8, 2.1, 2.4], "speed_mult": 1.3,
 		"attacks": {
 			"cut": {"wind": 0.42, "act": 0.12, "rec": 0.38, "dmg": 22, "tell": "white", "hb": [4, 14, 74, 44], "lunge": 210.0},
