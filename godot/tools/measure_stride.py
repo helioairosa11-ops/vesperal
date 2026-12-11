@@ -1,5 +1,5 @@
 """Mede a passada de cada animação de andar (unidades do mundo por ciclo) seguindo o pé apoiado no chão.
-Uso: python3 tools/measure_stride.py [--write] [chaves...]"""
+Uso: python3 tools/measure_stride.py [--write] [--weights] [chaves...]"""
 import json, sys
 import numpy as np
 from PIL import Image
@@ -18,7 +18,7 @@ def profiles(v, sh, frames, S):
         out.append(wx)
     return out
 
-def stride(v, sh, frames, S):
+def stride(v, sh, frames, S, per=None):
     pr = profiles(v, sh, frames, S); n = len(pr); tot = 0.0; used = 0
     grid = np.arange(-80, 80, 0.25)
     def hist(wx): 
@@ -31,6 +31,7 @@ def stride(v, sh, frames, S):
             sc = (ha[sh_:] * hb[:len(hb) - sh_]).sum() if sh_ else (ha * hb).sum()
             if sc > best: best, bs = sc, sh_
         tot += bs * 0.25; used += 1
+        if per is not None: per.append(bs * 0.25)
     return tot * n / max(1, used)
 
 if __name__ == '__main__':
@@ -41,7 +42,11 @@ if __name__ == '__main__':
         m = v['anims'].get('move')
         if not m or len(m['frames']) < 4: continue
         sh = np.array(Image.open(f'art/sprites/{k}.png').convert('RGBA'))
-        st = stride(v, sh, m['frames'], v['scale'])
-        print(f"{k:22s} actual={m.get('stride')} medida={st:.1f} fps={m.get('fps')} n={len(m['frames'])}")
+        per = []
+        st = stride(v, sh, m['frames'], v['scale'], per)
+        print(f"{k:22s} actual={m.get('stride')} medida={st:.1f} fps={m.get('fps')} n={len(m['frames'])} passos={[round(x,1) for x in per]}")
         if write and st > 4: m['stride'] = round(st, 1)
+        # --weights: cada quadro dura o que o pé apoiado anda nele (mínimo 3 para não sumir)
+        if '--weights' in sys.argv and len(per) == len(m['frames']):
+            m['w'] = [round(max(3.0, x), 1) for x in per]
     if write: json.dump(d, open('data/sprites.json', 'w'), separators=(',', ':'))
