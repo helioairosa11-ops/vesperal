@@ -245,7 +245,7 @@ func _ready() -> void:
 	elif seq.begins_with("bgshots_"):
 		# fotografa as salas de uma região (bgshots_r1) para ver o fundo
 		for rm in Data.rooms.keys():
-			if String(rm).begins_with(seq.substr(8) + "_"):
+			if String(rm).begins_with(seq.substr(8) + "_") or String(Data.rooms[rm].get("region", "")) == seq.substr(8):
 				steps += [[0.05, "room", rm], [0.05, "place", "6"], [0.6, "shot", "bg_" + rm]]
 		steps.append([0.3, "quit", ""])
 		seq = "b_x"
