@@ -242,6 +242,13 @@ func _ready() -> void:
 			steps += [[0.05, "room", rp[0]], [0.05, "place", rp[1]], [0.9, "shot", rp[0]]]
 		steps.append([0.3, "quit", ""])
 		seq = "b_x"
+	elif seq.begins_with("bgshots_"):
+		# fotografa as salas de uma região (bgshots_r1) para ver o fundo
+		for rm in Data.rooms.keys():
+			if String(rm).begins_with(seq.substr(8) + "_"):
+				steps += [[0.05, "room", rm], [0.05, "place", "6"], [0.6, "shot", "bg_" + rm]]
+		steps.append([0.3, "quit", ""])
+		seq = "b_x"
 	elif seq == "allrooms":
 		# carrega todas as salas, anda um pouco e ataca: apanha erros de script em qualquer sala
 		for rm in Data.rooms.keys():
