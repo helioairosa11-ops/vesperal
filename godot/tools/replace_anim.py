@@ -1,5 +1,5 @@
 """Troca só uma animação de uma folha que já existe (o resto fica igual), a partir de uma tira nova (fundo já tirado).
-Uso: python3 tools/replace_anim.py <chave> <animação> <tira.png> <nquadros> [--h ALTURA_DE_PE_NA_TIRA] [--scale K]
+Uso: python3 tools/replace_anim.py <chave> <animação> <tira.png> <nquadros> [--h ALTURA_DE_PE_NA_TIRA] [--scale K] [--first I --take N]
 Os quadros novos vão para baixo da folha; ficam à altura no mundo do quadro parado e com a âncora nos pés."""
 import json, sys
 import numpy as np
@@ -18,6 +18,8 @@ a0 = np.array(sheet)[f0['y']:f0['y'] + f0['h'], f0['x']:f0['x'] + f0['w'], 3] > 
 yy = np.nonzero(a0)[0]
 H_units = (yy.max() - yy.min() + 1) / f0.get('s', S0)
 fr = split(strip, n)
+if 'first' in opt or 'take' in opt:   # só parte dos quadros da tira
+    f0i = int(opt.get('first', 0)); fr = fr[f0i:f0i + int(opt.get('take', len(fr)))]
 hmed = opt.get('h') or float(np.median([c.shape[0] for c, *_ in fr]))
 S = max(4.0, f0.get('s', S0))
 k = S * H_units / hmed * opt.get('scale', 1.0)
