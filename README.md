@@ -1,5 +1,7 @@
 # Vesperal: A Última Chama
 
+![Vesperal: A Última Chama](assets/ui/cover.jpg)
+
 > **Versão em desenvolvimento.** O jogo ainda não está terminado: falta o teste completo de uma partida do início ao fim (no computador e no telemóvel) e os últimos acertos de dificuldade e de fluidez.
 
 ## Descarregar o jogo (versão de teste)
