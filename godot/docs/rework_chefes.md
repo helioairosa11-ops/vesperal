@@ -36,3 +36,17 @@ Pendentes de cenário que entram entre chefes: armadilhas (sino, lâmina, incens
 fundo da área inicial (castelo com construções), santuário da Ione (fundo e animações), andar dos zombies magros.
 
 Inimigos: os cães da Muralha foram trocados por corvos (feito).
+
+## Andares novos (feito, 11/12)
+Gémeos A/B, Hilde, Caedmon (uma espada), Corvin, Autómato, Sineiro, Aldric e Coveiro: andar de 8 quadros de lado
+(contacto, apoio, passagem, impulso) com o desenho do chefe como referência no Gemini; tools/replace_anim.py,
+tools/anchor_head.py e tools/measure_stride.py --weights. Falta: Coveiro fase 2 (a arder).
+
+## Lista do Hélio (11/12) — a fazer quando o Gemini renovar
+1. Golpes desenhados de todos os chefes, ao nível da Vael (animações de golpe, não só o andar): começar pelo Caedmon
+   (uma espada, escudo animado a aparar/empurrar), depois Gémeos, Hilde, Autómato, Corvin, Sineiro, Coveiro, Aldric.
+2. Fases: cada chefe com 2.ª fase própria (ver tabela acima).
+3. Cenários de fundo: área inicial (castelo com construções, como no Blasphemous) — hoje não combina nada;
+   santuário da Ione; rever os fundos de todas as zonas.
+4. Rever o jogo todo à procura de objetos/adereços que não são pixel art e trocá-los por pixel art.
+5. Armadilhas em pixel art (sino, lâmina, incensário, espinhos, ossos).
