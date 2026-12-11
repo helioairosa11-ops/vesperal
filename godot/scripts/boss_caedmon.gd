@@ -38,7 +38,15 @@ func _def_base() -> Dictionary:
 func exposed() -> bool:
 	return broken > 0 or super.exposed()
 
+## 3.ª fase: o pavês estilhaça-se e ele luta de espada a duas mãos (folha en_b_caedmon_noshield)
+var shieldless := false
+var shatter_t := 0.0
+const SHATTER := 1.2
+
 func _think_boss(dt: float) -> void:
+	if shatter_t > 0:
+		shatter_t -= dt; vel.x = 0; atk = {}
+		return
 	if block_t > 0:
 		block_t -= dt
 	if broken > 0:
@@ -51,7 +59,7 @@ func _think_boss(dt: float) -> void:
 		return
 	face()
 	var d := absf(dx())
-	guarding = true
+	guarding = not shieldless
 	if cool > 0:
 		walk(facing if d > 70 else (-facing if d < 40 else 0), 85, dt); return
 	if d > 110:
@@ -64,6 +72,8 @@ func _think_boss(dt: float) -> void:
 		attack("cut" if r < 0.6 else "cut2a")
 	elif phase == 1:
 		attack("cut2a" if r < 0.35 else ("feint" if r < 0.6 else ("combo3a" if r < 0.85 else "bash")))
+	elif shieldless:
+		attack("combo3a" if r < 0.35 else ("thrust" if r < 0.6 else ("cut2a" if r < 0.85 else "feint")))
 	else:
 		# na última fase a saraivada também entra na roda
 		if r < 0.12 and d > 50:
@@ -72,7 +82,13 @@ func _think_boss(dt: float) -> void:
 			attack("combo3a" if r < 0.3 else ("thrust" if r < 0.48 else ("feint" if r < 0.66 else ("cut2a" if r < 0.84 else "bash"))))
 
 func _on_phase(p: int) -> void:
-	# ao entrar nas fases 2 e 3 ergue o pavês e chama a saraivada
+	if p >= 2 and not shieldless and Data.sprites.has("en_b_caedmon_noshield"):
+		shieldless = true; shatter_t = SHATTER; atk = {}; broken = 0.0; guarding = false
+		sh = Data.sheet("en_b_caedmon_noshield")
+		world.audio.sfx("shield"); world.audio.sfx("hit_metal"); world.shake(0.5)
+		world.fx.burst(Vector2(cx + facing * 12, cy), 22, Color("#ff9a40"), 160.0, true)
+		return
+	# ao entrar na fase 2 ergue o pavês e chama a saraivada
 	if p >= 1:
 		atk = {}; cool = 0.0
 		attack("volley")
@@ -111,6 +127,10 @@ func _dur(nm: String, _s: Dictionary, dt: float) -> void:
 
 ## escudo absoluto: com a postura inteira, o golpe é aparado no pavês
 func _hit_boss(b: Dictionary) -> Variant:
+	if shatter_t > 0:
+		return false
+	if shieldless:
+		return null
 	if broken > 0:
 		var mult := 1.6 if b.get("kind", "") == "riposte" else 1.0
 		var b2 := b.duplicate(); b2["dmg"] = b["dmg"] * mult
@@ -142,6 +162,8 @@ func _parried() -> bool:
 	return true
 
 func _anim_state() -> Dictionary:
+	if shatter_t > 0:
+		return {"anim": "transform", "idx": minf((1.0 - shatter_t / SHATTER) * 6.0, 5.95)}
 	if broken > 0:
 		return {"anim": "broken"}
 	if block_t > 0 and atk.is_empty():

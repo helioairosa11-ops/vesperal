@@ -167,6 +167,15 @@ func _ready() -> void:
 			steps += [[0.2, "face_boss", ""], [0.2, "release_dirs", ""], [0.1, "boss_attack", a], [0.5, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "jump"], [0.4, "tap", "attack"], [0.4, "tap", "parry"]]
 		steps += [[0.3, "boss_hp", "0"], [3.2, "noop", ""], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "caed_p3":
+		# Caedmon: entra na 3.ª fase, o pavês estilhaça-se e passa à espada a duas mãos
+		steps += [[0.4, "room", BOSS_ROOMS["caedmon"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 10: steps.append([0.35, "tap", "interact"])
+		steps += [[1.0, "boss_hp", "0.5"], [3.5, "noop", ""], [0.3, "boss_hp", "0.2"], [0.4, "shot", "c1"], [0.4, "shot", "c2"], [0.5, "shot", "c3"]]
+		for a in ["combo3a", "thrust"]:
+			steps += [[0.2, "face_boss", ""], [0.1, "boss_attack", a], [0.5, "shot", "ca_" + a], [0.5, "shot", "cb_" + a], [0.5, "tap", "dodge"]]
+		steps += [[1.5, "shot", "c9"], [0.3, "quit", ""]]
+		seq = "b_x"
 	elif seq == "fuse":
 		# Gémeos: derruba o primeiro, vê a fusão e os golpes do Gémeo Fundido
 		steps += [[0.4, "room", BOSS_ROOMS["gemeos"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
