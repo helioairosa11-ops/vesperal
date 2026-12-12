@@ -60,6 +60,9 @@ func _ready() -> void:
 		for i in 4: steps += [[0.7, "shot", "k6_%d" % i], [0.1, "tap", "interact"]]
 		steps += [[0.6, "shot", "k7_card"], [1.2, "shot", "k8_card"], [2.0, "shot", "k9_card"], [1.5, "shot", "k10_reward"], [0.5, "quit", ""]]
 		seq = "b_x"
+	elif seq == "belfry":
+		# subir do campanário (r1_belfry) para a escadaria da torre (r5_stairs) com salto duplo
+		steps = [[0.6, "room", "r1_belfry"], [0.1, "abil", "double,dash,wall"], [0.1, "tpos", "15,4"], [0.4, "poslog", "start"], [0.0, "press", "jump"], [0.22, "release", "jump"], [0.05, "press", "jump"], [0.1, "poslog", "dj"], [0.25, "poslog", "peak"], [0.3, "release", "jump"], [0.6, "poslog", "end"], [0.0, "shot", "bf1"]]
 	elif seq == "heavy":
 		# golpe pesado normal, depois carregado contra a parede rachada da Fossa; a seguir a forja do Hrolf
 		steps = [[0.6, "room", "r1_wake"], [0.1, "place", "4"], [0.1, "forge_kit", ""], [0.2, "face_left", ""], [0.0, "tap", "heavy"], [0.15, "shot", "h1_wind"], [0.25, "shot", "h2_act"], [0.6, "blade_log", ""],
@@ -632,6 +635,15 @@ func _process(delta: float) -> void:
 			GameState.abilities["forge"] = true; GameState.give("ash_steel", 3); GameState.ash = 5000
 		"face_left":
 			w.player.facing = -1
+		"tpos":
+			var xy: PackedStringArray = String(s[2]).split(",")
+			w.player.pos = Vector2(float(xy[0]) * 20.0 + 4.0, float(xy[1]) * 20.0 - w.player.size.y)
+			w.player.vel = Vector2.ZERO
+		"abil":
+			for a in String(s[2]).split(","):
+				GameState.abilities[a] = true
+		"poslog":
+			log_lines.append("%s room=%s pos=(%d,%d) vy=%d ground=%s" % [s[2], w.room.id, w.player.cx, w.player.bottom, w.player.vel.y, w.player.on_ground])
 		"met_hrolf":
 			GameState.flags["q_hrolf"] = 1
 		"talk":

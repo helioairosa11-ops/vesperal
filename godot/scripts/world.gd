@@ -1161,7 +1161,10 @@ func _check_exit() -> void:
 	if boss_active:
 		return
 	# como no jogo web: escurece 0,07 s, troca de sala, e clareia 0,12 s com a protagonista a continuar o movimento
-	transition = {"t": 0.0, "phase": "out", "to": nb, "entry": bottom_g, "vel": player.vel}
+	var up := c.y < 0
+	if up:
+		bottom_g.y -= 4.0
+	transition = {"t": 0.0, "phase": "out", "to": nb, "entry": bottom_g, "vel": player.vel, "up": up}
 
 func _update_transition(dt: float) -> void:
 	var trn := transition
@@ -1173,8 +1176,9 @@ func _update_transition(dt: float) -> void:
 			var v: Vector2 = trn["vel"]
 			load_room(trn["to"], trn["entry"])
 			player.vel = v
-			if v.y < 0:
-				player.vel.y = minf(v.y, -500.0) if player.cy < 40 else v.y
+			# a sair pelo teto, um impulso para chegar ao chão da sala de cima (game.checkExit do jogo web)
+			if trn.get("up", false):
+				player.vel.y = minf(v.y, -500.0)
 			player.action = keep
 			trn["phase"] = "in"; trn["t"] = 0.0
 			GameState.room = room.id
