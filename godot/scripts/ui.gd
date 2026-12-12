@@ -910,6 +910,10 @@ func _inv_build(p: Dictionary) -> void:
 			for wid in st.weapons:
 				var w: String = wid
 				var e := {"id": "w_" + w, "equipped": st.weapon_id == w}
+				if w == "desperto":
+					var bd: float = st.blade_dmg()
+					e["name"] = Data.t("sword_name", {"n": st.blade})
+					e["desc"] = Data.t("sword_desc") + "\n\n" + Data.t("stat_damage", {"n": roundi(bd)}) + "\n" + Data.t("stat_heavy", {"n": roundi(bd * 2.1)})
 				if st.weapon_id != w:
 					e["act"] = func(): st.weapon_id = w; Audio.sfx("equip"); _inv_build(p)
 				out.append(e)

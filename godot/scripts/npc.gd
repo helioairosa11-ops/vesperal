@@ -141,6 +141,17 @@ func _talk_hrolf() -> void:
 		_say([H.call("hrolf_meet1"), H.call("hrolf_meet2"), H.call("hrolf_meet3")], [], func(_c):
 			GameState.flags["q_hrolf"] = 1; GameState.save())
 		return
+	# a decisão: o que dizer sobre a Hilde (npcs.js)
+	if GameState.has("hilde_hammer") and q < 50:
+		_say([H.call("hrolf_hammer1"), H.call("hrolf_hammer2")], ["opt_truth", "opt_lie"], func(c = 0):
+			GameState.take("hilde_hammer")
+			if c == 0:
+				GameState.flags["q_hrolf"] = 50; GameState.flags["hrolf_told"] = "truth"
+				_say([H.call("hrolf_truth1"), H.call("hrolf_truth2"), H.call("hrolf_truth3")], [], func(_c2): _got("r_hilde_blade"))
+			else:
+				GameState.flags["q_hrolf"] = 60; GameState.flags["hrolf_told"] = "lie"
+				_say([H.call("hrolf_lie1"), H.call("hrolf_lie2")], [], func(_c2): _leave()))
+		return
 	# o cálice de Ozias: o Hrolf remenda-o (condição do segundo final)
 	if GameState.has("chalice") and not GameState.has("chalice_mended"):
 		_say([H.call("hrolf_chalice1"), H.call("hrolf_chalice2")], ["opt_mend", "opt_not_now"], func(c = 0):
@@ -148,7 +159,32 @@ func _talk_hrolf() -> void:
 				GameState.take("chalice")
 				_got("chalice_mended"); world.audio.sfx("crush"))
 		return
-	_say([H.call("hrolf_idle" if Data.has_key("hrolf_idle") else "hrolf_meet3")])
+	# forja: até +3 sozinho; +5 depois de saber a verdade sobre a mestra
+	var max_lv := 5 if q == 50 else 3
+	var greet := "hrolf_greet_after" if q == 50 else ("hrolf_greet_wait" if GameState.bosses.get("hilde", false) else "hrolf_greet")
+	_say([H.call(greet)], ["opt_upgrade", "opt_talk", "opt_leave"], func(c = 2):
+		if c == 0:
+			_smith(max_lv)
+		elif c == 1:
+			_say([H.call("hrolf_lore_after" if q == 50 else ("hrolf_lore2" if GameState.bosses.get("caedmon", false) else "hrolf_lore1"))]))
+
+## forja do Hrolf (Menus.smith): tempera a lâmina com Aço Cinzento e cinza
+func _smith(max_lv: int) -> void:
+	var lv: int = GameState.blade
+	var C: Array = GameState.UPGRADE_COST
+	if lv >= max_lv or lv >= C.size():
+		_say([{"s": "npc_hrolf", "k": "smith_max" if lv >= C.size() else "smith_cap"}]); return
+	var cost: Array = C[lv]
+	var line := {"s": "smith_title", "k": "smith_text", "p": {"lvl": lv, "next": lv + 1, "steel": cost[0], "ash": cost[1], "have": GameState.count("ash_steel"), "hash": GameState.ash}}
+	_say([line], ["smith_upgrade", "back"], func(c = 1):
+		if c != 0:
+			return
+		if GameState.count("ash_steel") < int(cost[0]) or GameState.ash < int(cost[1]):
+			world.audio.sfx("ui_back"); world.toast(Data.t("msg_no_materials")); return
+		GameState.take("ash_steel", int(cost[0])); GameState.ash -= int(cost[1]); GameState.blade += 1
+		world.audio.sfx("crush"); world.audio.sfx("pickup_big")
+		world.toast(Data.t("msg_upgraded", {"n": GameState.blade})); GameState.save()
+		_smith(max_lv))
 
 # ------------------------------------------------------------------ desenho (sheetDraw)
 # ------------------------------------------------------------------ MAREN (npcs.js N.maren): vendedora; irmã de Teodoro

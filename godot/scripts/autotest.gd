@@ -60,6 +60,15 @@ func _ready() -> void:
 		for i in 4: steps += [[0.7, "shot", "k6_%d" % i], [0.1, "tap", "interact"]]
 		steps += [[0.6, "shot", "k7_card"], [1.2, "shot", "k8_card"], [2.0, "shot", "k9_card"], [1.5, "shot", "k10_reward"], [0.5, "quit", ""]]
 		seq = "b_x"
+	elif seq == "heavy":
+		# golpe pesado normal, depois carregado contra a parede rachada da Fossa; a seguir a forja do Hrolf
+		steps = [[0.6, "room", "r1_wake"], [0.1, "place", "4"], [0.1, "forge_kit", ""], [0.2, "face_left", ""], [0.0, "tap", "heavy"], [0.15, "shot", "h1_wind"], [0.25, "shot", "h2_act"], [0.6, "blade_log", ""],
+			[0.0, "place", "3"], [0.05, "face_left", ""], [0.0, "press", "heavy"], [0.5, "shot", "h3_charge"], [0.5, "release", "heavy"], [0.2, "shot", "h4_break"], [0.8, "blade_log", ""], [0.3, "shot", "h5_after"],
+			[0.4, "room", "r1_market"], [0.1, "place", "8"], [0.1, "met_hrolf", ""], [0.2, "talk", "hrolf"]]
+		for i in 3: steps += [[0.45, "tap", "interact"]]
+		steps += [[0.3, "shot", "h6_smith"]]
+		for i in 3: steps += [[0.45, "tap", "interact"]]
+		steps += [[0.4, "blade_log", ""], [0.1, "shot", "h7_done"]]
 	elif seq == "fight_vael":
 		# vídeo de combate: aproxima-se, ataca, apara, esquiva, castiga a espada presa, execução e morte
 		steps += [[0.4, "room", BOSS_ROOMS["vael"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
@@ -619,6 +628,18 @@ func _process(delta: float) -> void:
 				w.call(parts[0], int(parts[1]) if parts[1].is_valid_int() else parts[1])
 			else:
 				w.call(parts[0])
+		"forge_kit":
+			GameState.abilities["forge"] = true; GameState.give("ash_steel", 3); GameState.ash = 5000
+		"face_left":
+			w.player.facing = -1
+		"met_hrolf":
+			GameState.flags["q_hrolf"] = 1
+		"talk":
+			for n in w.npcs:
+				if is_instance_valid(n) and String(n.get("nid")) == s[2]:
+					n.interact()
+		"blade_log":
+			log_lines.append("blade=%d ash=%d steel=%d broken=%s" % [GameState.blade, GameState.ash, GameState.count("ash_steel"), str(GameState.broken)])
 		"place":
 			var tx := int(s[2])
 			w.player.pos = Vector2(tx * 20.0 + 4.0, w.room.floor_below(tx * 20.0 + 10.0, 100.0) - w.player.size.y)

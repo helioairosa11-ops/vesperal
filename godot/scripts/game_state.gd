@@ -21,6 +21,8 @@ var weapon_id := "desperto"
 var relics: Array = []
 var equipped: Array = []
 var relic_slots := 2
+var blade := 0                # têmperas da Lâmina do Desperto (forja do Hrolf)
+var broken: Dictionary = {}  # paredes partidas: sala -> [[x, y], ...]
 
 const SLOTS := 3
 var slot := 0
@@ -81,8 +83,16 @@ func new_game(i := -1) -> void:
 	bosses = {}; flags = {}; abilities = {"dash": false, "double": false}
 	room = "r1_wake"; spawn = Vector2(-1, -1); altar_room = ""
 	items = {}; weapons = ["desperto"]; weapon_id = "desperto"; relics = []; equipped = []; relic_slots = 2
+	blade = 0; broken = {}
 
 # ------------------------------------------------------------------ itens (state.give/take do jogo web)
+## dano base da lâmina (12 + 4 por têmpera no jogo web; aqui a base era 14)
+func blade_dmg() -> float:
+	return 14.0 + blade * 4.0
+
+## custo de cada têmpera: [Aço Cinzento, cinza] (VS.UPGRADE_COST)
+const UPGRADE_COST := [[1, 300], [1, 600], [2, 1000], [2, 1600], [3, 2400]]
+
 func count(id: String) -> int:
 	return int(items.get(id, 0))
 
@@ -135,7 +145,7 @@ func save() -> void:
 	f.store_string(JSON.stringify({
 		"v": 2, "max_hp": max_hp, "flasks": max_flasks, "ash": ash, "bosses": bosses, "flags": flags,
 		"abilities": abilities, "room": altar_room if altar_room != "" else room, "altar": altar_room,
-		"items": items, "weapons": weapons, "weapon_id": weapon_id, "relics": relics, "equipped": equipped, "relic_slots": relic_slots,
+		"items": items, "weapons": weapons, "weapon_id": weapon_id, "relics": relics, "equipped": equipped, "relic_slots": relic_slots, "blade": blade, "broken": broken,
 		"play_time": play_time, "deaths": deaths, "saved_at": int(Time.get_unix_time_from_system()),
 	}))
 	f.close()
@@ -159,6 +169,7 @@ func load_game(i := -1) -> bool:
 	items = d.get("items", {}); relics = d.get("relics", []); equipped = d.get("equipped", [])
 	weapons = d.get("weapons", ["desperto"]); weapon_id = String(d.get("weapon_id", "desperto"))
 	relic_slots = int(d.get("relic_slots", 2))
+	blade = int(d.get("blade", 0)); broken = d.get("broken", {})
 	for k in items.keys():
 		items[k] = int(items[k])
 	return true

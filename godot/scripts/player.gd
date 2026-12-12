@@ -18,9 +18,9 @@ const ATK := {
 	"up": {"wind": 0.06, "act": 0.1, "rec": 0.2, "mult": 1.0, "knock": 100.0, "box": [-22, 26, 44, 40]},
 	"down": {"wind": 0.04, "act": 0.13, "rec": 0.15, "mult": 1.0, "knock": 80.0, "pogo": true, "box": [-18, -30, 36, 34]},
 	"crouch": {"wind": 0.05, "act": 0.08, "rec": 0.2, "mult": 0.9, "knock": 120.0, "box": [6, 0, 42, 16]},
+	"heavy": {"wind": 0.36, "act": 0.12, "rec": 0.38, "mult": 2.1, "lunge": 190.0, "knock": 340.0, "hitstop": 0.1, "box": [4, 0, 50, 42], "kind": "heavy"},
 	"riposte": {"wind": 0.05, "act": 0.11, "rec": 0.3, "mult": 2.2, "knock": 320.0, "hitstop": 0.16, "lunge": 260.0, "box": [4, 4, 48, 34], "kind": "riposte"},
 }
-const BASE_DMG := 14.0
 const WPN = preload("res://scripts/weapons.gd")
 var shb: Dictionary     # hero2 sem a espada (para as outras armas)
 var shwb: Dictionary    # hero2_espada sem a espada
@@ -36,6 +36,7 @@ var action: Dictionary = {}
 var coyote := 0.0
 var jump_buf := 0.0
 var attack_buf := 0.0
+var heavy_buf := 0.0
 var double_used := false
 var air_dash := false
 var iframes := 0.0
@@ -124,6 +125,7 @@ func tick(dt: float) -> void:
 	heal_glow = maxf(0.0, heal_glow - dt)
 	jump_buf = maxf(0.0, jump_buf - dt)
 	attack_buf = maxf(0.0, attack_buf - dt)
+	heavy_buf = maxf(0.0, heavy_buf - dt)
 	land_t = maxf(0.0, land_t - dt)
 	land_squash = maxf(0.0, land_squash - dt * 4.0)
 	attack_boxes.clear()
@@ -149,6 +151,8 @@ func tick(dt: float) -> void:
 		jump_buf = C["JUMP_BUF"]
 	if _jp("attack"):
 		attack_buf = 0.12
+	if _jp("heavy"):
+		heavy_buf = 0.1
 	var ax := _ax("left", "right")
 	ax = signf(ax)
 	var up := _pr("up")
@@ -293,6 +297,13 @@ func _try_actions(ax: float, up: bool, down: bool) -> void:
 			_start_dodge(ax); return
 	if not action.is_empty() and action.get("phase", "") != "rec":
 		return
+	if heavy_buf > 0 and riposte_t <= 0:
+		heavy_buf = 0; attack_buf = 0
+		if ax != 0:
+			facing = int(ax)
+		_start_attack("heavy")
+		world.audio.sfx("charge", 0.5)
+		return
 	if attack_buf > 0:
 		attack_buf = 0
 		if ax != 0:
@@ -328,6 +339,31 @@ func _start_attack(nm: String) -> void:
 	combo = nm; combo_t = d["wind"] + d["act"] + d["rec"] + 0.25
 	if nm == "riposte":
 		riposte_t = 0
+
+## a lâmina na pedra (player.js): parte paredes falsas (F) e, com o golpe carregado, as rachadas (C)
+func _wall_contact(r: Rect2) -> void:
+	if action.get("walled", false):
+		return
+	var T: float = world.room.T
+	var cells: Array = []
+	for fy in [0.3, 0.6]:
+		for fx2 in [0.5, 0.85, 1.0]:
+			var px: float = r.position.x + r.size.x * (fx2 if facing > 0 else 1.0 - fx2)
+			cells.append(Vector2i(floori(px / T), floori((r.position.y + r.size.y * fy) / T)))
+	for c in cells:
+		var ch: String = world.room.tile(c.x, c.y)
+		if ch == "" or world.room.broken.has(c):
+			continue
+		if ch == "F" or (ch == "C" and action.get("charged", false)):
+			world.break_wall(c.x, c.y); action["walled"] = true; return
+	for c in cells:
+		var ch2: String = world.room.tile(c.x, c.y)
+		if (ch2 == "#" or ch2 == "C" or ch2 == "X") and not world.room.broken.has(c):
+			action["walled"] = true
+			world.audio.sfx("block", 0.5)
+			if ch2 == "C":
+				world.toast(Data.t("hint_charge" if GameState.abilities.get("forge", false) else "hint_cracked"))
+			return
 
 func _start_dodge(ax: float) -> void:
 	var air := not on_ground
@@ -366,6 +402,15 @@ func _update_action(dt: float) -> void:
 		"attack":
 			var d: Dictionary = _mv(action["name"])
 			var wd: Dictionary = WPN.def(GameState.weapon_id)
+			if action["name"] == "heavy" and action["phase"] == "wind" and GameState.abilities.get("forge", false) and _pr("heavy"):
+				action["charge"] = minf(2.2, action.get("charge", 0.0) + dt)
+				if action["t"] >= action["wind"]:
+					action["t"] = action["wind"] - 0.001
+					if action["charge"] > 0.65 and not action.get("charged", false):
+						action["charged"] = true; world.audio.sfx("charge_ready")
+						world.fx.burst_o(cx, cy, 14, {"color": "#ffb060", "speed": 90.0, "life": 0.4, "size": 1.8})
+				elif randf() < 0.5:
+					world.fx.burst_o(cx + facing * 10, cy - 2, 1, {"color": "#ffa040", "speed": 30.0, "life": 0.3, "size": 1.4})
 			if action["phase"] == "wind" and action["t"] >= action["wind"]:
 				action["phase"] = "act"; action["t"] = 0.0; action["hits"] = 0
 				action["lunge_v"] = facing * d.get("lunge", 0.0) if on_ground else 0.0
@@ -374,7 +419,7 @@ func _update_action(dt: float) -> void:
 				world.audio.sfx(wd["sfx"][1] if strong else wd["sfx"][0])
 				if d.get("wave", false):
 					# Lâmina do Espírito: o terceiro golpe solta uma onda espiritual
-					world.spawn_projectile({"pos": Vector2(cx + facing * 14, cy - 4), "vel": Vector2(facing * 300.0, 0), "size": Vector2(14, 22), "dmg": round(BASE_DMG * 0.7),
+					world.spawn_projectile({"pos": Vector2(cx + facing * 14, cy - 4), "vel": Vector2(facing * 300.0, 0), "size": Vector2(14, 22), "dmg": round(GameState.blade_dmg() * 0.7),
 						"kind": "spiritwave", "color": Color("#c8b0ff"), "life": 0.55, "player_spell": true, "solid": false})
 				# esforço na voz: sempre no golpe forte, às vezes nos rápidos
 				var big: bool = action["name"] in ["l3", "riposte"]
@@ -401,7 +446,9 @@ func _update_action(dt: float) -> void:
 					r = Rect2(cx + b[0], bottom + b[1] + b[3] - 34, b[2], b[3])
 				else:
 					r = front(b[0], b[1], b[2], b[3])
-				attack_boxes.append({"rect": r, "dmg": BASE_DMG * d["mult"] * float(wd["dmg"]) * (1.3 if GameState.buffs.get("oil", 0.0) > 0 else 1.0), "id": action["id"], "knock": d["knock"], "kind": d.get("kind", "slash"), "pogo": d.get("pogo", false), "hitstop": d.get("hitstop", 0.05), "src": self, "wpn": GameState.weapon_id})
+				var hmul: float = (1.5 if action.get("charged", false) else 1.0) * (1.35 if action["name"] == "heavy" and "r_hrolf_hammer" in GameState.equipped else 1.0)
+				attack_boxes.append({"rect": r, "dmg": GameState.blade_dmg() * d["mult"] * float(wd["dmg"]) * hmul * (1.3 if GameState.buffs.get("oil", 0.0) > 0 else 1.0), "id": action["id"], "knock": d["knock"], "kind": d.get("kind", "slash"), "pogo": d.get("pogo", false), "hitstop": d.get("hitstop", 0.05), "src": self, "wpn": GameState.weapon_id})
+				_wall_contact(r)
 				if action["t"] >= action["act"]:
 					_style_fx(WPN.style(GameState.weapon_id, action["name"]).get("fx", ""), false)
 					action["phase"] = "rec"; action["t"] = 0.0; action["lunge_v"] = 0.0
@@ -409,7 +456,7 @@ func _update_action(dt: float) -> void:
 						# Malho: o fim do segundo golpe racha o chão em duas ondas
 						world.shake(0.3); world.audio.sfx("crush", 0.7)
 						for sd in [-1, 1]:
-							world.spawn_projectile({"pos": Vector2(cx + sd * 10, bottom - 6), "vel": Vector2(sd * 230.0, 0), "size": Vector2(16, 10), "dmg": round(BASE_DMG * 0.8),
+							world.spawn_projectile({"pos": Vector2(cx + sd * 10, bottom - 6), "vel": Vector2(sd * 230.0, 0), "size": Vector2(16, 10), "dmg": round(GameState.blade_dmg() * 0.8),
 								"kind": "shockwave", "color": Color("#d0a070"), "life": 0.5, "player_spell": true, "solid": false})
 			elif action["phase"] == "rec" and action["t"] >= action["rec"]:
 				action = {}

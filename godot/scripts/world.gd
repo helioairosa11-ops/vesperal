@@ -609,6 +609,23 @@ func flash_screen(c: Color, a: float) -> void:
 	# G.flash: sem clarões intensos, no máximo 0,15
 	flash_c = Color(c, a if Settings.get_v("flashes") else minf(a, 0.15))
 
+## parte uma parede falsa ou rachada (game.breakWall do jogo web) e fica gravado
+func break_wall(tx: int, ty: int) -> void:
+	var ch := room.tile(tx, ty)
+	var keys: Array = room.break_group(tx, ty)
+	if keys.is_empty():
+		return
+	var lst: Array = GameState.broken.get(room.id, [])
+	for k in keys:
+		room.broken[k] = true; lst.append([k.x, k.y])
+		fx.burst(Vector2(k.x * room.T + 10, k.y * room.T + 10), 8, Data.color(room.reg.get("stone", "#5a5050")).lightened(0.2), 120.0)
+	GameState.broken[room.id] = lst
+	room.queue_redraw()
+	audio.sfx("break"); shake(0.3)
+	if ch == "F":
+		audio.sfx("secret"); toast(Data.t("msg_secret"))
+	GameState.save()
+
 func toast(s: String) -> void:
 	hud.toast(s)
 

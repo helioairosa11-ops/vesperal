@@ -23,6 +23,9 @@ var tiles_tex: Texture2D
 var time := 0.0
 
 func setup(room_id: String) -> void:
+	broken.clear()
+	for b in GameState.broken.get(room_id, []):
+		broken[Vector2i(int(b[0]), int(b[1]))] = true
 	id = room_id
 	def = Data.rooms[room_id]
 	grid.clear()
@@ -223,6 +226,21 @@ func _process(delta: float) -> void:
 	if not layers.is_empty() and not layers.get("flames", []).is_empty():
 		queue_redraw()
 
+## grupo de blocos iguais ligados ao bloco (tx, ty): uma parede parte-se inteira (breakGroup do jogo web)
+func break_group(tx: int, ty: int) -> Array:
+	var ch := tile(tx, ty)
+	var out: Array = []
+	var seen := {Vector2i(tx, ty): true}
+	var todo: Array = [Vector2i(tx, ty)]
+	while not todo.is_empty() and out.size() < 64:
+		var c: Vector2i = todo.pop_back()
+		out.append(c)
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if not seen.has(n) and tile(n.x, n.y) == ch and not broken.has(n):
+				seen[n] = true; todo.append(n)
+	return out
+
 func _draw() -> void:
 	if not layers.is_empty():
 		_draw_layers(); return
@@ -298,8 +316,13 @@ func _draw_layers() -> void:
 	draw_texture_rect(tiles_tex, Rect2(Vector2.ZERO, sz), false)
 	_draw_planks()
 	# blocos partidos (paredes falsas desfeitas): tapa com o fundo escuro
+	# por cima do bloco partido volta a pintar-se o fundo da sala (a parede pintada desaparece)
 	for b in broken:
-		draw_rect(Rect2(b.x * T, b.y * T, T, T), Color(0, 0, 0, 0))
+		var rr := Rect2(b.x * T, b.y * T, T, T)
+		# a parede pintada também está no fundo: o buraco fica escuro, com a beira um pouco mais clara
+		draw_rect(rr, Color(0.035, 0.03, 0.045))
+		if not broken.has(Vector2i(b.x, b.y - 1)) and _solid_mask(b.x, b.y - 1):
+			draw_rect(Rect2(rr.position, Vector2(T, 3)), Color(0.0, 0.0, 0.0, 0.6))
 
 ## plataformas (=): tira pintada do material da região (pontas + meio repetido), alinhada pela linha onde se pisa
 const PLAT_MAT := {"r1": "wood", "r2": "stone", "r3": "grate", "r4": "swamp", "r5": "wood", "r6": "cathedral", "r7": "marble"}
