@@ -145,6 +145,9 @@ func _ready() -> void:
 		steps = [[0.6, "room", "r1_cemetery"], [0.2, "place", "32"], [0.5, "shot", "g1"], [0.1, "place", "44"], [0.6, "shot", "g2"], [0.1, "room", "r1_wake"], [0.2, "place", "8"], [0.6, "shot", "g3"], [0.1, "room", "r1_street"], [0.2, "place", "20"], [0.6, "shot", "g4"]]
 	elif seq == "overlap":
 		steps = [[0.6, "room", "r1_wake"], [0.2, "tpos", "5.6,15"], [0.6, "shot", "o1"], [0.1, "room", "r1_sanct"], [0.3, "noop", ""], [0.0, "near_altar", ""], [0.6, "shot", "o2"]]
+	elif seq == "cloth2":
+		steps = [[0.6, "room", "r7_hall"], [0.2, "place", "16"], [1.2, "shot", "d1"], [0.1, "room", "r7_gallery"], [0.2, "place", "30"], [1.2, "shot", "d2"],
+			[0.1, "room", "r7_bridge"], [0.2, "place", "28"], [1.2, "shot", "d3"], [0.1, "room", "r7_stair"], [0.2, "place", "10"], [1.2, "shot", "d4"]]
 	elif seq == "cloth":
 		# estandartes com física no Santuário: parado (aragem), a atravessar a saltar, e um golpe para cima
 		steps = [[0.6, "room", "r1_sanct"], [0.2, "tpos", "8.6,15"], [1.6, "shot", "c1"], [0.0, "press", "right"], [0.12, "tap", "jump"], [0.25, "shot", "c2"],
