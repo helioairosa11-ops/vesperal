@@ -395,6 +395,16 @@ func _ready() -> void:
 		for i in 10: steps.append([0.1, "shot", "w%02d" % i])
 		steps.append([0.2, "quit", ""])
 		seq = "b_x"
+	elif seq.begins_with("spam_"):
+		# bater sem parar no chefe: tem de continuar a atacar (não pode ficar preso a levar)
+		var bid := seq.substr(5)
+		steps = [[0.4, "room", BOSS_ROOMS[bid]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"], [1.8, "noop", ""]]
+		for i in 7:
+			steps.append([0.45, "tap", "interact"])
+		steps.append([1.0, "noop", ""])
+		for i in 40:
+			steps.append([0.0, "near_boss", ""]); steps.append([0.2, "tap", "attack"]); steps.append([0.0, "blog", ""])
+		steps.append([0.3, "quit", ""])
 	elif seq.begins_with("b_"):
 		steps = _boss_seq(seq.substr(2))
 	match seq:
@@ -554,6 +564,9 @@ func _process(delta: float) -> void:
 		print("lume ", GameState.lume)
 		return
 	match s[1]:
+		"blog":
+			if w.boss and is_instance_valid(w.boss):
+				log_lines.append("t=%.1f boss atk=%s ph=%s stagger=%.2f hp=%d player_hp=%d" % [t, w.boss.atk.get("name", ""), w.boss.atk.get("phase", ""), w.boss.stagger, w.boss.hp, w.player.hp])
 		"weapon":
 			GameState.weapon_id = String(s[2])
 		"pshot":

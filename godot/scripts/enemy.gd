@@ -22,6 +22,7 @@ var flying := false
 var hittable := true
 var ash_drop := 10
 var poise := 20.0
+var interrupt_cd := 0.0   # depois de ser interrompido, o golpe seguinte não pode ser cortado (não dá para prender o inimigo a bater sem parar)
 var poise_max := 20.0
 var contact_dmg := 0.0
 var anim_key := ""
@@ -382,6 +383,7 @@ func tick(dt: float) -> void:
 	if not flying:
 		_dist += vel.x * facing * dt   # a recuar de frente, o passo anda para trás
 	cool = maxf(0.0, cool - dt)
+	interrupt_cd = maxf(0.0, interrupt_cd - dt)
 	if stagger > 0:
 		stagger -= dt
 		vel.x = move_toward(vel.x, 0, 600 * dt)
@@ -1101,10 +1103,16 @@ func on_hit(box: Dictionary) -> bool:
 	var armor: bool = not atk.is_empty() and atk["s"].get("armor", false) and atk["phase"] != "rec"
 	if (not is_heavy() or heavy) and not armor:
 		vel.x = kx * box.get("knock", 150.0) * (0.4 if is_heavy() else 1.0)
-	if poise <= 0 and not armor:
-		poise = poise_max; do_stagger(0.55, false)
-	elif not armor and not is_heavy() and not atk.is_empty() and atk["phase"] == "wind":
-		atk = {}; cool = 0.4
+	# chefes: os golpes normais não os interrompem (a postura parte-se com aparos e golpes pesados, no código de cada chefe)
+	if is_boss():
+		poise = maxf(poise, 1.0)
+		return true
+	if poise <= 0 and not armor and interrupt_cd <= 0:
+		poise = poise_max; do_stagger(0.55, false); interrupt_cd = 2.2
+	elif not armor and not is_heavy() and not atk.is_empty() and atk["phase"] == "wind" and interrupt_cd <= 0:
+		atk = {}; cool = 0.25; interrupt_cd = 2.2
+	elif poise <= 0:
+		poise = poise_max * 0.5
 	return true
 
 func is_boss() -> bool:

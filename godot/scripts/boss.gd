@@ -44,6 +44,7 @@ var parry_n := 0
 var parry_last := -99.0
 var dazed := false
 var pressure := 0.0
+var idle_t := 0.0
 var arena := {}
 var anim_map := {}
 var spawn_d := {}
@@ -170,8 +171,16 @@ func tick(dt: float) -> void:
 	if cool > 0:
 		cool -= dt * (ag - 1.0)
 	K["dmg_mult"] = 1.0 + 0.12 * phase
-	pressure = maxf(0.0, pressure - dt * 0.9)
-	if pressure >= 4.5 and atk.is_empty() and stagger <= 0 and not exposed():
+	pressure = maxf(0.0, pressure - dt * 0.7)
+	# se está há muito tempo sem atacar e o jogador está perto, ataca já (nada de ficar parado)
+	if atk.is_empty() and stagger <= 0 and not dazed and not intro and world.player and absf(world.player.cx - cx) < 120.0:
+		idle_t += dt
+		if idle_t > 1.6 and cool > 0:
+			cool = 0.0
+	else:
+		idle_t = 0.0
+	# a bater sem parar: o chefe responde (empurrão) em vez de ficar parado a levar
+	if pressure >= 3.2 and atk.is_empty() and stagger <= 0 and not exposed():
 		pressure = 0.0
 		attack("_repel")
 		world.audio.sfx("repel_charge", 0.8); world.shake(0.08)
