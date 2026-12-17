@@ -253,7 +253,49 @@ func _on_act(nm: String, s: Dictionary) -> void:
 		return
 	world.audio.sfx(String(s.get("sfx", "swing_heavy")))
 	_impact_fx(s)
+	_atk_vfx(nm)
 	_act(nm, s)
+
+## efeitos Godot (vfx/boss/*.tscn) de cada golpe de cada chefe, no instante em que o golpe sai.
+## [tipo, modo, onde ("front" à frente, "feet" nos pés, "body" no corpo, "player" debaixo da protagonista), dx, cor, duração, força]
+## (Hilde, Autómato e Coveiro têm os seus nos próprios scripts, ligados ao tempo de cada golpe)
+const ATK_VFX := {
+	"matilheira": {"lunge": [["dirt", "burst", "front", 40, "", 0.3, 1.0]], "leap": [["dirt", "burst", "feet", 0, "", 0.3, 1.3]],
+		"rampage": [["dirt", "spray", "feet", 0, "", 1.2, 0.8]], "howl": [["steam", "puff", "front", 30, "#9ad07a", 0.6, 1.2]]},
+	"caedmon": {"bash": [["dirt", "burst", "front", 34, "", 0.3, 1.0]], "combo3c": [["dirt", "burst", "front", 44, "", 0.3, 1.3]], "volley": [["charge", "gather", "body", 10, "#b0c8ff", 0.5, 1.0]]},
+	"corvin": {"strike": [["fire", "burst", "front", 40, "", 0.3, 1.0]], "strike2": [["fire", "burst", "front", 40, "", 0.3, 1.0]],
+		"dive": [["fire", "burst", "feet", 0, "", 0.3, 1.4], ["dirt", "burst", "feet", 0, "", 0.3, 1.0]], "spin": [["fire", "burst", "body", 0, "", 0.3, 1.1]]},
+	"sineiro": {"stomp": [["dirt", "burst", "feet", 0, "", 0.3, 1.7]], "ring": [["steam", "puff", "body", 0, "#d8c090", 0.5, 1.4]], "charge": [["dirt", "spray", "feet", 0, "", 0.8, 0.8]]},
+	"gemeos": {"maul": [["dirt", "burst", "front", 44, "", 0.3, 1.4]], "leap": [["dirt", "burst", "feet", 0, "", 0.3, 1.3]],
+		"charge": [["dirt", "spray", "feet", 0, "", 0.8, 0.8]], "dash": [["dirt", "spray", "feet", 0, "", 0.4, 0.6]]},
+	"aldric": {"overhead": [["fire", "burst", "front", 50, "#ff8a50", 0.3, 1.4], ["dirt", "burst", "front", 50, "", 0.3, 1.2]], "leap": [["dirt", "burst", "feet", 0, "", 0.3, 1.5]],
+		"sweep": [["dirt", "spray", "front", 40, "", 0.4, 0.8]], "judgement": [["fire", "burst", "body", 0, "#ffd890", 0.3, 1.6]],
+		"communion": [["charge", "gather", "body", 0, "#ff6040", 0.8, 1.5]], "blink": [["charge", "gather", "body", 0, "#c090ff", 0.3, 0.8]]},
+	"mariposa": {"dive": [["dirt", "burst", "feet", 0, "", 0.3, 1.0]], "gust": [["steam", "puff", "front", 30, "#f0e0b0", 0.5, 1.2]]},
+	"elowen": {"rootwave": [["dirt", "spray", "front", 50, "#5a4a30", 0.8, 1.2]], 
+		"spores": [["steam", "puff", "body", 0, "#9ad07a", 0.8, 1.4]], "burrow": [["dirt", "burst", "feet", 0, "", 0.3, 1.4]], "thornring": [["dirt", "burst", "feet", 0, "#5a4a30", 0.3, 1.6]]},
+	"vael": {"plunge": [["dirt", "burst", "front", 40, "", 0.3, 1.8], ["fire", "burst", "front", 40, "", 0.3, 1.2]], "autodafe": [["fire", "burst", "feet", 0, "", 0.3, 1.6]],
+		"smoke": [["steam", "puff", "body", 0, "#6a6070", 1.0, 1.6]], "censer": [["fire", "burst", "front", 40, "", 0.3, 1.0]], "transform": [["charge", "gather", "body", 0, "#ff6030", 1.0, 1.8]]},
+	"ozias": {"pillars": [["charge", "gather", "body", 0, "#ffe8a0", 0.6, 1.4]], "excom": [["charge", "gather", "body", 0, "#ffe0a0", 0.8, 1.6]], "transform": [["charge", "gather", "body", 0, "#ffe0a0", 1.0, 1.8]]},
+	"custodio": {"smite": [["charge", "gather", "body", 0, "#fff0c0", 0.6, 1.6]], "pillars": [["charge", "gather", "body", 0, "#fff0c0", 0.6, 1.4]],
+		"eclipse": [["charge", "gather", "body", 0, "#a080ff", 1.0, 1.8]], "burst": [["fire", "burst", "body", 0, "#ffe0a0", 0.3, 1.5]]},
+	"carpideira": {"scream": [["steam", "puff", "body", 0, "#b8c8e0", 0.6, 1.4]]},
+	"seraphine": {"burst": [["fire", "burst", "body", 0, "#fff0d0", 0.3, 1.5]], "stoptime": [["charge", "gather", "body", 0, "#d0e0ff", 0.8, 1.6]], "rewind": [["charge", "gather", "body", 0, "#d0e0ff", 0.6, 1.4]]},
+}
+
+func _atk_vfx(nm: String) -> void:
+	for e in ATK_VFX.get(boss_id, {}).get(nm, []):
+		var p := Vector2(cx, bottom)
+		match String(e[2]):
+			"front": p = Vector2(cx + facing * float(e[3]) * bulk, bottom)
+			"body": p = Vector2(cx + facing * float(e[3]), cy)
+			"player": p = Vector2(player.cx, world.room.floor_below(player.cx, player.bottom - 4.0))
+		if flying and String(e[2]) in ["front", "feet"] and String(e[0]) == "dirt":
+			continue
+		var o := {"pos": p, "mode": e[1], "dir": facing, "dur": float(e[5]), "power": float(e[6]), "w": 26.0, "h": 120.0}
+		if String(e[4]) != "":
+			o["col"] = Color(String(e[4]))
+		world.fx.gvfx(String(e[0]), o)
 
 ## golpe corpo a corpo de chefe: faíscas e, nos pesados, onda no chão e tremor
 func _impact_fx(s: Dictionary) -> void:
