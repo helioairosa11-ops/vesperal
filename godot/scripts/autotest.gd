@@ -197,6 +197,12 @@ func _ready() -> void:
 			steps += [[0.2, "face_boss", ""], [0.1, "boss_attack", a], [0.5, "shot", "fa_" + a], [0.6, "shot", "fb_" + a], [0.5, "tap", "dodge"]]
 		steps += [[0.3, "boss_hp", "0"], [1.0, "shot", "f9_dying"], [2.5, "shot", "f9_after"], [0.5, "quit", ""]]
 		seq = "b_x"
+	elif seq == "garg":
+		# gárgula nova: voa, mergulha, arranha e não fica presa a levar
+		steps = [[0.4, "room", "r1_sanct"], [0.1, "place", "12"], [0.2, "spawn", "gargoyle"], [0.6, "shot", "g1"], [0.5, "shot", "g2"]]
+		for i in 12:
+			steps += [[0.25, "tap", "attack"], [0.0, "elog", ""]]
+		steps += [[0.4, "shot", "g3"], [0.6, "shot", "g4"], [0.3, "quit", ""]]
 	elif seq == "enc":
 		# inimigos refeitos: perto de cada um, deixa-o atacar e luta um pouco
 		for rp in [["r1_crypt", "40"], ["r3_foundry", "80"], ["r2_wall", "48"], ["r4_roots", "50"], ["r6_nave", "50"], ["r7_bridge", "46"], ["r6_reliquary", "11"]]:
