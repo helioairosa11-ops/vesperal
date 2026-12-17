@@ -36,7 +36,13 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seq="):
 			seq = a.substr(6)
-	if seq == "amb":
+	if seq == "flygif":
+		steps += [[0.4, "room", "r4_moth"], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 7: steps.append([0.45, "tap", "interact"])
+		steps.append([1.5, "noop", ""])
+		for i in 50: steps.append([0.07, "shot", "fl_%02d" % i])
+		steps.append([0.3, "quit", ""])
+	elif seq == "amb":
 		for rm in ["r1_cemetery", "r1_coveiro", "r5_ringers", "r5_sineiro"]:
 			steps += [[0.05, "room", rm], [2.5, "shot", "m_" + rm]]
 			for i in 12: steps.append([0.1, "shot", "mg_%s_%02d" % [rm, i]])

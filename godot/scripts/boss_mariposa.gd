@@ -24,6 +24,9 @@ func exposed() -> bool:
 	return resting > 0 or super.exposed()
 
 var flap_t := 0.0
+func air_ok() -> bool:
+	return resting <= 0 and super.air_ok()
+
 func _think_boss(dt: float) -> void:
 	var fl: float = arena["floor"]
 	# bater de asas: ritmo das asas do desenho, mais rápido quando ataca

@@ -1204,6 +1204,8 @@ func _timed(an: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	anim_kt += delta; _land_t += delta
+	if flying:
+		_fly_tweens(delta)
 	if not _mat_set and not sh.is_empty():
 		# todos os bichos e chefes: luzes fortes a pulsar; os que têm fogo no corpo também com chamas a tremer
 		_mat_set = true
@@ -1282,15 +1284,72 @@ func _flame_embers(delta: float) -> void:
 		"size": randf_range(0.8, 1.5), "color": ["#ffb040", "#ffd27a", "#ff7a20"].pick_random(), "add": true, "shrink": true, "wobble": 4.0})
 
 var _phase := randf() * TAU
+
+# ------------------------------------------------------------------ voo com Tween (tweening do Godot)
+# os voadores não ficam parados no ar: pairam (sobe e desce com easing), cada bater de asas dá um impulso
+# (o corpo estica e encolhe e sobe um pouco), e inclinam-se para onde voam
+var tw_bob := 0.0              # -1..1, pairar
+var tw_lift := 0.0             # impulso de cada bater de asas (px, negativo = para cima)
+var tw_sq := Vector2.ONE       # estica/encolhe do bater de asas
+var tw_tilt := 0.0             # inclinação para onde voa
+var _bob_tw: Tween
+var _flap_cd := 0.0
+var _tilt_goal := 0.0
+
+## voa agora? (a Mariposa pousada, por exemplo, não)
+func air_ok() -> bool:
+	return flying and not perched and not dead
+
+func _fly_tweens(dt: float) -> void:
+	if not air_ok():
+		if _bob_tw:
+			_bob_tw.kill(); _bob_tw = null
+			var back := create_tween().set_parallel()
+			back.tween_property(self, "tw_bob", 0.0, 0.25).set_trans(Tween.TRANS_SINE)
+			back.tween_property(self, "tw_tilt", 0.0, 0.25).set_trans(Tween.TRANS_SINE)
+			back.tween_property(self, "tw_sq", Vector2.ONE, 0.25).set_trans(Tween.TRANS_SINE)
+		return
+	var big: bool = size.y > 30
+	if _bob_tw == null:
+		var per := 1.1 if big else 0.75
+		_bob_tw = create_tween().set_loops()
+		_bob_tw.tween_property(self, "tw_bob", 1.0, per).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_bob_tw.tween_property(self, "tw_bob", -1.0, per).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# bater de asas: mais rápido a atacar ou a subir
+	_flap_cd -= dt
+	if _flap_cd <= 0.0:
+		var fast := not atk.is_empty() or vel.y < -40.0
+		_flap_cd = (0.32 if fast else 0.55) * (1.25 if big else 1.0)
+		flap_tween(fast)
+	# inclinar para onde voa (só refaz o tween quando a direção muda a sério)
+	var goal := clampf(vel.x / 520.0, -0.32, 0.32)
+	if not atk.is_empty() and atk.get("phase", "") == "act":
+		goal = clampf(vel.x / 380.0, -0.5, 0.5)    # mergulho: deita-se muito mais
+	if absf(goal - _tilt_goal) > 0.06:
+		_tilt_goal = goal
+		create_tween().tween_property(self, "tw_tilt", goal, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+## um bater de asas: desce as asas (corpo encolhe e sobe), depois volta com elasticidade
+func flap_tween(strong := false) -> void:
+	var big: bool = size.y > 30
+	var lift := (-9.0 if strong else -6.0) * (1.4 if big else 1.0)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(self, "tw_sq", Vector2(1.07, 0.88) if strong else Vector2(1.05, 0.92), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "tw_lift", lift, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.chain().set_parallel()
+	tw.tween_property(self, "tw_sq", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "tw_lift", 0.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 ## vida no desenho: respirar parado, pairar e inclinar no ar, encolher ao levar e ao aterrar
 func _life() -> Array:
 	var off := Vector2.ZERO; var rot := 0.0; var sc := Vector2.ONE
 	if dead:
 		return [off, rot, sc]
 	var tt := t + _phase
-	if flying and not perched:
-		off.y = sin(tt * 3.1) * 2.5
-		rot = clampf(vel.x / 900.0, -0.18, 0.18)
+	if air_ok():
+		off.y = tw_bob * (5.0 if size.y > 30 else 3.0) + tw_lift
+		rot = tw_tilt
+		sc = tw_sq
 	elif on_ground and absf(vel.x) < 6 and atk.is_empty():
 		var b := sin(tt * 2.4) * 0.018
 		sc = Vector2(1.0 - b * 0.5, 1.0 + b)
