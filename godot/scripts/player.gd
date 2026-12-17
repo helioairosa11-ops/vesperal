@@ -661,7 +661,7 @@ func _current_frame() -> Dictionary:
 	if action.get("type", "") == "parry":
 		return Data.frame(shw, "parry", action["t"] * 18.0)
 	if k == "climb":
-		return Data.frame(sh, k, climb_phase * 6.0)
+		return Data.frame(sh, k, climb_phase * float(sh["meta"]["anims"][k]["frames"].size()))
 	return Data.frame(sh, k, anim_t * float(sh["meta"]["anims"][k]["fps"]))
 
 func _pick_anim(dt: float) -> void:
