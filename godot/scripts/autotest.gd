@@ -145,6 +145,18 @@ func _ready() -> void:
 		steps = [[0.6, "room", "r1_cemetery"], [0.2, "place", "32"], [0.5, "shot", "g1"], [0.1, "place", "44"], [0.6, "shot", "g2"], [0.1, "room", "r1_wake"], [0.2, "place", "8"], [0.6, "shot", "g3"], [0.1, "room", "r1_street"], [0.2, "place", "20"], [0.6, "shot", "g4"]]
 	elif seq == "overlap":
 		steps = [[0.6, "room", "r1_wake"], [0.2, "tpos", "5.6,15"], [0.6, "shot", "o1"], [0.1, "room", "r1_sanct"], [0.3, "noop", ""], [0.0, "near_altar", ""], [0.6, "shot", "o2"]]
+	elif seq == "fwall":
+		steps = [[0.6, "room", "r3_shaft"], [0.0, "iframes", ""], [0.1, "tpos", "28.5,33"], [0.4, "poslog", "shaft0"], [0.0, "tap", "attack"], [0.6, "poslog", "shaft_hit"], [0.0, "shot", "f1"],
+			[0.0, "press", "right"], [0.8, "release", "right"], [0.0, "poslog", "shaft_walk"], [0.0, "shot", "f2"],
+			[0.3, "room", "r3_pits"], [0.0, "iframes", ""], [0.1, "forge_kit", ""], [0.1, "tpos", "92.5,14"], [0.3, "poslog", "pits0"], [0.0, "tap", "heavy"], [0.9, "poslog", "pits_heavy"],
+			[0.0, "press", "heavy"], [1.0, "release", "heavy"], [0.6, "poslog", "pits_charged"], [0.0, "shot", "f3"], [0.0, "press", "right"], [0.8, "release", "right"], [0.0, "poslog", "pits_walk"],
+			[0.3, "room", "r4_nursery"], [0.0, "iframes", ""], [0.1, "tpos", "3,33"], [0.4, "poslog", "nur0"], [0.0, "face_left", ""], [0.0, "tap", "attack"], [0.6, "poslog", "nur_hit"]]
+	elif seq == "forest":
+		steps = [[0.0, "flag", "intro_done=1"]]
+		var k := 0
+		for rid in ["r4_greenhouse", "r4_pond", "r4_moth", "r4_nursery", "r4_roots", "r4_ante", "r4_elowen", "r3_pits"]:
+			steps += [[0.3, "room", rid], [0.0, "iframes", ""], [0.0, "place", "12"], [0.9, "poslog", rid], [0.0, "feet", "g%d" % k]]
+			k += 1
 	elif seq == "perf":
 		for rid in ["r1_wake", "r1_sanct", "r2_watch", "r3_pits", "r3_foundry", "r4_greenhouse", "r7_gallery", "r7_hall"]:
 			steps += [[0.1, "room", rid], [0.8, "perf", "load"], [1.5, "perf", rid]]
@@ -809,6 +821,14 @@ func _process(delta: float) -> void:
 			_pf = {"n": 0, "proc": 0.0, "pmax": 0.0, "phys": 0.0, "fmax": 0.0}
 			log_lines.append("perf %s fps=%d proc=%.2fms phys=%.2fms draws=%d items=%d lights=%d particles=%d prims=%d" % [s[2], Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), ni, nl, np, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		"feet":
+			# recorte ampliado aos pés da heroína (para ver se flutua)
+			var img := get_viewport().get_texture().get_image()
+			var xf: Transform2D = w.player.get_viewport().get_screen_transform() * w.player.get_global_transform_with_canvas()
+			var sp: Vector2 = xf * (Vector2(w.player.cx, w.player.bottom) - w.player.global_position)
+			var rr := Rect2i(int(sp.x) - 60, int(sp.y) - 70, 120, 90).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+			var c := img.get_region(rr); c.resize(rr.size.x * 3, rr.size.y * 3, Image.INTERPOLATE_NEAREST)
+			c.save_png(shots_dir + "/" + String(s[2]) + ".png")
 		"iframes":
 			w.player.iframes = 999.0
 		"noiframes":

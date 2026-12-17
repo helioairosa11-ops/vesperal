@@ -165,6 +165,12 @@ func load_game(i := -1) -> bool:
 	max_flasks = int(d.get("flasks", 3)); flasks = max_flasks
 	ash = int(d.get("ash", 0))
 	bosses = d.get("bosses", {}); flags = d.get("flags", {}); abilities = d.get("abilities", abilities)
+	# gravações antigas: chefes vencidos antes de a recompensa dar a habilidade (ex.: Hilde → golpe carregado)
+	var rw: Dictionary = load("res://scripts/boss.gd").REWARDS
+	for b in bosses.keys():
+		var ab = rw.get(String(b), {}).get("ability")
+		if ab != null and not abilities.get(ab, false):
+			abilities[ab] = true
 	room = String(d.get("room", "r1_wake")); altar_room = String(d.get("altar", ""))
 	items = d.get("items", {}); relics = d.get("relics", []); equipped = d.get("equipped", [])
 	weapons = d.get("weapons", ["desperto"]); weapon_id = String(d.get("weapon_id", "desperto"))
