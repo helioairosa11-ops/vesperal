@@ -93,7 +93,13 @@ func _outside_solid(tx: int, ty: int) -> bool:
 	var row := String(nd["map"][ly])
 	if lx < 0 or lx >= row.length():
 		return true
-	return SOLID.has(row[lx])
+	if not SOLID.has(row[lx]):
+		return false
+	# paredes partidas na sala vizinha também deixam passar (senão fica uma parede invisível na entrada)
+	for b in GameState.broken.get(nb, []):
+		if int(b[0]) == lx and int(b[1]) == ly:
+			return false
+	return true
 
 func is_platform(tx: int, ty: int) -> bool:
 	return tile(tx, ty) == "="

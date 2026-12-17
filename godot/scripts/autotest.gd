@@ -146,11 +146,12 @@ func _ready() -> void:
 	elif seq == "overlap":
 		steps = [[0.6, "room", "r1_wake"], [0.2, "tpos", "5.6,15"], [0.6, "shot", "o1"], [0.1, "room", "r1_sanct"], [0.3, "noop", ""], [0.0, "near_altar", ""], [0.6, "shot", "o2"]]
 	elif seq == "fwall":
-		steps = [[0.6, "room", "r3_shaft"], [0.0, "iframes", ""], [0.1, "tpos", "28.5,33"], [0.4, "poslog", "shaft0"], [0.0, "tap", "attack"], [0.6, "poslog", "shaft_hit"], [0.0, "shot", "f1"],
-			[0.0, "press", "right"], [0.8, "release", "right"], [0.0, "poslog", "shaft_walk"], [0.0, "shot", "f2"],
-			[0.3, "room", "r3_pits"], [0.0, "iframes", ""], [0.1, "forge_kit", ""], [0.1, "tpos", "92.5,14"], [0.3, "poslog", "pits0"], [0.0, "tap", "heavy"], [0.9, "poslog", "pits_heavy"],
-			[0.0, "press", "heavy"], [1.0, "release", "heavy"], [0.6, "poslog", "pits_charged"], [0.0, "shot", "f3"], [0.0, "press", "right"], [0.8, "release", "right"], [0.0, "poslog", "pits_walk"],
-			[0.3, "room", "r4_nursery"], [0.0, "iframes", ""], [0.1, "tpos", "3,33"], [0.4, "poslog", "nur0"], [0.0, "face_left", ""], [0.0, "tap", "attack"], [0.6, "poslog", "nur_hit"]]
+		steps = [[0.0, "flag", "intro_done=1"], [0.6, "room", "r3_shaft"], [0.0, "iframes", ""], [0.1, "tpos", "28.5,33"], [0.4, "tap", "attack"], [0.6, "press", "right"]]
+		for i in 8: steps.append([0.06, "poslog", "s%d" % i])
+		steps.append([0.0, "state", ""])
+		steps += [[0.0, "release", "right"], [0.0, "shot", "f1"], [0.0, "press", "left"]]
+		for i in 20: steps.append([0.06, "poslog", "b%d" % i])
+		steps += [[0.0, "release", "left"], [0.0, "shot", "f2"], [0.0, "tpos", "10,15"], [0.1, "press", "right"], [0.4, "poslog", "mid1"], [0.0, "release", "right"], [0.0, "tpos", "-0.18,15"], [0.1, "press", "right"], [0.4, "poslog", "edge1"], [0.0, "release", "right"]]
 	elif seq == "forest":
 		steps = [[0.0, "flag", "intro_done=1"]]
 		var k := 0
@@ -821,6 +822,17 @@ func _process(delta: float) -> void:
 			_pf = {"n": 0, "proc": 0.0, "pmax": 0.0, "phys": 0.0, "fmax": 0.0}
 			log_lines.append("perf %s fps=%d proc=%.2fms phys=%.2fms draws=%d items=%d lights=%d particles=%d prims=%d" % [s[2], Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), ni, nl, np, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		"state":
+			log_lines.append("STATE trn=%s act=%s ts=%s hitstop=%s tree_paused=%s" % [str(w.transition), str(w.player.action), str(Engine.time_scale), str(w.get("hitstop")), str(get_tree().paused)])
+			for p in w.get_property_list():
+				var nm0: String = p["name"]
+				if p["type"] in [TYPE_FLOAT, TYPE_INT] and w.get(nm0) != 0 and w.get(nm0) != null: log_lines.append("  w.%s=%s" % [nm0, str(w.get(nm0))])
+			for p in w.get_property_list():
+				var nm: String = p["name"]
+				if p["type"] == TYPE_BOOL and w.get(nm) == true: log_lines.append("  w." + nm)
+			for p in w.player.get_property_list():
+				var nm2: String = p["name"]
+				if p["type"] == TYPE_BOOL and w.player.get(nm2) == true: log_lines.append("  p." + nm2)
 		"feet":
 			# recorte ampliado aos pés da heroína (para ver se flutua)
 			var img := get_viewport().get_texture().get_image()
