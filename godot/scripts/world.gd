@@ -21,7 +21,8 @@ const BG_REGION := {"city": "city", "sanct": "sanct", "ramparts": "ramparts", "f
 ## arenas dos chefes que partilhavam a pintura da região: cada uma ganha a sua (outra pintura, espelho e luz própria)
 ## até chegarem as ilustrações definitivas
 const BOSS_BG := {
-	"r1_coveiro": {"art": "crypt", "tint": Color(0.85, 0.9, 0.95)},
+	# a cova do Coveiro: a mesma cripta vista do outro lado, à luz âmbar do buraco que ele cavou (o caminho até lá é frio e verde)
+	"r1_coveiro": {"art": "crypt", "flip": true, "tint": Color(1.12, 0.86, 0.62)},
 	"r2_kennels": {"art": "ramparts", "flip": true, "tint": Color(0.72, 0.78, 1.05)},
 	"r3_hilde": {"art": "forge", "flip": true, "tint": Color(1.2, 0.82, 0.66)},
 	"r4_elowen": {"art": "garden", "flip": true, "tint": Color(0.78, 1.08, 0.82)},
@@ -36,7 +37,7 @@ const SERAPHINE_TINT := Color(0.9, 0.95, 1.35)   # o trono quando ela acorda: lu
 const BG_ROOM := {"r1_cemetery": "crypt", "r7_throne": "throne", "r6_dome": "dome", "r1_trials": "trials", "trials": "trials", "trials_bells": "trials",
 	"trials_dodge": "trials", "trials_echoes": "trials"}
 ## cenas de ambiente feitas no Godot (ambient/*.tscn): névoa e nuvens com shader, luz, partículas
-const AMBIENT := {"r1_cemetery": "coveiro", "r1_coveiro": "coveiro", "r1_crypt": "coveiro",
+const AMBIENT := {"r1_cemetery": "coveiro", "r1_coveiro": "coveiro_arena", "r1_crypt": "coveiro",
 	"r5_sineiro": "sineiro", "r5_ringers": "sineiro", "r5_stairs": "sineiro"}
 var ambient: Node2D
 var bg_rect: TextureRect

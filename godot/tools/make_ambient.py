@@ -131,6 +131,33 @@ def coveiro():
     sc.save("ambient/ambient_coveiro.tscn")
 
 
+# ------------------------------------------------------------------ arena do Coveiro: a cova dele, luz âmbar a entrar pelo buraco que cavou
+def coveiro_arena():
+    sc = Scene(); base(sc)
+    dot = soft_tex(sc)
+    drip = streak_tex(sc, 2, 14, True)
+    shader_rect(sc, "ShaftFromHole", "Back", "godrays", 0.05,
+                {"tint": C(1.0, 0.78, 0.45, 0.42), "angle": 0.08, "count": 1.2, "sharp": 0.62, "length_y": 1.2})
+    shader_rect(sc, "FogAmber", "Back", "fog", 0.08,
+                {"tint": C(0.75, 0.55, 0.32, 0.5), "scale": 1.8, "speed": "Vector2(0.012, 0.006)", "band_top": 0.5, "band_bottom": 1.3, "edge": 0.35})
+    shader_rect(sc, "CeilingDark", "Back", "fog", 0.1,
+                {"tint": C(0.02, 0.015, 0.01, 0.97), "scale": 3.0, "speed": "Vector2(0.003, 0)", "band_top": -0.6, "band_bottom": 0.2, "edge": 0.16, "contrast": 0.6})
+    particles(sc, "GoldDust", "Back", 0.5, 90, 9.0, dot, (1.0, 0.8, 0.5, 0.7),
+              {"h": 200, "direction": "Vector3(0.2, -1, 0)", "spread": 180.0, "initial_velocity_min": 2.0, "initial_velocity_max": 6.0,
+               "gravity": "Vector3(0, 0, 0)", "scale_min": 0.05, "scale_max": 0.15, "turbulence_enabled": "true",
+               "turbulence_noise_strength": 2.0, "turbulence_noise_scale": 3.0, "turbulence_influence_min": 0.05, "turbulence_influence_max": 0.15}, add=True)
+    # terra a cair em cascata do buraco no tecto, e gotas
+    particles(sc, "DirtCascade", "Front", 0.0, 120, 2.2, dot, (0.4, 0.33, 0.25, 0.9),
+              {"h": 3, "direction": "Vector3(0, 1, 0)", "spread": 4.0, "initial_velocity_min": 10.0, "initial_velocity_max": 30.0,
+               "gravity": "Vector3(0, 160, 0)", "scale_min": 0.03, "scale_max": 0.08})
+    particles(sc, "WaterDrips", "Front", 0.0, 10, 1.6, drip, (0.85, 0.75, 0.6, 0.5),
+              {"h": 4, "direction": "Vector3(0, 1, 0)", "spread": 0.0, "initial_velocity_min": 30.0, "initial_velocity_max": 60.0,
+               "gravity": "Vector3(0, 380, 0)", "scale_min": 0.8, "scale_max": 1.3})
+    shader_rect(sc, "FogGround", "Front", "fog", 0.35,
+                {"tint": C(0.7, 0.55, 0.38, 0.38), "scale": 2.4, "speed": "Vector2(0.02, 0)", "band_top": 0.88, "band_bottom": 1.5, "edge": 0.18})
+    sc.save("ambient/ambient_coveiro_arena.tscn")
+
+
 # ------------------------------------------------------------------ Sineiro: campanário aberto, acima das nuvens
 def sineiro():
     sc = Scene(); base(sc)
@@ -164,5 +191,6 @@ def sineiro():
 if __name__ == "__main__":
     os.makedirs("ambient", exist_ok=True)
     coveiro()
+    coveiro_arena()
     sineiro()
     print("ok")
