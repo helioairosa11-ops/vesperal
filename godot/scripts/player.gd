@@ -833,8 +833,12 @@ func _style_fx(kind: String, start: bool) -> void:
 		var g = _last_f.get("pts", {}).get("grip") if _last_f.get("pts") else null
 		if g != null and g.size() >= 2:
 			o["pos"] = position + Vector2(float(g[0]) * facing, float(g[1]))
-		if st.has("arc") and absf(float(st["arc"][1]) - float(st["arc"][0])) > 20.0 and mode != "stab":
-			o["arc"] = st["arc"]
+		var mk = WPN.keys_of(GameState.weapon_id, nm)
+		var arcv: Array = st.get("arc", [])
+		if mk != null and mk.has("act"):
+			arcv = [WPN.sample(mk["act"], 0.0)[0], WPN.sample(mk["act"], 1.0)[0]]
+		if arcv.size() == 2 and absf(float(arcv[1]) - float(arcv[0])) > 20.0 and mode != "stab":
+			o["arc"] = [clampf(float(arcv[0]), -200.0, 200.0), clampf(float(arcv[1]), float(arcv[0]) - 330.0, float(arcv[0]) + 330.0)]
 			var wd: Dictionary = WPN.def(GameState.weapon_id)
 			if not wtex.has(GameState.weapon_id):
 				wtex[GameState.weapon_id] = load("res://art/weapons/w_%s.png" % GameState.weapon_id)
@@ -848,8 +852,22 @@ func _style_fx(kind: String, start: bool) -> void:
 
 ## estado do golpe com estilo da arma: [ângulo da arma (graus) ou null, inclinação do corpo (rad), agachar, estocada]
 func _swing() -> Array:
-	if action.get("type", "") != "attack":
+	var typ: String = action.get("type", "")
+	# parry próprio de cada arma
+	if typ == "parry":
+		var pk = WPN.keys_of(GameState.weapon_id, "parry")
+		if pk == null:
+			return [null, 0.0, 0.0, 0.0]
+		var v: Array = WPN.sample(pk, clampf(action["t"] / maxf(0.001, float(action.get("dur", 0.38))) * 1.6, 0.0, 1.0))
+		return [v[0], deg_to_rad(v[2]), v[3], v[4], v[1]]
+	if typ != "attack":
 		return [null, 0.0, 0.0, 0.0]
+	# moveset da arma: keyframes por fase com easing (tweening)
+	var mk = WPN.keys_of(GameState.weapon_id, action["name"])
+	if mk != null and mk.has(action["phase"]):
+		var kk: float = clampf(action["t"] / maxf(0.001, float(action[action["phase"]])), 0.0, 1.0)
+		var v2: Array = WPN.sample(mk[action["phase"]], kk)
+		return [v2[0], deg_to_rad(v2[2]), v2[3], v2[4], v2[1]]
 	var st: Dictionary = WPN.style(GameState.weapon_id, action["name"])
 	if st.is_empty():
 		return [null, 0.0, 0.0, 0.0]
@@ -899,7 +917,19 @@ func _draw_weapon(wid: String, f: Dictionary, g: Array, mod: Color) -> void:
 	var gp := Vector2(g[0], g[1]) + Vector2(cos(ang), sin(ang)) * float(sw[3])
 	var lst := [[gp, ang]]
 	if wd.get("dual", false):
-		lst.push_front([Vector2(g[0] - 4.0, g[1] + 2.0), ang + 0.5])
+		# a navalha da outra mão tem o seu próprio ângulo no moveset
+		var ang2: float = deg_to_rad(float(sw[4])) if sw.size() > 4 and sw[0] != null else ang + 0.5
+		lst.push_front([Vector2(g[0] - 4.0, g[1] + 2.0), ang2])
+	# espada espiritual: imagens espectrais da lâmina a ficar para trás durante o golpe
+	if wd.get("spirit", false) and action.get("type", "") == "attack" and action.get("phase", "") == "act":
+		var mk = WPN.keys_of(wid, action["name"])
+		if mk != null and mk.has("act"):
+			var k0: float = clampf(action["t"] / maxf(0.001, float(action["act"])), 0.0, 1.0)
+			for gi in [3, 2, 1]:
+				var va: Array = WPN.sample(mk["act"], maxf(0.0, k0 - gi * 0.12))
+				var trg := base * Transform2D(deg_to_rad(va[0]), Vector2(g[0], g[1]))
+				draw_set_transform_matrix(trg)
+				draw_texture_rect(tx, Rect2(-Vector2(wd["ox"], wd["oy"]) / 4.0, tx.get_size() / 4.0), false, Color(0.6 + 0.1 * gi, 0.5, 1.0, 0.42 - gi * 0.11))
 	for it in lst:
 		var tr := base * Transform2D(it[1], it[0])
 		draw_set_transform_matrix(tr)

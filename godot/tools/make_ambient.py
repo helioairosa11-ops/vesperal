@@ -146,21 +146,16 @@ def sineiro():
     shader_rect(sc, "CloudSeaNear", "Back", "clouds", 0.2,
                 {"col_dark": C(0.4, 0.38, 0.5, 1.0), "col_light": C(0.88, 0.84, 0.95, 1.0), "cover": 0.42, "scale": 1.6,
                  "speed": "Vector2(0.2, 0)", "band_top": 0.8, "band_bottom": 1.6, "edge": 0.08})
-    particles(sc, "WindFar", "Back", 0.45, 26, 1.4, wind, (0.9, 0.9, 1.0, 0.3),
-              {"h": 160, "direction": "Vector3(-1, 0, 0)", "spread": 3.0, "initial_velocity_min": 380.0, "initial_velocity_max": 620.0,
-               "gravity": "Vector3(0, 0, 0)", "scale_min": 0.6, "scale_max": 1.6}, add=True)
-    # à frente: rajadas, folhas e palha a voar, névoa a passar rente
-    particles(sc, "Gusts", "Front", 0.5, 14, 1.0, wind, (1.0, 1.0, 1.0, 0.22),
-              {"h": 170, "direction": "Vector3(-1, 0, 0)", "spread": 2.0, "initial_velocity_min": 650.0, "initial_velocity_max": 900.0,
-               "gravity": "Vector3(0, 0, 0)", "scale_min": 1.2, "scale_max": 2.6}, add=True)
+    shader_rect(sc, "WindFar", "Back", "wind", 0.12,
+                {"tint": C(0.85, 0.85, 1.0, 0.3), "lanes": 7.0, "speed": 0.7, "curl": 0.1, "width": 0.025, "gust_len": 0.45})
+    # à frente: correntes de vento mais fortes, folhas e palha a voar, névoa a passar rente
+    shader_rect(sc, "WindNear", "Front", "wind", 0.3,
+                {"tint": C(0.95, 0.95, 1.0, 0.4), "lanes": 5.0, "speed": 1.4, "curl": 0.16, "width": 0.02, "gust_len": 0.3, "band_top": 0.15, "band_bottom": 0.9})
     particles(sc, "Leaves", "Front", 0.4, 22, 4.0, leaf, (0.55, 0.45, 0.35, 0.9),
               {"h": 160, "direction": "Vector3(-1, 0.1, 0)", "spread": 20.0, "initial_velocity_min": 120.0, "initial_velocity_max": 260.0,
                "gravity": "Vector3(-30, 25, 0)", "scale_min": 0.5, "scale_max": 1.0, "angle_min": -180.0, "angle_max": 180.0,
                "angular_velocity_min": -400.0, "angular_velocity_max": 400.0, "turbulence_enabled": "true",
                "turbulence_noise_strength": 6.0, "turbulence_noise_scale": 2.0, "turbulence_influence_min": 0.1, "turbulence_influence_max": 0.3})
-    particles(sc, "Specks", "Front", 0.5, 50, 2.5, dot, (0.9, 0.88, 1.0, 0.5),
-              {"h": 180, "direction": "Vector3(-1, 0, 0)", "spread": 10.0, "initial_velocity_min": 150.0, "initial_velocity_max": 320.0,
-               "gravity": "Vector3(0, 10, 0)", "scale_min": 0.03, "scale_max": 0.07}, add=True)
     shader_rect(sc, "MistNear", "Front", "fog", 0.4,
                 {"tint": C(0.8, 0.78, 0.9, 0.22), "scale": 2.0, "speed": "Vector2(0.25, 0)", "band_top": 0.85, "band_bottom": 1.5, "edge": 0.2})
     sc.save("ambient/ambient_sineiro.tscn")

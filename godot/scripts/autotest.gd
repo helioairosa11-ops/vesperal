@@ -36,7 +36,22 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seq="):
 			seq = a.substr(6)
-	if seq == "vfxgif":
+	if seq == "moves":
+		steps += [[0.4, "room", "r1_street"], [0.1, "place", "6"], [0.6, "noop", ""]]
+		for w in ["navalhas", "malho", "alabarda", "montante", "espirito"]:
+			steps += [[0.1, "weapon", w], [0.3, "noop", ""]]
+			var n := 0
+			for hit in 4:
+				steps.append([0.0, "tap", "attack"])
+				for i in 7:
+					steps.append([0.045, "shot", "mv_%s_%03d" % [w, n]]); n += 1
+			steps.append([0.4, "noop", ""])
+			steps.append([0.0, "tap", "parry"])
+			for i in 8:
+				steps.append([0.045, "shot", "mv_%s_%03d" % [w, n]]); n += 1
+			steps.append([0.4, "noop", ""])
+		steps.append([0.3, "quit", ""])
+	elif seq == "vfxgif":
 		steps += [[0.4, "room", "r1_street"], [0.1, "place", "6"], [0.6, "noop", ""]]
 		for w in ["desperto", "malho", "alabarda"]:
 			steps += [[0.1, "weapon", w], [0.0, "tap", "attack"]]
