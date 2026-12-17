@@ -132,6 +132,11 @@ func _ready() -> void:
 	elif seq == "belfry":
 		# subir do campanário (r1_belfry) para a escadaria da torre (r5_stairs) com salto duplo
 		steps = [[0.6, "room", "r1_belfry"], [0.1, "abil", "double,dash,wall"], [0.1, "tpos", "15,4"], [0.4, "poslog", "start"], [0.0, "press", "jump"], [0.22, "release", "jump"], [0.05, "press", "jump"], [0.1, "poslog", "dj"], [0.25, "poslog", "peak"], [0.3, "release", "jump"], [0.6, "poslog", "end"], [0.0, "shot", "bf1"]]
+	elif seq == "corvin_below":
+		# entrar na sala do Corvin por baixo (escadaria) e ver que a luta só começa em terra e que ninguém fica preso
+		steps = [[0.6, "room", "r5_stairs"], [0.1, "abil", "double,dash,wall"], [0.1, "tpos", "15,3"], [0.3, "poslog", "start"], [0.0, "press", "jump"], [0.22, "release", "jump"], [0.05, "press", "jump"], [0.5, "release", "jump"], [0.4, "poslog", "landed"], [0.0, "shot", "cb1"]]
+		for i in 8: steps += [[0.5, "tap", "interact"]]
+		steps += [[0.5, "poslog", "after_intro"], [0.0, "shot", "cb2"], [0.0, "press", "down"], [0.05, "tap", "jump"], [0.3, "release", "down"], [1.2, "poslog", "dropped"], [0.0, "shot", "cb3"]]
 	elif seq == "heavy":
 		# golpe pesado normal, depois carregado contra a parede rachada da Fossa; a seguir a forja do Hrolf
 		steps = [[0.6, "room", "r1_wake"], [0.1, "place", "4"], [0.1, "forge_kit", ""], [0.2, "face_left", ""], [0.0, "tap", "heavy"], [0.15, "shot", "h1_wind"], [0.25, "shot", "h2_act"], [0.6, "blade_log", ""],

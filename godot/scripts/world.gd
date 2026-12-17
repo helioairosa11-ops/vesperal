@@ -48,6 +48,7 @@ var light_tex: Texture2D
 var boss = null
 var boss_active := false
 var boss_trigger_x := -1.0
+var safe_pos := Vector2.INF   # último sítio firme onde a protagonista esteve (para não cair para fora numa luta)
 var boss_from_right := false
 var doors: Array = []
 var interactables: Array = []
@@ -178,6 +179,7 @@ func _cinema_update(delta: float) -> void:
 
 # ------------------------------------------------------------------ salas
 func load_room(id: String, global_pos: Vector2) -> void:
+	safe_pos = Vector2.INF
 	Engine.time_scale = 1.0; _slow_t = 0.0; _punch_t = 0.0; _punch_z = 1.0
 	var _t0 := Time.get_ticks_usec()
 	call_deferred("_report_load", _t0, id)
@@ -513,6 +515,8 @@ func _step(dt: float) -> void:
 	_interact(dt)
 	_boss_logic()
 	_wander_update(dt)
+	if player.on_ground and not player.dead and player.bottom < room.size_px().y - T:
+		safe_pos = player.pos
 	_check_exit()
 	fx.step(dt)
 	for d in doors:
@@ -537,6 +541,10 @@ func _process(delta: float) -> void:
 		var bp := Vector2(boss.cx, boss.cy)
 		var mid := pp.lerp(bp, 0.42)
 		cam.position = Vector2(mid.x, minf(pp.y, mid.y) - 22)
+		# a protagonista nunca sai do ecrã (o Corvin, nos poleiros altos, puxava a câmara para cima)
+		var half: Vector2 = get_viewport_rect().size / (2.0 * cam.zoom)
+		cam.position.y = maxf(cam.position.y, pp.y - half.y + 70.0)
+		cam.position.x = clampf(cam.position.x, pp.x - half.x + 60.0, pp.x + half.x - 60.0)
 	_boss_frame = move_toward(_boss_frame, bf, delta * 1.2)
 	_cinema_update(delta)
 	if shake_t > 0:
@@ -787,7 +795,7 @@ func _boss_logic() -> void:
 	if boss == null or not is_instance_valid(boss):
 		return
 	var past: bool = player.cx <= boss_trigger_x if boss_from_right else player.cx >= boss_trigger_x
-	if not boss_active and not boss.dead and boss_trigger_x >= 0 and past and not player.dead:
+	if not boss_active and not boss.dead and boss_trigger_x >= 0 and past and not player.dead and player.on_ground and player.bottom < room.size_px().y - 2.0 * T:
 		boss_active = true
 		boss.visible = true
 		hud.boss = boss
@@ -1216,6 +1224,14 @@ func _check_exit() -> void:
 		return
 	var bottom_g := Vector2(player.cx, player.bottom) + Vector2(room.gx, room.gy)
 	if boss_active:
+		# as saídas estão fechadas durante a luta: em vez de ficar presa fora da sala, volta ao último chão firme
+		player.pos.x = clampf(player.pos.x, 0, sz.x - player.size.x)
+		if c.y >= sz.y or c.y < 0:
+			if safe_pos != Vector2.INF:
+				player.pos = safe_pos
+			else:
+				player.pos.y = room.floor_below(player.cx, 0.0) - player.size.y
+			player.vel = Vector2.ZERO
 		return
 	# como no jogo web: escurece 0,07 s, troca de sala, e clareia 0,12 s com a protagonista a continuar o movimento
 	var up := c.y < 0
