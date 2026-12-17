@@ -1,0 +1,167 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://vfx/spirit_wave.gd" id="1"]
+[ext_resource type="Shader" path="res://vfx/spiritwave.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
+shader = ExtResource("2")
+shader_parameter/intensity = 1.0
+
+[sub_resource type="Gradient" id="Gradient_2"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_3"]
+gradient = SubResource("Gradient_2")
+width = 8
+height = 8
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_4"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(0.75, 0.6, 1.0, 0, 0.75, 0.6, 1.0, 1.0, 0.75, 0.6, 1.0, 1.0, 0.75, 0.6, 1.0, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_5"]
+gradient = SubResource("Gradient_4")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_6"]
+emission_shape = 3
+emission_box_extents = Vector3(3, 12, 1)
+direction = Vector3(-1, 0, 0)
+spread = 25.0
+initial_velocity_min = 20.0
+initial_velocity_max = 60.0
+gravity = Vector3(0, 0, 0)
+damping_min = 30.0
+damping_max = 60.0
+scale_min = 0.25
+scale_max = 0.6
+color_ramp = SubResource("GradientTexture1D_5")
+hue_variation_min = -0.08
+hue_variation_max = 0.08
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_7"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_8"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_9"]
+gradient = SubResource("Gradient_8")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Animation" id="Animation_10"]
+resource_name = "spawn"
+length = 0.14
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Crescent:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.14),
+"transitions": PackedFloat32Array(0.35, 1),
+"update": 0,
+"values": [Vector2(0.15, 0.5), Vector2(1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Crescent:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.06),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 1)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Light:energy")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.14),
+"transitions": PackedFloat32Array(0.4, 1),
+"update": 0,
+"values": [0.0, 1.4]
+}
+
+[sub_resource type="Animation" id="Animation_11"]
+resource_name = "pulse"
+length = 0.3
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Crescent:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.15, 0.3),
+"transitions": PackedFloat32Array(-2, -2, -2),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(1.06, 1.1), Vector2(1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Light:energy")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.15, 0.3),
+"transitions": PackedFloat32Array(-2, -2, -2),
+"update": 0,
+"values": [1.4, 1.0, 1.4]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_12"]
+_data = {
+&"spawn": SubResource("Animation_10"),
+&"pulse": SubResource("Animation_11")
+}
+
+[node name="SpiritWave" type="Node2D"]
+script = ExtResource("1")
+z_index = 50
+
+[node name="Trail" type="GPUParticles2D" parent="."]
+emitting = false
+amount = 36
+lifetime = 0.45
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_6")
+texture = SubResource("GradientTexture2D_3")
+material = SubResource("CanvasItemMaterial_7")
+position = Vector2(-6, 0)
+
+[node name="Crescent" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_1")
+offset_left = -20.0
+offset_top = -24.0
+offset_right = 20.0
+offset_bottom = 24.0
+pivot_offset = Vector2(20, 24)
+mouse_filter = 2
+
+[node name="Light" type="PointLight2D" parent="."]
+color = Color(0.7, 0.55, 1, 1)
+energy = 1.4
+texture = SubResource("GradientTexture2D_9")
+texture_scale = 0.9
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_12")
+}

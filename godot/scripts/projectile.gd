@@ -68,6 +68,12 @@ func _ready() -> void:
 	glow_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(glow_node)
 	glow_node.draw.connect(_draw_glow)
+	if kind == "spiritwave":
+		# a onda da Lâmina do Espírito é uma cena Godot (vfx/spirit_wave.tscn): vitral, rasto e luz próprios
+		var sw = preload("res://vfx/spirit_wave.tscn").instantiate()
+		sw.scale.x = -1.0 if vel.x < 0 else 1.0
+		add_child(sw)
+		return
 	if kind != "clod":
 		# VS.Gfx.light(cx, cy, 40 + w*2, color, 0.6)
 		light = PointLight2D.new()
@@ -137,7 +143,7 @@ func _draw_glow() -> void:
 			var sz := maxf(1.0, roundf(r * 0.45 * q))
 			var al := 0.6 if q > 0.66 else (0.35 if q > 0.33 else 0.18)
 			glow_node.draw_rect(Rect2(p - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), Color(c, al * (0.4 if solid_k else 1.0)))
-	if solid_k:
+	if solid_k or kind == "spiritwave":
 		return
 	if kind == "pollen":
 		for q in _pollen():
@@ -160,6 +166,8 @@ func _pollen() -> Array:
 	return out
 
 func _draw() -> void:
+	if kind == "spiritwave":
+		return
 	if kind == "pollen":
 		# pó das asas da Mariposa: escamas douradas a cair a cintilar (sem nuvem de fumo)
 		for q in _pollen():
