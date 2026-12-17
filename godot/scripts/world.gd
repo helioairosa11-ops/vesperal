@@ -30,7 +30,7 @@ const BOSS_BG := {
 	"r7_twins": {"art": "sanct", "flip": true, "tint": Color(0.95, 0.74, 0.7)},
 }
 const SERAPHINE_TINT := Color(0.9, 0.95, 1.35)   # o trono quando ela acorda: luz fria e dourada, o tempo parado
-const BG_ROOM := {"r7_throne": "throne", "r6_dome": "dome", "r1_trials": "trials", "trials": "trials", "trials_bells": "trials",
+const BG_ROOM := {"r1_cemetery": "crypt", "r7_throne": "throne", "r6_dome": "dome", "r1_trials": "trials", "trials": "trials", "trials_bells": "trials",
 	"trials_dodge": "trials", "trials_echoes": "trials"}
 var bg_rect: TextureRect
 var backdrop
@@ -274,6 +274,7 @@ func _spawn_entities() -> void:
 					boss.setup_boss(x, y)
 					boss.visible = false
 					actors.add_child(boss)
+					_add_fog(e)
 				elif e["boss"] != "coveiro" and not GameState.bosses.get(e["boss"], false) and ResourceLoader.exists("res://scripts/boss_%s.gd" % e["boss"]):
 					boss_trigger_x = float(e.get("trigger", x - 6)) * T
 					boss_from_right = e.get("fromRight", false)
@@ -282,6 +283,7 @@ func _spawn_entities() -> void:
 					boss.setup_boss(e["boss"], e)
 					boss.visible = false
 					actors.add_child(boss)
+					_add_fog(e)
 			"platform":
 				var mp := {"a": Vector2(x * T, y * T), "b": Vector2(float(e.get("tx", x)) * T, float(e.get("ty", y)) * T), "w": float(e.get("w", 3)) * T,
 					"period": float(e.get("period", 4.0)), "phase": float(e.get("phase", 0.0)), "t": 0.0}
@@ -340,6 +342,7 @@ func _spawn_entities() -> void:
 			if float(Ld.get("f", 0)) > 0:
 				PL.set_meta("flicker", true)
 			room.add_child(PL)
+		backdrop.room_id = room.id
 		backdrop.use_region(String(room.layers["region"]))
 		# salas com pintura própria (Cúpula, Trono, Provações)
 		var rk := String(BOSS_BG.get(room.id, {}).get("art", BG_ROOM.get(room.id, "")))
@@ -729,6 +732,18 @@ func _take_item(it: Dictionary) -> void:
 	GameState.save()
 
 # ------------------------------------------------------------------ chefe
+## névoa à entrada da arena (Dark Souls): fica um pouco antes do ponto onde o chefe acorda
+func _add_fog(e: Dictionary) -> void:
+	var fr: bool = e.get("fromRight", false)
+	var fx := boss_trigger_x + (2.0 * T if fr else -2.0 * T)
+	fx = clampf(fx, T * 2.0, room.size_px().x - T * 2.0)
+	var fy: float = room.floor_below(fx, float(e.get("y", 10)) * T - T * 3.0, 800.0)
+	if fy <= 0 or fy >= 1e8:
+		fy = (float(e.get("y", 10)) + 1.0) * T
+	var fg = preload("res://scripts/fog_gate.gd").new()
+	fg.world = self; fg.fx = fx; fg.floor_y = fy
+	room.add_child(fg)
+
 func _boss_logic() -> void:
 	if boss == null or not is_instance_valid(boss):
 		return

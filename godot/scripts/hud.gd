@@ -119,7 +119,8 @@ func _dlg_input(e: InputEvent) -> bool:
 const PORTRAITS := {
 	# só os chefes que falam têm retrato (como no jogo web); as pessoas falam sem retrato
 	# chefes que falam: retrato tirado da arte nova (tools/make_portraits.py)
-	"boss_aldric": "boss_aldric", "boss_caedmon": "boss_caedmon", "boss_corvin": "boss_corvin", "boss_elowen": "boss_elowen"}
+	# o Hélio pediu: sem retratos, os chefes falam só com o nome e o texto
+}
 func _draw_dialogue(_W: float) -> void:
 	if dlg.is_empty():
 		return

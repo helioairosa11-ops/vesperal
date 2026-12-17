@@ -49,10 +49,16 @@ func setup(room_id: String) -> void:
 	if FileAccess.file_exists(lp):
 		layers = JSON.parse_string(FileAccess.get_file_as_string(lp))
 		back_tex = load("res://art/rooms/%s_back.png" % room_id)
+		if room_id in OPEN_SKY and ResourceLoader.exists("res://art/rooms/%s_back_open.png" % room_id):
+			back_tex = load("res://art/rooms/%s_back_open.png" % room_id)
 		tiles_tex = load("res://art/rooms/%s_tiles.png" % room_id)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	queue_redraw()
+
+## arenas no alto (campanário do Sineiro, a subida): a parede do fundo abre-se para o céu
+## (art/rooms/<sala>_back_open.png, feito por tools/open_back.py), fica só o parapeito em baixo
+const OPEN_SKY := ["r5_sineiro", "r5_ringers", "r5_stairs"]
 
 func size_px() -> Vector2:
 	return Vector2(w * T, h * T)
