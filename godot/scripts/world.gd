@@ -33,16 +33,19 @@ const BOSS_BG := {
 	# o Sineiro vive no campanário dos sinos
 	"r5_sineiro": {"art": "tower", "tint": Color(0.92, 0.88, 1.1)},
 	"r5_ringers": {"art": "tower", "tint": Color(0.9, 0.86, 1.06)},
-	"r6_vael": {"art": "vael_nave"},                 # nave das fogueiras e vitrais
-	"r6_ozias": {"art": "ozias_choir"},              # coro do órgão e das mil velas
-	"r7_twins": {"art": "gemeos_sanctuary"},         # santuário gémeo a arder
+	"r6_vael": {"art": "vael_square"},               # praça do auto-de-fé ao ar livre, lua de sangue, pira gigante
+	"r6_ozias": {"art": "ozias_organ"},              # dentro do mecanismo do órgão gigante
+	"r7_twins": {"art": "gemeos_bridge"},            # ponte partida: metade em fogo, metade em gelo
 }
 const SERAPHINE_TINT := Color(0.9, 0.95, 1.35)   # o trono quando ela acorda: luz fria e dourada, o tempo parado
 const BG_ROOM := {"r1_cemetery": "crypt", "r7_throne": "throne", "r6_dome": "dome", "r1_trials": "trials", "trials": "trials", "trials_bells": "trials",
 	"trials_dodge": "trials", "trials_echoes": "trials"}
 ## cenas de ambiente feitas no Godot (ambient/*.tscn): névoa e nuvens com shader, luz, partículas
 const AMBIENT := {"r1_cemetery": "coveiro", "r1_coveiro": "coveiro_arena", "r1_crypt": "coveiro",
-	"r5_sineiro": "sineiro", "r5_ringers": "sineiro", "r5_stairs": "sineiro"}
+	"r5_sineiro": "sineiro", "r5_ringers": "sineiro", "r5_stairs": "sineiro",
+	# arenas: o que flutua no ar é partícula animada (papéis, pétalas, neve, brasas, corvos, mariposas, vapor)
+	"r6_ozias": "ozias", "r4_elowen": "elowen", "r7_twins": "gemeos", "r6_vael": "vael", "r5_crown": "corvin",
+	"r4_moth": "mariposa", "r3_hilde": "hilde", "r3_bellows": "automato"}
 var ambient: Node2D
 var bg_rect: TextureRect
 var backdrop
@@ -217,6 +220,13 @@ func load_room(id: String, global_pos: Vector2) -> void:
 	bg_rect.flip_h = bfx.get("flip", false)
 	bg_rect.self_modulate = bfx.get("tint", Color.WHITE)
 	backdrop.art_flip = bfx.get("flip", false); backdrop.art_tint = bfx.get("tint", Color.WHITE)
+	# nas pinturas próprias das arenas o tremor de chamas do shader fica desligado (num céu de pôr do sol, lava ou fogo
+	# grande fazia blocos tipo tijolo); o movimento delas vem das partículas da cena de ambiente
+	var still: bool = bfx.has("art") and not ["ramparts", "tower", "crypt", "forge", "garden", "cathedral", "sanct"].has(String(bfx["art"]))
+	for m in [backdrop.material, bg_rect.material]:
+		if m is ShaderMaterial:
+			m.set_shader_parameter("flames", not still)
+			m.set_shader_parameter("glows", not still)
 	# câmara presa à sala
 	var sz: Vector2 = room.size_px()
 	cam.limit_left = 0; cam.limit_top = 0; cam.limit_right = int(sz.x); cam.limit_bottom = int(sz.y)

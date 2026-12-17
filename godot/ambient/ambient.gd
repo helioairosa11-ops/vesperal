@@ -26,8 +26,10 @@ func _process(_d: float) -> void:
 				m.set_shader_parameter("rect_size", n.size)
 				m.set_shader_parameter("scroll", wpos * float(n.get_meta("par", 0.1)))
 		elif n is GPUParticles2D and n.has_meta("span"):
-			n.position = Vector2(vw / 2.0, vh * float(n.get_meta("span")))
+			# metadata "x0"/"x1": só uma parte da largura (ex.: metade em fogo, metade em gelo)
+			var x0: float = float(n.get_meta("x0", 0.0)); var x1: float = float(n.get_meta("x1", 1.0))
+			n.position = Vector2(vw * (x0 + x1) / 2.0, vh * float(n.get_meta("span")))
 			n.visibility_rect = Rect2(-vw, -vh * 1.5, vw * 2.0, vh * 3.0)
 			var pm := n.process_material as ParticleProcessMaterial
 			if pm:
-				pm.emission_box_extents.x = vw / 2.0 + 80.0
+				pm.emission_box_extents.x = vw * (x1 - x0) / 2.0 + (80.0 if x1 - x0 > 0.99 else 0.0)

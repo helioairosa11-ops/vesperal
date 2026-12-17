@@ -1,0 +1,92 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://ambient/ambient.gd" id="1"]
+
+[sub_resource type="Gradient" id="Gradient_1"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_2"]
+gradient = SubResource("Gradient_1")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_3"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(0.85, 1.0, 0.8, 0, 0.85, 1.0, 0.8, 0.9, 0.85, 1.0, 0.8, 0.9, 0.85, 1.0, 0.8, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_4"]
+gradient = SubResource("Gradient_3")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_5"]
+emission_shape = 3
+emission_box_extents = Vector3(400, 170, 1)
+color_ramp = SubResource("GradientTexture1D_4")
+direction = Vector3(1, -0.3, 0)
+spread = 180.0
+initial_velocity_min = 6.0
+initial_velocity_max = 16.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.12
+scale_max = 0.22
+turbulence_enabled = true
+turbulence_noise_strength = 8.0
+turbulence_noise_scale = 1.5
+turbulence_influence_min = 0.3
+turbulence_influence_max = 0.6
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_6"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_7"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(1.0, 0.95, 0.75, 0, 1.0, 0.95, 0.75, 0.7, 1.0, 0.95, 0.75, 0.7, 1.0, 0.95, 0.75, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_8"]
+gradient = SubResource("Gradient_7")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_9"]
+emission_shape = 3
+emission_box_extents = Vector3(400, 200, 1)
+color_ramp = SubResource("GradientTexture1D_8")
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 2.0
+initial_velocity_max = 5.0
+gravity = Vector3(0, 2, 0)
+scale_min = 0.03
+scale_max = 0.07
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_10"]
+blend_mode = 1
+
+[node name="Ambient" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Back" type="Node2D" parent="."]
+
+[node name="Front" type="Node2D" parent="."]
+z_index = 145
+
+[node name="GlowMoths" type="GPUParticles2D" parent="Back"]
+amount = 22
+lifetime = 9.0
+preprocess = 9.0
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_5")
+texture = SubResource("GradientTexture2D_2")
+metadata/span = 0.45
+material = SubResource("CanvasItemMaterial_6")
+
+[node name="Pollen" type="GPUParticles2D" parent="Back"]
+amount = 70
+lifetime = 9.0
+preprocess = 9.0
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_9")
+texture = SubResource("GradientTexture2D_2")
+metadata/span = 0.5
+material = SubResource("CanvasItemMaterial_10")

@@ -36,7 +36,12 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seq="):
 			seq = a.substr(6)
-	if seq == "lifewalk":
+	if seq == "arenagif":
+		for rm in ["r6_ozias", "r4_elowen", "r7_twins", "r6_vael", "r5_crown", "r4_moth"]:
+			steps += [[0.05, "room", rm], [0.05, "place", "6"], [1.5, "noop", ""]]
+			for i in 22: steps.append([0.08, "shot", "ag_%s_%02d" % [rm, i]])
+		steps.append([0.3, "quit", ""])
+	elif seq == "lifewalk":
 		for rm in ["r1_street", "r4_pond"]:
 			steps += [[0.05, "room", rm], [0.05, "place", "3"], [0.6, "noop", ""], [0.0, "press", "right"]]
 			for i in 40: steps.append([0.06, "shot", "lw_%s_%02d" % [rm, i]])
