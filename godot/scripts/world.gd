@@ -1317,7 +1317,7 @@ func _draw_props() -> void:
 		if it3["t"] in ["urn", "altar", "inscription"] and not (it3["t"] == "urn" and it3["hp"] <= 0):
 			var its2 = pm["items"].get(it3["t"])
 			if its2 != null:
-				_shadow(it3["p"], its2[0][2] / S)
+				_shadow(_back(it3["p"], 0.0), its2[0][2] / S * BACK_SCALE)
 	for pr in (room.def.get("props", []) if room.layers.is_empty() else []):
 		var items = pm["items"].get(pr["k"])
 		if items == null:
@@ -1334,7 +1334,7 @@ func _draw_props() -> void:
 				_draw_prop_item("altar", it2["p"], ptex, S, pm)
 				if not GameState.flags.get("altar_" + String(it2["id"]), false):
 					# apagado: só uma brasa a pulsar na taça (SpritesObj.altar)
-					props_node.draw_circle(it2["p"] + Vector2(0, -29 + 0.5), 1.3, Color(1, 0.38, 0.13, 0.35 + sin(Time.get_ticks_msec() / 500.0) * 0.2))
+					props_node.draw_circle(_back(it2["p"], -29 + 0.5), 1.0, Color(1, 0.38, 0.13, 0.35 + sin(Time.get_ticks_msec() / 500.0) * 0.2))
 			"inscription":
 				_draw_prop_item("inscription", it2["p"], ptex, S, pm)
 			"item":
@@ -1393,15 +1393,23 @@ func _shadow(p: Vector2, w: float) -> void:
 	props_node.draw_rect(Rect2(c.x - hw, c.y - 2, hw * 2, 3), Color(0, 0, 0, 0.32))
 	props_node.draw_rect(Rect2(c.x - hw + 3, c.y - 2, hw * 2 - 6, 2), Color(0, 0, 0, 0.3))
 
+const BACK_SCALE := 0.8
+const BACK_RISE := 5.0
+
+## ponto de um objeto de fundo: oy é o desvio vertical no desenho original (ex. -29 = taça do altar)
+func _back(p: Vector2, oy: float) -> Vector2:
+	return Vector2(p.x, p.y - BACK_RISE + oy * BACK_SCALE)
+
 func _draw_prop_item(k: String, p: Vector2, ptex: Texture2D, S: float, pm: Dictionary, flip := false) -> void:
 	var items = pm["items"].get(k)
 	if items == null:
 		return
 	var it: Array = items[0]
-	p += Vector2(0, 1)   # assenta um píxel no chão
-	props_node.draw_set_transform(p, 0, Vector2(-1 if flip else 1, 1))
-	# nas salas com pintura, o objeto leva a mesma penumbra da pintura (senão sobressai, claro de mais)
-	var shade := Color(0.62, 0.6, 0.66) if not room.layers.is_empty() else Color.WHITE
+	# objetos "ao fundo": mais pequenos, um pouco acima (encostados à parede) e mais escuros,
+	# para o jogador passar claramente à frente deles
+	p = _back(p, 0.0) + Vector2(0, 1)
+	props_node.draw_set_transform(p, 0, Vector2(-BACK_SCALE if flip else BACK_SCALE, BACK_SCALE))
+	var shade := Color(0.46, 0.44, 0.52) if not room.layers.is_empty() else Color(0.68, 0.66, 0.74)
 	props_node.draw_texture_rect_region(ptex, Rect2(-Vector2(it[4], it[5]) / S, Vector2(it[2], it[3]) / S), Rect2(it[0], it[1], it[2], it[3]), shade)
 	props_node.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
@@ -1417,15 +1425,15 @@ func _draw_props_add() -> void:
 				if GameState.flags.get("altar_" + String(it2["id"]), false):
 					# fireArt(flames=[[0,-29,3]], 5.2): fotogramas 2–4 do fogo pintado
 					var i := 2 + (int(floor(tt * 10.0 + 0.3 * 17.0)) % 3)
-					var hh := 3.0 * 5.2; var ww := 53.0 * hh / 81.0
-					var by: float = it2["p"].y - 29.0
+					var hh := 3.0 * 5.2 * BACK_SCALE; var ww := 53.0 * hh / 81.0
+					var by: float = _back(it2["p"], -29.0).y
 					props_add.draw_texture_rect_region(fx_art, Rect2(it2["p"].x - ww / 2.0, by + hh * 0.12 - hh, ww, hh), Rect2(i * 53, 0, 53, 81))
-					_glow(props_add, Vector2(it2["p"].x, by - 3), 30.0, Color("#ff9030"), 0.55)
+					_glow(props_add, Vector2(it2["p"].x, by - 3), 26.0, Color("#ff9030"), 0.45)
 			"item":
 				_glow(props_add, it2["p"] + Vector2(0, sin(tt * 2.5) * 2.0), 16.0, Color("#ffd8a0"), 0.7)
 			"inscription":
 				if not GameState.flags.get("ins_" + String(it2["id"]), false):
-					_glow(props_add, it2["p"] + Vector2(0, -14), 18.0, Color("#8aa8ff"), 0.3 + sin(tt * 2.0) * 0.08)
+					_glow(props_add, _back(it2["p"], -14), 15.0, Color("#8aa8ff"), 0.3 + sin(tt * 2.0) * 0.08)
 
 func _glow(ci: CanvasItem, at: Vector2, r: float, c: Color, a: float) -> void:
 	ci.draw_texture_rect(fx.radial, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(c, a))
