@@ -221,7 +221,7 @@ func _draw_life(vw: float, vh: float, bx: float) -> void:
 		var lc: Color = life["lights"]
 		for L in lights:
 			var x2 := fposmod(L["x"] * (vw + 200.0) - bx * 0.06, vw + 200.0) - 100.0
-			var fl := 0.55 + 0.25 * sin(lt * 3.1 + L["ph"]) + 0.2 * sin(lt * 7.3 + L["ph"] * 2.0)
+			var fl := 0.8   # luzes distantes fixas (sem piscar)
 			_blob(Vector2(x2, L["y"] * vh), L["r"] * 7.0, L["r"] * 7.0, Color(lc.r, lc.g, lc.b, 0.12 * fl))
 			draw_circle(Vector2(x2, L["y"] * vh), L["r"] * 1.6, Color(lc.r, lc.g, lc.b, 0.16 * fl))
 			draw_circle(Vector2(x2, L["y"] * vh), L["r"] * 0.6, Color(lc.r, lc.g, lc.b, 0.55 * fl))
@@ -268,7 +268,7 @@ func _draw_life(vw: float, vh: float, bx: float) -> void:
 		for i in 30:
 			var cx2 := fposmod(i * 43.0 - bx * 0.08, vw + 100.0) - 50.0
 			var cy2 := vh * (0.55 + 0.08 * (i % 3))
-			var fl2 := 0.7 + 0.3 * sin(lt * 9.0 + i * 1.7)
+			var fl2 := 0.85
 			_blob(Vector2(cx2, cy2), 9.0, 12.0, Color(1.0, 0.7, 0.3, 0.25 * fl2))
 			draw_circle(Vector2(cx2, cy2), 1.6 * fl2, Color(1.0, 0.9, 0.6, 0.9))
 	# névoa baixa em duas faixas que correm devagar
@@ -286,7 +286,7 @@ func _draw_life(vw: float, vh: float, bx: float) -> void:
 		var mc: Color = life["motes"]
 		for m in motes:
 			var mx := fposmod(m["x"] * vw - bx * 0.1 * m["d"], vw)
-			var tw := 0.5 + 0.5 * sin(lt * 2.0 + m["ph"] * 3.0)
+			var tw := 0.7   # poeira sem cintilar
 			draw_circle(Vector2(mx, m["y"] * vh), m["s"] * m["d"], Color(mc.r, mc.g, mc.b, mc.a * tw * m["d"]))
 	# pétalas / folhas a cair a rodopiar
 	if life.has("petals"):
