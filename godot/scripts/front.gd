@@ -6,7 +6,7 @@ var world
 var items: Array = []
 var region := ""
 var time := 0.0
-const INK := Color("#030204")
+const INK := Color(0.012, 0.008, 0.016, 0.55)   # primeiro plano discreto: meio transparente, não tapa a ação
 
 func _process(delta: float) -> void:
 	time += delta
@@ -53,7 +53,7 @@ func _draw() -> void:
 			var n := 7 + int(floor(s * 5))
 			for i in n:
 				var bx := x + (_h(i, f) - 0.5) * 46.0
-				var hh := 16.0 + _h(i + 0.31, f) * (26.0 + s * 34.0)
+				var hh := 10.0 + _h(i + 0.31, f) * (14.0 + s * 16.0)
 				var w := 2.6 + _h(i + 0.93, f) * 3.4
 				var lean := (_h(i + 0.67, f) - 0.5) * 26.0 + wind * hh * (0.12 + _h(i + 0.11, f) * 0.1)
 				var pts := PackedVector2Array()
@@ -63,7 +63,7 @@ func _draw() -> void:
 					draw_colored_polygon(pts, INK)
 			for i in 2:
 				var sx := x + (_h(i + 5.1, f) - 0.5) * 30.0
-				var sh := 40.0 + _h(i + 5.5, f) * 36.0
+				var sh := 22.0 + _h(i + 5.5, f) * 16.0
 				var sl := (_h(i + 5.9, f) - 0.5) * 18.0 + wind * sh * 0.16
 				var line := PackedVector2Array()
 				_q(Vector2(sx, y2), Vector2(sx + sl * 0.2, y2 - sh * 0.6), Vector2(sx + sl, y2 - sh), line)

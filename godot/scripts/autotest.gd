@@ -141,6 +141,10 @@ func _ready() -> void:
 		steps = [[0.6, "room", "r3_foundry"], [0.2, "place", "20"]]
 		for k in [["fire,jet,20,0.8", "fj"], ["fire,column,60,0.5", "fc"], ["fire,burst,60,0.3", "fb"], ["steam,jet,60,0.8", "sj"], ["dirt,burst,60,0.3", "db"], ["dirt,spray,60,0.8", "ds"], ["charge,gather,40,0.7", "cg"]]:
 			steps += [[0.1, "gv", k[0]], [0.25, "shot", k[1] + "1"], [0.25, "shot", k[1] + "2"], [0.9, "noop", ""]]
+	elif seq == "graves":
+		steps = [[0.6, "room", "r1_cemetery"], [0.2, "place", "32"], [0.5, "shot", "g1"], [0.1, "place", "44"], [0.6, "shot", "g2"], [0.1, "room", "r1_wake"], [0.2, "place", "8"], [0.6, "shot", "g3"], [0.1, "room", "r1_street"], [0.2, "place", "20"], [0.6, "shot", "g4"]]
+	elif seq == "weapon":
+		steps = [[0.6, "room", "r1_wake"], [0.2, "place", "10"], [0.6, "shot", "w1"], [0.0, "tap", "attack"], [0.1, "shot", "w2"], [0.12, "shot", "w3"], [0.5, "tap", "heavy"], [0.3, "shot", "w4"]]
 	elif seq == "heavy":
 		# golpe pesado normal, depois carregado contra a parede rachada da Fossa; a seguir a forja do Hrolf
 		steps = [[0.6, "room", "r1_wake"], [0.1, "place", "4"], [0.1, "forge_kit", ""], [0.2, "face_left", ""], [0.0, "tap", "heavy"], [0.15, "shot", "h1_wind"], [0.25, "shot", "h2_act"], [0.6, "blade_log", ""],

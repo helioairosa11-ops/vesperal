@@ -358,6 +358,9 @@ func _spawn_entities() -> void:
 		# vida espalhada pela sala (life/): chamas, erva, corvos, correntes
 		var lf = preload("res://life/life.gd").new()
 		lf.world = self
+		# a erva fica à frente dos objetos assentes no chão (urnas, lápides, altares, alavancas) e atrás das personagens,
+		# para os objetos parecerem plantados no cenário e não colados por cima dele
+		lf.z_index = 2
 		room.add_child(lf)
 		lf.build(room)
 		# salas com pintura própria (Cúpula, Trono, Provações)
@@ -1397,7 +1400,9 @@ func _draw_prop_item(k: String, p: Vector2, ptex: Texture2D, S: float, pm: Dicti
 	var it: Array = items[0]
 	p += Vector2(0, 1)   # assenta um píxel no chão
 	props_node.draw_set_transform(p, 0, Vector2(-1 if flip else 1, 1))
-	props_node.draw_texture_rect_region(ptex, Rect2(-Vector2(it[4], it[5]) / S, Vector2(it[2], it[3]) / S), Rect2(it[0], it[1], it[2], it[3]))
+	# nas salas com pintura, o objeto leva a mesma penumbra da pintura (senão sobressai, claro de mais)
+	var shade := Color(0.62, 0.6, 0.66) if not room.layers.is_empty() else Color.WHITE
+	props_node.draw_texture_rect_region(ptex, Rect2(-Vector2(it[4], it[5]) / S, Vector2(it[2], it[3]) / S), Rect2(it[0], it[1], it[2], it[3]), shade)
 	props_node.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 ## brilhos aditivos dos objetos: fogo pintado e auréola do altar aceso, runas por ler (SpritesObj do jogo web)
