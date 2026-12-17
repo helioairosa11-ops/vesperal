@@ -145,6 +145,8 @@ func _ready() -> void:
 		steps = [[0.6, "room", "r1_cemetery"], [0.2, "place", "32"], [0.5, "shot", "g1"], [0.1, "place", "44"], [0.6, "shot", "g2"], [0.1, "room", "r1_wake"], [0.2, "place", "8"], [0.6, "shot", "g3"], [0.1, "room", "r1_street"], [0.2, "place", "20"], [0.6, "shot", "g4"]]
 	elif seq == "overlap":
 		steps = [[0.6, "room", "r1_wake"], [0.2, "tpos", "5.6,15"], [0.6, "shot", "o1"], [0.1, "room", "r1_sanct"], [0.3, "noop", ""], [0.0, "near_altar", ""], [0.6, "shot", "o2"]]
+	elif seq == "banners":
+		steps = [[0.6, "room", "r2_watch"], [0.2, "place", "15"], [0.8, "shot", "bn1"], [0.1, "room", "r7_twins"], [0.2, "place", "32"], [0.8, "shot", "bn2"]]
 	elif seq == "weapon":
 		steps = [[0.6, "room", "r1_wake"], [0.2, "place", "10"], [0.6, "shot", "w1"], [0.0, "tap", "attack"], [0.1, "shot", "w2"], [0.12, "shot", "w3"], [0.5, "tap", "heavy"], [0.3, "shot", "w4"]]
 	elif seq == "heavy":
