@@ -1,0 +1,144 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Shader" path="res://life/flame.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
+resource_local_to_scene = true
+shader = ExtResource("1")
+
+[sub_resource type="Gradient" id="Gradient_2"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_3"]
+gradient = SubResource("Gradient_2")
+width = 6
+height = 6
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_4"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(1.0, 0.7, 0.3, 0, 1.0, 0.7, 0.3, 1.0, 1.0, 0.7, 0.3, 1.0, 1.0, 0.7, 0.3, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_5"]
+gradient = SubResource("Gradient_4")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_6"]
+emission_shape = 3
+emission_box_extents = Vector3(3, 1, 1)
+direction = Vector3(0, -1, 0)
+spread = 18.0
+initial_velocity_min = 18.0
+initial_velocity_max = 40.0
+gravity = Vector3(0, -10, 0)
+scale_min = 0.25
+scale_max = 0.5
+turbulence_enabled = true
+turbulence_noise_strength = 3.0
+turbulence_noise_scale = 2.0
+turbulence_influence_min = 0.1
+turbulence_influence_max = 0.3
+color_ramp = SubResource("GradientTexture1D_5")
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_7"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_8"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_9"]
+gradient = SubResource("Gradient_8")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Animation" id="Animation_10"]
+resource_name = "flicker"
+length = 1.3
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Light:energy")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.17, 0.31, 0.52, 0.7, 0.86, 1.05, 1.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.9, 0.75, 1.0, 0.82, 0.95, 0.7, 0.92, 0.9]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Light:texture_scale")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.33, 0.62, 0.95, 1.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.8, 0.74, 0.86, 0.77, 0.8]
+}
+
+[sub_resource type="Animation" id="Animation_HALO"]
+resource_name = "halo"
+length = 0.9
+loop_mode = 1
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_11"]
+_data = {
+&"flicker": SubResource("Animation_10")
+}
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_HALO"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_HALO"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_HALO"]
+gradient = SubResource("Gradient_HALO")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="LiveFlame" type="Node2D"]
+
+[node name="Light" type="PointLight2D" parent="."]
+color = Color(1, 0.62, 0.3, 1)
+energy = 0.9
+texture = SubResource("GradientTexture2D_9")
+texture_scale = 0.8
+position = Vector2(0, -6)
+
+[node name="Halo" type="Sprite2D" parent="."]
+material = SubResource("CanvasItemMaterial_HALO")
+modulate = Color(1, 0.6, 0.25, 0.35)
+position = Vector2(0, -8)
+scale = Vector2(0.35, 0.45)
+texture = SubResource("GradientTexture2D_HALO")
+
+[node name="Embers" type="GPUParticles2D" parent="."]
+amount = 6
+lifetime = 1.2
+preprocess = 1.0
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_6")
+texture = SubResource("GradientTexture2D_3")
+material = SubResource("CanvasItemMaterial_7")
+position = Vector2(0, -10)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_11")
+}
+autoplay = &"flicker"

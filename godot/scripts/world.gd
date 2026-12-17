@@ -353,6 +353,11 @@ func _spawn_entities() -> void:
 		backdrop.room_id = room.id
 		backdrop.use_region(String(room.layers["region"]))
 		_load_ambient(room.id)
+		# vida espalhada pela sala (life/): chamas, erva, corvos, correntes
+		var lf = preload("res://life/life.gd").new()
+		lf.world = self
+		room.add_child(lf)
+		lf.build(room)
 		# salas com pintura própria (Cúpula, Trono, Provações)
 		var rk := String(BOSS_BG.get(room.id, {}).get("art", BG_ROOM.get(room.id, "")))
 		if rk != "" and ResourceLoader.exists("res://art/bg/%s.jpg" % rk):
