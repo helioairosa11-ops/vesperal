@@ -35,6 +35,10 @@ const BOSS_BG := {
 const SERAPHINE_TINT := Color(0.9, 0.95, 1.35)   # o trono quando ela acorda: luz fria e dourada, o tempo parado
 const BG_ROOM := {"r1_cemetery": "crypt", "r7_throne": "throne", "r6_dome": "dome", "r1_trials": "trials", "trials": "trials", "trials_bells": "trials",
 	"trials_dodge": "trials", "trials_echoes": "trials"}
+## cenas de ambiente feitas no Godot (ambient/*.tscn): névoa e nuvens com shader, luz, partículas
+const AMBIENT := {"r1_cemetery": "coveiro", "r1_coveiro": "coveiro", "r1_crypt": "coveiro",
+	"r5_sineiro": "sineiro", "r5_ringers": "sineiro", "r5_stairs": "sineiro"}
+var ambient: Node2D
 var bg_rect: TextureRect
 var backdrop
 var front
@@ -347,6 +351,7 @@ func _spawn_entities() -> void:
 			room.add_child(PL)
 		backdrop.room_id = room.id
 		backdrop.use_region(String(room.layers["region"]))
+		_load_ambient(room.id)
 		# salas com pintura própria (Cúpula, Trono, Provações)
 		var rk := String(BOSS_BG.get(room.id, {}).get("art", BG_ROOM.get(room.id, "")))
 		if rk != "" and ResourceLoader.exists("res://art/bg/%s.jpg" % rk):
@@ -733,6 +738,23 @@ func _take_item(it: Dictionary) -> void:
 	if id.begins_with("letter_"):
 		hud.read(Data.t("item_%s_name" % id), Data.t("letter_%s_text" % id.trim_prefix("letter_")), true)
 	GameState.save()
+
+func _load_ambient(id: String) -> void:
+	var key := String(AMBIENT.get(id, ""))
+	var cur := String(ambient.get_meta("key", "")) if ambient and is_instance_valid(ambient) else ""
+	if key == cur:
+		return
+	if ambient and is_instance_valid(ambient):
+		ambient.queue_free()
+	ambient = null
+	backdrop.ambient_on = key != ""
+	if key == "":
+		return
+	ambient = load("res://ambient/ambient_%s.tscn" % key).instantiate()
+	ambient.set_meta("key", key)
+	ambient.world = self
+	ambient.z_index = -99
+	add_child(ambient)
 
 # ------------------------------------------------------------------ chefe
 ## névoa à entrada da arena: só aparece depois de se morrer para este chefe (antes ninguém sabe que é arena),

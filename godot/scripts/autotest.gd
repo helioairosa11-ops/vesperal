@@ -36,7 +36,12 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seq="):
 			seq = a.substr(6)
-	if seq == "fog2":
+	if seq == "amb":
+		for rm in ["r1_cemetery", "r1_coveiro", "r5_ringers", "r5_sineiro"]:
+			steps += [[0.05, "room", rm], [2.5, "shot", "m_" + rm]]
+			for i in 12: steps.append([0.1, "shot", "mg_%s_%02d" % [rm, i]])
+		steps.append([0.3, "quit", ""])
+	elif seq == "fog2":
 		steps += [[0.05, "room", "r1_coveiro"], [0.05, "flag", "fog_r1_coveiro=1"], [0.05, "room", "r1_cemetery"], [0.05, "room", "r1_coveiro"], [0.05, "place", "1"], [0.8, "shot", "f1"], [0.0, "room", "r5_sineiro"], [1.5, "shot", "f2"], [0.0, "room", "r5_crown"], [1.5, "shot", "f3"], [0.0, "room", "r1_cemetery"], [1.5, "shot", "f4"], [0.3, "quit", ""]]
 	elif seq == "fog":
 		steps += [[0.05, "room", "r1_coveiro"], [0.05, "place", "4"], [1.0, "shot", "f1"], [0.0, "press", "right"], [0.6, "shot", "f2"], [0.3, "release", "right"], [1.5, "shot", "f3"], [0.0, "room", "r5_sineiro"], [0.05, "place", "4"], [1.5, "shot", "f4"], [0.3, "quit", ""]]

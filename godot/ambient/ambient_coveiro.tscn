@@ -1,0 +1,185 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://ambient/ambient.gd" id="1"]
+[ext_resource type="Shader" path="res://ambient/godrays.gdshader" id="2"]
+[ext_resource type="Shader" path="res://ambient/fog.gdshader" id="3"]
+
+[sub_resource type="Gradient" id="Gradient_1"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_2"]
+gradient = SubResource("Gradient_1")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_3"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_4"]
+gradient = SubResource("Gradient_3")
+width = 2
+height = 14
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5"]
+shader = ExtResource("2")
+shader_parameter/tint = Color(0.75, 0.9, 0.8, 0.22)
+shader_parameter/angle = 0.18
+shader_parameter/count = 3.5
+shader_parameter/sharp = 0.58
+shader_parameter/length_y = 0.95
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6"]
+shader = ExtResource("3")
+shader_parameter/tint = Color(0.45, 0.58, 0.52, 0.55)
+shader_parameter/scale = 2.0
+shader_parameter/speed = Vector2(0.015, 0.004)
+shader_parameter/band_top = 0.45
+shader_parameter/band_bottom = 1.3
+shader_parameter/edge = 0.35
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_7"]
+shader = ExtResource("3")
+shader_parameter/tint = Color(0.02, 0.02, 0.03, 0.95)
+shader_parameter/scale = 3.0
+shader_parameter/speed = Vector2(0.004, 0)
+shader_parameter/band_top = -0.6
+shader_parameter/band_bottom = 0.16
+shader_parameter/edge = 0.14
+shader_parameter/contrast = 0.6
+
+[sub_resource type="Gradient" id="Gradient_8"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(0.8, 0.9, 0.8, 0, 0.8, 0.9, 0.8, 0.55, 0.8, 0.9, 0.8, 0.55, 0.8, 0.9, 0.8, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_9"]
+gradient = SubResource("Gradient_8")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_10"]
+emission_shape = 3
+emission_box_extents = Vector3(400, 200, 1)
+color_ramp = SubResource("GradientTexture1D_9")
+direction = Vector3(0.3, -1, 0)
+spread = 180.0
+initial_velocity_min = 2.0
+initial_velocity_max = 7.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.05
+scale_max = 0.14
+turbulence_enabled = true
+turbulence_noise_strength = 2.0
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.05
+turbulence_influence_max = 0.15
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_11"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_12"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(0.45, 0.4, 0.35, 0, 0.45, 0.4, 0.35, 0.8, 0.45, 0.4, 0.35, 0.8, 0.45, 0.4, 0.35, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_13"]
+gradient = SubResource("Gradient_12")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_14"]
+emission_shape = 3
+emission_box_extents = Vector3(400, 4, 1)
+color_ramp = SubResource("GradientTexture1D_13")
+direction = Vector3(0, 1, 0)
+spread = 8.0
+initial_velocity_min = 5.0
+initial_velocity_max = 20.0
+gravity = Vector3(4, 70, 0)
+scale_min = 0.03
+scale_max = 0.07
+
+[sub_resource type="Gradient" id="Gradient_15"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(0.65, 0.8, 0.9, 0, 0.65, 0.8, 0.9, 0.55, 0.65, 0.8, 0.9, 0.55, 0.65, 0.8, 0.9, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_16"]
+gradient = SubResource("Gradient_15")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_17"]
+emission_shape = 3
+emission_box_extents = Vector3(400, 4, 1)
+color_ramp = SubResource("GradientTexture1D_16")
+direction = Vector3(0, 1, 0)
+spread = 0.0
+initial_velocity_min = 30.0
+initial_velocity_max = 60.0
+gravity = Vector3(0, 380, 0)
+scale_min = 0.8
+scale_max = 1.3
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_18"]
+shader = ExtResource("3")
+shader_parameter/tint = Color(0.55, 0.65, 0.6, 0.35)
+shader_parameter/scale = 2.6
+shader_parameter/speed = Vector2(0.03, 0)
+shader_parameter/band_top = 0.9
+shader_parameter/band_bottom = 1.5
+shader_parameter/edge = 0.18
+
+[node name="Ambient" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Back" type="Node2D" parent="."]
+
+[node name="Front" type="Node2D" parent="."]
+z_index = 145
+
+[node name="RaysFromCracks" type="ColorRect" parent="Back"]
+material = SubResource("ShaderMaterial_5")
+mouse_filter = 2
+metadata/par = 0.15
+
+[node name="FogFar" type="ColorRect" parent="Back"]
+material = SubResource("ShaderMaterial_6")
+mouse_filter = 2
+metadata/par = 0.08
+
+[node name="CeilingDark" type="ColorRect" parent="Back"]
+material = SubResource("ShaderMaterial_7")
+mouse_filter = 2
+metadata/par = 0.1
+
+[node name="DustMotes" type="GPUParticles2D" parent="Back"]
+amount = 70
+lifetime = 9.0
+preprocess = 9.0
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_10")
+texture = SubResource("GradientTexture2D_2")
+metadata/span = 0.5
+material = SubResource("CanvasItemMaterial_11")
+
+[node name="FallingDirt" type="GPUParticles2D" parent="Front"]
+amount = 40
+lifetime = 3.5
+preprocess = 3.5
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_14")
+texture = SubResource("GradientTexture2D_2")
+metadata/span = 0.0
+
+[node name="WaterDrips" type="GPUParticles2D" parent="Front"]
+amount = 14
+lifetime = 1.6
+preprocess = 1.6
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_17")
+texture = SubResource("GradientTexture2D_4")
+metadata/span = 0.0
+
+[node name="FogGround" type="ColorRect" parent="Front"]
+material = SubResource("ShaderMaterial_18")
+mouse_filter = 2
+metadata/par = 0.35

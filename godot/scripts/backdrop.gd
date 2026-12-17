@@ -83,6 +83,7 @@ const ROOM_LIFE := {
 	"r7_throne": {"pillar": Color(1.0, 0.85, 0.55, 0.12), "ashfall": true, "motes": Color(1.0, 0.85, 0.5, 0.75), "fog": Color(0.6, 0.45, 0.35, 0.1)},
 }
 var room_id := ""
+var ambient_on := false    # a sala tem cena de ambiente própria (ambient/*.tscn): os efeitos antigos ficam desligados
 var life: Dictionary = {}
 var lt := 0.0
 var drops: Array = []
@@ -386,6 +387,7 @@ func _draw() -> void:
 			x2 += LW
 		if oy > 0:
 			draw_rect(Rect2(0, oy + LH - 1, vw, vh), stone_dark)
-	_draw_life(vw, vh, bx)
+	if not ambient_on:
+		_draw_life(vw, vh, bx)
 	if haze.a > 0:
 		draw_rect(Rect2(0, 0, vw, vh), haze)
