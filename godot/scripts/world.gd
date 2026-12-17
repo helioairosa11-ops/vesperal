@@ -371,6 +371,12 @@ func _spawn_entities() -> void:
 	else:
 		front.items = []
 	_spawn_cloths()
+	if _has_lava():
+		var lv = preload("res://life/lava.gd").new(); lv.name = "LavaPools"
+		room.add_child(lv); lv.build(room, light_tex)
+	for mv in room.movers:
+		var lift = preload("res://life/lift.gd").new(); lift.name = "Elevador"
+		room.add_child(lift); lift.setup(mv, room, _has_lava())
 	for pr in (room.def.get("props", []) if room.layers.is_empty() else []):
 		if pr["k"] in ["lamppost", "candelabra", "brazier", "lantern", "sconce", "candles"]:
 			var L2 := PointLight2D.new(); L2.texture = light_tex; L2.color = Color(1, 0.62, 0.3); L2.energy = 0.9; L2.texture_scale = 1.1
@@ -927,7 +933,10 @@ func _movers_step(dt: float) -> void:
 		var np: Vector2 = m["a"].lerp(m["b"], k)
 		var d: Vector2 = np - m["r"].position
 		# quem está em cima vai com ela
-		for a in [player] + actors.get_children():
+		# (a heroína também é filha de "actors": levá-la duas vezes arrastava-a pela plataforma fora)
+		var riders: Array = actors.get_children()
+		if not riders.has(player): riders.append(player)
+		for a in riders:
 			if not is_instance_valid(a) or not ("on_ground" in a) or not a.on_ground or a.get("flying"):
 				continue
 			var r: Rect2 = m["r"]
@@ -937,7 +946,6 @@ func _movers_step(dt: float) -> void:
 				if a == player:
 					a.prev_pos += d
 		m["r"].position = np; m["d"] = d
-	props_node.queue_redraw()
 
 # ------------------------------------------------------------------ Torre das Provações (trials.js: os ecos dos guardiões)
 var trial_echo := ""
@@ -1327,6 +1335,12 @@ func _spawn_cloths() -> void:
 		c.setup(self, ptex, items[0], float(e.get("s", pm.get("S", 4))), Vector2(e["x"], e["y"]), cut["xs"], cut["vs"], float(cut["pin"]) * float(items[0][2]))
 		room.add_child(c)
 
+func _has_lava() -> bool:
+	for row in room.def["map"]:
+		if "L" in String(row):
+			return true
+	return false
+
 var _cloth_sfx_t := 0
 func _cloth_sfx() -> void:
 	var now := Time.get_ticks_msec()
@@ -1378,15 +1392,7 @@ func _draw_props() -> void:
 				for q in 4:
 					var an := tt * 1.5 + q * PI / 2.0
 					props_node.draw_rect(Rect2(ip + Vector2(cos(an), sin(an)) * 5.0 - Vector2(0.5, 0.5), Vector2(1, 1)), Color("#fff6e0"))
-	# plataformas móveis: correntes até ao carril e a tábua da região
-	for m in room.movers:
-		var r: Rect2 = m["r"]
-		for cx0 in [r.position.x + 6, r.end.x - 6]:
-			var yy: float = r.position.y - 2
-			while yy > r.position.y - 90:
-				props_node.draw_rect(Rect2(cx0 - 1, yy - 3, 2, 3), Color("#4a4650") if int(yy) % 6 < 3 else Color("#6a6670"))
-				yy -= 3
-		room.draw_plank_at(props_node, r.position.x, r.position.y, r.size.x)
+	# plataformas móveis: desenhadas pelos nós de life/lift.gd (carril, roldanas, correntes e grade)
 	for it3 in interactables:
 		if it3["t"] == "lever":
 			_draw_prop_item("lever_down" if it3["pulled"] else "lever_up", it3["p"], ptex, S, pm)

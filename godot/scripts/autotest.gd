@@ -145,6 +145,13 @@ func _ready() -> void:
 		steps = [[0.6, "room", "r1_cemetery"], [0.2, "place", "32"], [0.5, "shot", "g1"], [0.1, "place", "44"], [0.6, "shot", "g2"], [0.1, "room", "r1_wake"], [0.2, "place", "8"], [0.6, "shot", "g3"], [0.1, "room", "r1_street"], [0.2, "place", "20"], [0.6, "shot", "g4"]]
 	elif seq == "overlap":
 		steps = [[0.6, "room", "r1_wake"], [0.2, "tpos", "5.6,15"], [0.6, "shot", "o1"], [0.1, "room", "r1_sanct"], [0.3, "noop", ""], [0.0, "near_altar", ""], [0.6, "shot", "o2"]]
+	elif seq == "lift":
+		# plataforma móvel dos Fossos: pousa em cima e deixa-se levar
+		steps = [[0.6, "room", "r3_pits"], [0.0, "iframes", ""], [0.05, "tpos", "45.5,11.5"], [0.5, "shot", "l1"]]
+		for i in 24:
+			steps.append([0.1, "poslog", ""])
+		steps += [[0.0, "shot", "l2"], [0.0, "tpos", "15.5,14"], [0.3, "noiframes", ""], [0.0, "poslog", "safe"], [0.0, "tpos", "18,16.5"], [0.05, "shot", "l3"], [0.0, "poslog", "l3"], [0.8, "poslog", "after_lava"], [0.0, "shot", "l4"],
+			[0.0, "room", "r3_foundry"], [0.0, "tpos", "25,15"], [1.0, "shot", "l5"]]
 	elif seq == "cloth2":
 		steps = [[0.6, "room", "r7_hall"], [0.2, "place", "16"], [1.2, "shot", "d1"], [0.1, "room", "r7_gallery"], [0.2, "place", "30"], [1.2, "shot", "d2"],
 			[0.1, "room", "r7_bridge"], [0.2, "place", "28"], [1.2, "shot", "d3"], [0.1, "room", "r7_stair"], [0.2, "place", "10"], [1.2, "shot", "d4"]]
@@ -777,8 +784,14 @@ func _process(delta: float) -> void:
 		"abil":
 			for a in String(s[2]).split(","):
 				GameState.abilities[a] = true
+		"iframes":
+			w.player.iframes = 999.0
+		"noiframes":
+			w.player.iframes = 0.0
 		"poslog":
-			log_lines.append("%s room=%s pos=(%d,%d) vy=%d ground=%s" % [s[2], w.room.id, w.player.cx, w.player.bottom, w.player.vel.y, w.player.on_ground])
+			var mvs := ""
+			for m in w.room.movers: mvs += "%.1f " % m["r"].position.x
+			log_lines.append("%s room=%s pos=(%.1f,%.1f) vx=%.1f vy=%d ground=%s anim=%s safe=%s hp=%d movers=%s" % [s[2], w.room.id, w.player.cx, w.player.bottom, w.player.vel.x, w.player.vel.y, w.player.on_ground, w.player.anim_key, str(w.player.get("lava_safe")), w.player.hp, mvs])
 		"gv":
 			# dispara um efeito: "tipo,modo,dx,dur" à frente da protagonista
 			var a2: PackedStringArray = String(s[2]).split(",")

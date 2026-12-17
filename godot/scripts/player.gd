@@ -261,15 +261,42 @@ func tick(dt: float) -> void:
 			step_t = 0.3
 			world.audio.sfx("step_stone", 0.35)
 	_update_action(dt)
+	_lava_t = maxf(0.0, _lava_t - dt)
 	# perigos (espinhos, lava)
 	var tx := floori(cx / 20.0)
 	var ty := floori((bottom - 2) / 20.0)
-	if world.room.is_hazard(tx, ty) and iframes <= 0:
+	# último chão seguro (pedra firme, sem perigo por baixo nem ao lado): é para lá que a lava devolve
+	if on_ground and not world.room.is_hazard(tx, ty) and world.room.is_solid_tile(tx, floori((bottom + 2) / 20.0)) \
+			and not world.room.is_hazard(floori((pos.x - 6) / 20.0), floori((bottom + 2) / 20.0)) and not world.room.is_hazard(floori((pos.x + size.x + 6) / 20.0), floori((bottom + 2) / 20.0)):
+		lava_safe = pos
+	if world.room.tile(tx, ty) == "L" or world.room.tile(tx, floori((bottom - 8) / 20.0)) == "L":
+		_lava()
+	elif world.room.is_hazard(tx, ty) and iframes <= 0:
 		_take_damage({"dmg": 20.0, "knock": 200.0, "src": null, "unblockable": true})
 	# rasto da esquiva
 	for g in afterimages:
 		g["a"] -= dt * 2.2
 	afterimages = afterimages.filter(func(g): return g["a"] > 0)
+
+var lava_safe := Vector2.INF
+var _lava_t := 0.0
+
+## cair na lava: queima, salpica e volta ao último chão seguro (em vez de ficar a levar dano lá dentro)
+func _lava() -> void:
+	if _lava_t > 0.0 or dead:
+		return
+	_lava_t = 0.6
+	world.fx.gvfx("fire", {"pos": Vector2(cx, bottom - 4.0), "mode": "burst", "power": 1.0})
+	world.audio.sfx("fire", 0.8)
+	var was_if := iframes
+	iframes = 0.0
+	_take_damage({"dmg": 20.0, "knock": 0.0, "src": null, "unblockable": true})
+	if dead or hp <= 0:
+		return
+	if lava_safe != Vector2.INF:
+		pos = lava_safe; prev_pos = pos
+	vel = Vector2.ZERO
+	iframes = maxf(iframes, maxf(was_if, 1.0))
 
 func _on_platform() -> bool:
 	var ty := floori((bottom + 1) / 20.0)
