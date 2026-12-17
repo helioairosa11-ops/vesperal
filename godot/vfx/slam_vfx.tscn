@@ -1,0 +1,159 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://vfx/vfx.gd" id="1"]
+[ext_resource type="Shader" path="res://vfx/shockwave.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
+resource_local_to_scene = true
+shader = ExtResource("2")
+shader_parameter/radius = 0.0
+shader_parameter/strength = 0.03
+shader_parameter/thickness = 0.1
+
+[sub_resource type="Gradient" id="Gradient_2"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_3"]
+gradient = SubResource("Gradient_2")
+width = 48
+height = 48
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_4"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_5"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_6"]
+gradient = SubResource("Gradient_5")
+width = 24
+height = 24
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_7"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(0.62, 0.56, 0.5, 0, 0.62, 0.56, 0.5, 0.75, 0.62, 0.56, 0.5, 0.75, 0.62, 0.56, 0.5, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_8"]
+gradient = SubResource("Gradient_7")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_9"]
+emission_shape = 1
+emission_sphere_radius = 6.0
+color_ramp = SubResource("GradientTexture1D_8")
+direction = Vector3(1, -0.25, 0)
+spread = 14.0
+initial_velocity_min = 70.0
+initial_velocity_max = 190.0
+gravity = Vector3(0, -15, 0)
+damping_min = 160.0
+damping_max = 240.0
+scale_min = 0.6
+scale_max = 1.3
+
+[sub_resource type="Gradient" id="Gradient_10"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(0.62, 0.56, 0.5, 0, 0.62, 0.56, 0.5, 0.75, 0.62, 0.56, 0.5, 0.75, 0.62, 0.56, 0.5, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_11"]
+gradient = SubResource("Gradient_10")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_12"]
+emission_shape = 1
+emission_sphere_radius = 6.0
+color_ramp = SubResource("GradientTexture1D_11")
+direction = Vector3(-1, -0.25, 0)
+spread = 14.0
+initial_velocity_min = 70.0
+initial_velocity_max = 190.0
+gravity = Vector3(0, -15, 0)
+damping_min = 160.0
+damping_max = 240.0
+scale_min = 0.6
+scale_max = 1.3
+
+[sub_resource type="Gradient" id="Gradient_13"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.55, 0.5, 0.45, 1, 0.3, 0.27, 0.25, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_14"]
+gradient = SubResource("Gradient_13")
+width = 3
+height = 3
+
+[sub_resource type="Gradient" id="Gradient_15"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(1.0, 1.0, 1.0, 0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_16"]
+gradient = SubResource("Gradient_15")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_17"]
+emission_shape = 1
+emission_sphere_radius = 2.0
+color_ramp = SubResource("GradientTexture1D_16")
+direction = Vector3(0, -1, 0)
+spread = 55.0
+initial_velocity_min = 150.0
+initial_velocity_max = 300.0
+gravity = Vector3(0, 900, 0)
+angle_min = -180.0
+angle_max = 180.0
+angular_velocity_min = -500.0
+angular_velocity_max = 500.0
+scale_min = 0.7
+scale_max = 1.6
+
+[node name="Vfx" type="Node2D"]
+script = ExtResource("1")
+z_index = 60
+
+[node name="Shock" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_1")
+mouse_filter = 2
+scale = Vector2(1, 0.35)
+
+[node name="Flash" type="Sprite2D" parent="."]
+texture = SubResource("GradientTexture2D_3")
+material = SubResource("CanvasItemMaterial_4")
+scale = Vector2(1, 0.5)
+
+[node name="DustR" type="GPUParticles2D" parent="."]
+emitting = false
+amount = 10
+lifetime = 0.7
+one_shot = true
+explosiveness = 0.95
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_9")
+texture = SubResource("GradientTexture2D_6")
+visibility_rect = Rect2(-200, -200, 400, 400)
+
+[node name="DustL" type="GPUParticles2D" parent="."]
+emitting = false
+amount = 10
+lifetime = 0.7
+one_shot = true
+explosiveness = 0.95
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_12")
+texture = SubResource("GradientTexture2D_6")
+visibility_rect = Rect2(-200, -200, 400, 400)
+
+[node name="Rocks" type="GPUParticles2D" parent="."]
+emitting = false
+amount = 12
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.95
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_17")
+texture = SubResource("GradientTexture2D_14")
+visibility_rect = Rect2(-200, -200, 400, 400)

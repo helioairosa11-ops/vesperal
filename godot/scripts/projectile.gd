@@ -139,12 +139,33 @@ func _draw_glow() -> void:
 			glow_node.draw_rect(Rect2(p - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), Color(c, al * (0.4 if solid_k else 1.0)))
 	if solid_k:
 		return
+	if kind == "pollen":
+		for q in _pollen():
+			glow_node.draw_texture_rect(_rad, Rect2(q[0] - Vector2(5, 5), Vector2(10, 10)), false, Color(color, 0.35 * q[1] * q[2]))
+		return
 	# halo em degraus, a 1 píxel por unidade (ou 2 nos tiros grandes)
 	var h := 16.0 if r < 13 else 32.0
 	var fl := 0.32 if int(t * 12.0) % 2 == 0 else 0.26
 	glow_node.draw_texture_rect(_rad, Rect2(Vector2(-h, -h), Vector2(h, h) * 2.0), false, Color(c, fl))
 
+func _pollen() -> Array:
+	var out: Array = []
+	var R: float = size.x * 0.55
+	var fade := clampf(life / 0.5, 0.0, 1.0) * clampf((life0 - life) / 0.2, 0.0, 1.0)
+	for i in 18:
+		var a := float(i) * 2.399 + float(aid % 31)
+		var rr: float = R * sqrt(fposmod(float(i) * 0.618, 1.0))
+		var p := Vector2(cos(a + t * 0.6), sin(a + t * 0.6)) * rr + Vector2(sin(t * 2.0 + i) * 2.0, 0)
+		out.append([p, 0.5 + 0.5 * sin(t * 9.0 + i * 1.7), fade])
+	return out
+
 func _draw() -> void:
+	if kind == "pollen":
+		# pó das asas da Mariposa: escamas douradas a cair a cintilar (sem nuvem de fumo)
+		for q in _pollen():
+			var p: Vector2 = q[0]; var tw: float = q[1]; var fade: float = q[2]
+			draw_rect(Rect2(p.round() - Vector2(1, 1), Vector2(2, 2) if tw > 0.6 else Vector2(1, 1)), Color(1, 0.97, 0.85, (0.6 + 0.4 * tw) * fade))
+		return
 	if kind in ENERGY:
 		# orbe em pixel art: halo tingido com a cor do tiro + núcleo quente que cintila
 		var VA = preload("res://scripts/vfx_atk.gd")

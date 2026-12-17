@@ -563,6 +563,9 @@ func _combat() -> void:
 			if box["rect"].intersects(a.hurtbox()) and not a.already_hit(box["id"]):
 				if a.on_hit(box):
 					GameState.lume = minf(100.0, GameState.lume + 7.0)
+					var hr: Rect2 = box["rect"].intersection(a.hurtbox())
+					var pw := clampf(float(box.get("hitstop", 0.05)) / 0.05, 1.0, 1.8)
+					fx.gvfx("impact", {"pos": hr.get_center(), "dir": player.facing, "col": player.wfx_col(), "power": pw, "shock_r": 22.0})
 					hitstop(box.get("hitstop", 0.05))
 					player.on_hit_enemy(box)
 		# urnas

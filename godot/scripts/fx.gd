@@ -117,6 +117,13 @@ func art(nm: String, x: float, y: float, o := {}) -> void:
 		"oy": (y - fo.pos.y) if fo else 0.0, "ox": (x - fo.cx) if fo else 0.0, "dir": o.get("dir", 1), "loop": o.get("loop", 0.0), "alpha": o.get("alpha", 1.0)})
 
 ## efeito animado da folha em pixel art (vfx_atk.gd): o = {life, col, core, sc, dir, add}
+## efeitos de ataque feitos no Godot (vfx/*.tscn: shader + partículas + Tween): "slash", "impact", "slam"
+const GVFX := {"slash": preload("res://vfx/slash_vfx.tscn"), "impact": preload("res://vfx/impact_vfx.tscn"), "slam": preload("res://vfx/slam_vfx.tscn")}
+func gvfx(kind: String, o: Dictionary) -> void:
+	var n = GVFX[kind].instantiate()
+	get_parent().add_child(n)
+	n.play(o)
+
 func atk_fx(nm: String, x: float, y: float, o := {}) -> void:
 	_add({"type": "atk", "name": nm, "x": x, "y": y, "life": o.get("life", 0.3), "col": o.get("col", Color.WHITE), "core": o.get("core", ""),
 		"sc": o.get("sc", 1.0), "dir": o.get("dir", 1.0), "add": o.get("add", true)})

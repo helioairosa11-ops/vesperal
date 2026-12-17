@@ -72,7 +72,7 @@ func _act(nm: String, _s: Dictionary) -> void:
 				world.spawn_projectile({"pos": Vector2(cx, cy), "vel": Vector2(cos(a2), sin(a2)) * 120.0, "size": Vector2(9, 9), "dmg": 10.0, "kind": "moth", "color": Color("#f0e0a0"), "life": 5.0, "homing": 1.4, "solid": false})
 		"dust":
 			for i in [-1, 0, 1]:
-				world.spawn_projectile({"pos": Vector2(player.cx + i * 60, cy), "vel": Vector2(0, 60), "size": Vector2(34, 34), "dmg": 6.0, "kind": "incense", "color": Color("#c8b880"), "life": 3.5, "solid": false, "parryable": false})
+				world.spawn_projectile({"pos": Vector2(player.cx + i * 60, cy), "vel": Vector2(0, 60), "size": Vector2(34, 34), "dmg": 6.0, "kind": "pollen", "color": Color("#f4e6a8"), "life": 3.5, "solid": false, "parryable": false})
 		"gust":
 			spin_a = randf() * TAU; spin_t = 0.0
 
@@ -80,8 +80,6 @@ func _dur(nm: String, _s: Dictionary, dt: float) -> void:
 	match nm:
 		"dive":
 			box(Rect2(pos.x + 8, pos.y + 6, size.x - 16, size.y - 12), 20, {"unblockable": true, "parryable": false})
-			if randf() < 0.6:
-				world.fx.burst(Vector2(cx, cy), 1, Color(0.92, 0.86, 0.67, 0.6), 30.0)
 		"gust":
 			vel *= 0.9
 			spin_a += (2.9 if phase > 0 else 2.3) * dt; spin_t -= dt

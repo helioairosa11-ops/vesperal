@@ -332,6 +332,7 @@ func attack(nm: String) -> void:
 		s = s.duplicate()
 		s["wind"] = maxf(0.12, float(s["wind"]) * k); s["rec"] = float(s["rec"]) * k
 	atk = {"name": nm, "s": s, "t": 0.0, "phase": "wind", "id": Actor.new_attack_id()}
+	atk_tween("wind", float(s["wind"]))
 	if randf() < 0.45:
 		voice("growl", 0.6)
 	face()
@@ -413,6 +414,7 @@ func _update_attack(dt: float) -> void:
 				vel.x = move_toward(vel.x, 0, 900 * dt)
 			if atk["t"] >= s["wind"]:
 				atk["phase"] = "act"; atk["t"] = 0.0
+				atk_tween("act", float(s["act"]))
 				if s.has("lunge") and on_ground:
 					vel.x = facing * s["lunge"]
 				_on_act(atk["name"], s)
@@ -428,6 +430,7 @@ func _update_attack(dt: float) -> void:
 				return   # o ataque foi interrompido a meio (atordoado, morto, trocado)
 			if atk["t"] >= s["act"]:
 				atk["phase"] = "rec"; atk["t"] = 0.0
+				atk_tween("rec", float(s["rec"]))
 				if s.has("lunge"):
 					vel.x *= 0.3
 		"rec":
@@ -1296,6 +1299,35 @@ var _bob_tw: Tween
 var _flap_cd := 0.0
 var _tilt_goal := 0.0
 
+# ------------------------------------------------------------------ ataques com Tween
+# antecipação (recua e encolhe, a carregar), golpe (estica e avança num estalo), recuperação (volta com elasticidade)
+var atk_off := 0.0             # avanço do corpo (px, + = para a frente)
+var atk_rot := 0.0             # inclinação (+ = para a frente)
+var atk_sq := Vector2.ONE
+var _atk_tw: Tween
+
+func atk_tween(ph: String, dur: float) -> void:
+	if _atk_tw:
+		_atk_tw.kill()
+	_atk_tw = create_tween().set_parallel()
+	var big: float = clampf(size.y / 30.0, 0.6, 2.0)
+	match ph:
+		"wind":
+			var d := clampf(dur * 0.85, 0.08, 0.6)
+			_atk_tw.tween_property(self, "atk_off", -3.0 * big, d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_atk_tw.tween_property(self, "atk_rot", -0.09, d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_atk_tw.tween_property(self, "atk_sq", Vector2(0.95, 1.05), d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		"act":
+			var d2 := clampf(dur * 0.4, 0.04, 0.1)
+			_atk_tw.tween_property(self, "atk_off", 5.0 * big, d2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			_atk_tw.tween_property(self, "atk_rot", 0.11, d2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			_atk_tw.tween_property(self, "atk_sq", Vector2(1.08, 0.93), d2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		_:
+			var d3 := clampf(dur * 0.8, 0.12, 0.5)
+			_atk_tw.tween_property(self, "atk_off", 0.0, d3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_atk_tw.tween_property(self, "atk_rot", 0.0, d3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_atk_tw.tween_property(self, "atk_sq", Vector2.ONE, d3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 ## voa agora? (a Mariposa pousada, por exemplo, não)
 func air_ok() -> bool:
 	return flying and not perched and not dead
@@ -1353,6 +1385,11 @@ func _life() -> Array:
 	elif on_ground and absf(vel.x) < 6 and atk.is_empty():
 		var b := sin(tt * 2.4) * 0.018
 		sc = Vector2(1.0 - b * 0.5, 1.0 + b)
+	if atk.is_empty() and (_atk_tw == null or not _atk_tw.is_running()) and absf(atk_off) > 0.01:
+		atk_tween("rec", 0.3)
+	off.x += atk_off * facing
+	rot += atk_rot * facing
+	sc *= atk_sq
 	if last_hit_t < 0.14:
 		var k := 1.0 - last_hit_t / 0.14
 		sc *= Vector2(1.0 + 0.08 * k, 1.0 - 0.07 * k)

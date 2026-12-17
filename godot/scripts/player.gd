@@ -415,6 +415,7 @@ func _update_action(dt: float) -> void:
 				action["phase"] = "act"; action["t"] = 0.0; action["hits"] = 0
 				action["lunge_v"] = facing * d.get("lunge", 0.0) if on_ground else 0.0
 				_style_fx(WPN.style(GameState.weapon_id, action["name"]).get("fx", ""), true)
+				punch_tween(Vector2(1.1, 0.92), 0.05, 0.22)
 				var strong: bool = d.get("kind", "") == "riposte" or float(d["mult"]) >= 1.3
 				world.audio.sfx(wd["sfx"][1] if strong else wd["sfx"][0])
 				if d.get("wave", false):
@@ -616,7 +617,18 @@ func _die() -> void:
 	world.audio.sfx("death")
 	world.on_player_dead()
 
+## "punch" do golpe (Tween): estica para a frente quando o golpe sai, encolhe ao acertar, volta com elasticidade
+var punch := Vector2.ONE
+var _punch_tw: Tween
+func punch_tween(to: Vector2, t_in: float, t_out: float) -> void:
+	if _punch_tw:
+		_punch_tw.kill()
+	_punch_tw = create_tween()
+	_punch_tw.tween_property(self, "punch", to, t_in).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_punch_tw.tween_property(self, "punch", Vector2.ONE, t_out).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 func on_hit_enemy(box: Dictionary) -> void:
+	punch_tween(Vector2(0.93, 1.07), 0.04, 0.18)
 	if box.get("pogo", false):
 		vel.y = -380; double_used = false; air_dash = false
 		action = {}
@@ -755,6 +767,7 @@ func _draw() -> void:
 	if action.get("type", "") == "dodge":
 		var kk := sin(minf(1.0, action["t"] / action["dur"]) * PI)
 		sx *= 1.0 + 0.14 * kk; sy *= 1.0 - 0.08 * kk
+	sx *= punch.x; sy *= punch.y
 	draw_set_transform(Vector2.ZERO, 0, Vector2(facing * sx, sy))
 	var f := _current_frame()
 	var useweapon: bool = action.get("type", "") in ["attack", "parry"]
@@ -790,35 +803,48 @@ func _draw() -> void:
 	flash_node.queue_redraw()
 
 ## efeitos próprios de cada arma: o malho esmaga o chão, as navalhas riscam o ar, a alabarda estoca
+## cor e alcance do rasto de cada arma
+const WFX := {"desperto": [Color(1, 0.6, 0.25), 26.0], "navalhas": [Color(1, 0.86, 0.6), 20.0], "malho": [Color(1, 0.52, 0.18), 30.0],
+	"alabarda": [Color(0.95, 0.82, 0.6), 34.0], "espirito": [Color(0.72, 0.58, 1.0), 28.0], "montante": [Color(1, 0.42, 0.18), 34.0]}
+func wfx_col() -> Color:
+	return WFX.get(GameState.weapon_id, WFX["desperto"])[0]
+
+## efeitos próprios de cada arma (cenas Godot em vfx/): rasto do golpe a varrer, e o malho/montante a partir o chão
 func _style_fx(kind: String, start: bool) -> void:
 	var fx = world.fx
-	var tip := Vector2(cx + facing * 30, cy - 4)
-	match kind:
-		"slam":
-			if start:
-				fx.atk_fx("slash", roundf(cx + facing * 18), roundf(cy - 6), {"life": 0.22, "col": Color(1, 0.6, 0.25), "dir": facing})
-			elif on_ground:
-				world.shake(0.35); world.hitstop(0.05); world.audio.sfx("crush", 0.8)
-				fx.atk_fx("ring", roundf(cx + facing * 26), bottom - 10, {"life": 0.34, "col": Color(1, 0.75, 0.45)})
-				fx.atk_fx("burst", roundf(cx + facing * 26), bottom - 6, {"life": 0.24, "col": Color(1, 0.7, 0.35)})
-				fx.dust(Vector2(cx + facing * 26, bottom), 14)
-		"swing":
-			if start:
-				fx.atk_fx("slash", roundf(cx + facing * 14), roundf(cy - 6), {"life": 0.2, "col": Color(1, 0.82, 0.55), "dir": facing})
-		"stab":
-			if start:
-				fx.cut(tip.x + facing * 6, tip.y + 2, 0.0 if facing > 0 else PI, {"len": 40.0, "life": 0.14})
-		"cut":
-			if start:
-				fx.cut(tip.x, tip.y, (0.0 if facing > 0 else PI) + randf_range(-0.6, 0.6), {"len": 24.0, "life": 0.12})
-		"spin":
-			if start:
-				for i in 3:
-					fx.cut(cx + randf_range(-14, 14), cy + randf_range(-12, 8), randf() * TAU, {"len": 26.0, "life": 0.16})
-				world.audio.sfx("whip", 0.6)
-		"spirit":
-			if start:
-				fx.atk_fx("slash", roundf(cx + facing * 14), roundf(cy - 6), {"life": 0.22, "col": Color(0.75, 0.6, 1.0), "dir": facing})
+	var W: Array = WFX.get(GameState.weapon_id, WFX["desperto"])
+	var col: Color = W[0]; var R: float = W[1]
+	var nm: String = action.get("name", "")
+	if start:
+		var mode := kind
+		if kind == "cut" and nm.begins_with("air"):
+			mode = "air"
+		elif kind == "cut" and nm == "l3":
+			mode = "up"
+		elif kind == "" or not kind in ["swing", "cut", "slam", "stab", "spin", "spirit"]:
+			mode = "swing"
+		if kind == "spirit":
+			mode = "swing"
+		var at := Vector2(cx + facing * (2.0 if mode != "stab" else 6.0), cy - 7)
+		var heavy: bool = mode == "slam" or nm == "riposte"
+		var o := {"pos": at, "dir": facing, "col": col, "mode": mode, "radius": R, "dur": float(action.get("act", 0.2))}
+		# o rasto nasce na mão e segue o mesmo arco e a mesma curva da arma
+		var st: Dictionary = WPN.style(GameState.weapon_id, nm)
+		var g = _last_f.get("pts", {}).get("grip") if _last_f.get("pts") else null
+		if g != null and g.size() >= 2:
+			o["pos"] = position + Vector2(float(g[0]) * facing, float(g[1]))
+		if st.has("arc") and absf(float(st["arc"][1]) - float(st["arc"][0])) > 20.0 and mode != "stab":
+			o["arc"] = st["arc"]
+			var wd: Dictionary = WPN.def(GameState.weapon_id)
+			if not wtex.has(GameState.weapon_id):
+				wtex[GameState.weapon_id] = load("res://art/weapons/w_%s.png" % GameState.weapon_id)
+			o["radius"] = (wtex[GameState.weapon_id].get_width() - float(wd["ox"])) / 4.0 + 3.0
+		fx.gvfx("slash", o)
+		if mode == "spin":
+			get_tree().create_timer(0.1).timeout.connect(func(): if is_instance_valid(self): fx.gvfx("slash", {"pos": Vector2(cx, cy - 4), "dir": -facing, "col": col, "mode": "spin", "radius": R * 0.85, "dur": 0.2}))
+	elif kind == "slam" and on_ground:
+		world.shake(0.35); world.hitstop(0.05); world.audio.sfx("crush", 0.8)
+		fx.gvfx("slam", {"pos": Vector2(cx + facing * 26, bottom), "dir": facing, "col": col, "power": 1.2, "shock_r": 34.0})
 
 ## estado do golpe com estilo da arma: [ângulo da arma (graus) ou null, inclinação do corpo (rad), agachar, estocada]
 func _swing() -> Array:

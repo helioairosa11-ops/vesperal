@@ -264,13 +264,13 @@ func _impact_fx(s: Dictionary) -> void:
 	var heavy: bool = s.get("tell", "") == "red" or float(s.get("dmg", 0)) >= 28.0
 	var col := Color(1, 0.45, 0.25) if s.get("tell", "") == "red" else Color(1, 0.86, 0.6)
 	var tip := Vector2(rr.end.x if facing > 0 else rr.position.x, rr.get_center().y)
-	if not K.get("art_smear", false):
-		world.fx.atk_fx("burst", roundf(tip.x), roundf(tip.y), {"life": 0.26 if heavy else 0.2, "col": col, "sc": 1.0})
+	if not K.get("art_smear", false) and not s.get("no_slash", false):
+		var R := clampf(maxf(rr.size.x, rr.size.y) * 0.6, 26.0, 80.0)
+		world.fx.gvfx("slash", {"pos": Vector2(cx + facing * 6, rr.get_center().y), "dir": facing, "col": col, "mode": "slam" if heavy else "swing", "radius": R, "dur": 0.24 if heavy else 0.2})
 	world.fx.sparks_fx(tip.x, tip.y, 6 if heavy else 3, facing, {"speed": 300.0 if heavy else 220.0})
 	if heavy and on_ground:
 		var gx := roundf(rr.get_center().x)
-		world.fx.atk_fx("ring", gx, bottom - 10, {"life": 0.34, "col": col, "sc": 1.0})
-		world.fx.dust(Vector2(gx, bottom), 12)
+		world.fx.gvfx("slam", {"pos": Vector2(gx, bottom), "dir": facing, "col": col, "power": 1.5, "shock_r": 44.0})
 		world.audio.sfx("heavy_slam", 0.85)
 		world.shake(0.22)
 

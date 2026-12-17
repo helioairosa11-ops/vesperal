@@ -46,12 +46,12 @@ const MOVES := {
 ## dmg = multiplicador sobre o dano base; reach = alcance da caixa do golpe; sfx = [golpe, golpe forte]
 ## sprite: grip (ox, oy) em píxeis da imagem, 4 píxeis por unidade do mundo; dual = duas lâminas
 const W := {
-	"desperto": {"cls": "espada", "dmg": 1.0, "reach": 1.0, "sfx": ["swing", "swing_heavy"], "mat": "blade", "ox": 17.3, "oy": 9.5},
-	"navalhas": {"cls": "facas", "dmg": 0.74, "reach": 0.75, "sfx": ["swing_light", "swing"], "mat": "blade", "dual": true, "ox": 11.8, "oy": 5.5},
-	"malho": {"cls": "malho", "dmg": 1.85, "reach": 1.1, "sfx": ["swing_heavy", "swing_heavy"], "mat": "blunt", "armor_break": true, "ox": 20.8, "oy": 13.5},
-	"alabarda": {"cls": "haste", "dmg": 1.15, "reach": 1.55, "sfx": ["swing", "swing_heavy"], "mat": "blade", "long": true, "ox": 25.0, "oy": 10.5},
-	"espirito": {"cls": "espirito", "dmg": 1.0, "reach": 1.1, "sfx": ["spirit_swing", "spirit_swing"], "mat": "spirit", "spirit": true, "ox": 16.5, "oy": 10.5},
-	"montante": {"cls": "montante", "dmg": 1.95, "reach": 1.45, "sfx": ["swing_heavy", "swing_royal"], "mat": "blade", "armor_break": true, "ox": 23.0, "oy": 11.5},
+	"desperto": {"cls": "espada", "dmg": 1.0, "reach": 1.0, "sfx": ["swing", "swing_heavy"], "mat": "blade", "ox": 20.4, "oy": 16.4},
+	"navalhas": {"cls": "facas", "dmg": 0.74, "reach": 0.75, "sfx": ["swing_light", "swing"], "mat": "blade", "dual": true, "ox": 17.2, "oy": 13.2},
+	"malho": {"cls": "malho", "dmg": 1.85, "reach": 1.1, "sfx": ["swing_heavy", "swing_heavy"], "mat": "blunt", "armor_break": true, "ox": 19.6, "oy": 20.4},
+	"alabarda": {"cls": "haste", "dmg": 1.15, "reach": 1.55, "sfx": ["swing", "swing_heavy"], "mat": "blade", "long": true, "ox": 24.0, "oy": 19.6},
+	"espirito": {"cls": "espirito", "dmg": 1.0, "reach": 1.1, "sfx": ["spirit_swing", "spirit_swing"], "mat": "spirit", "spirit": true, "ox": 18.8, "oy": 16.4},
+	"montante": {"cls": "montante", "dmg": 1.95, "reach": 1.45, "sfx": ["swing_heavy", "swing_royal"], "mat": "blade", "armor_break": true, "ox": 22.8, "oy": 22.0},
 }
 
 static func def(id: String) -> Dictionary:

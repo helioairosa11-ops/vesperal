@@ -36,7 +36,21 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seq="):
 			seq = a.substr(6)
-	if seq == "flygif":
+	if seq == "vfxgif":
+		steps += [[0.4, "room", "r1_street"], [0.1, "place", "6"], [0.6, "noop", ""]]
+		for w in ["desperto", "malho", "alabarda"]:
+			steps += [[0.1, "weapon", w], [0.0, "tap", "attack"]]
+			for i in 6: steps.append([0.05, "shot", "v_%s_a%d" % [w, i]])
+			steps += [[0.25, "tap", "attack"]]
+			for i in 6: steps.append([0.05, "shot", "v_%s_b%d" % [w, i]])
+			steps += [[0.25, "tap", "attack"]]
+			for i in 8: steps.append([0.05, "shot", "v_%s_c%d" % [w, i]])
+			steps.append([0.5, "noop", ""])
+		steps += [[0.4, "room", BOSS_ROOMS["caedmon"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 7: steps.append([0.45, "tap", "interact"])
+		for i in 60: steps.append([0.06, "shot", "v_boss_%02d" % i])
+		steps.append([0.3, "quit", ""])
+	elif seq == "flygif":
 		steps += [[0.4, "room", "r4_moth"], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
 		for i in 7: steps.append([0.45, "tap", "interact"])
 		steps.append([1.5, "noop", ""])
