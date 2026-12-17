@@ -21,17 +21,21 @@ const BG_REGION := {"city": "city", "sanct": "sanct", "ramparts": "ramparts", "f
 ## arenas dos chefes que partilhavam a pintura da região: cada uma ganha a sua (outra pintura, espelho e luz própria)
 ## até chegarem as ilustrações definitivas
 const BOSS_BG := {
-	# a cova do Coveiro: a mesma cripta vista do outro lado, à luz âmbar do buraco que ele cavou (o caminho até lá é frio e verde)
-	"r1_coveiro": {"art": "crypt", "flip": true, "tint": Color(1.12, 0.86, 0.62)},
-	"r2_kennels": {"art": "ramparts", "flip": true, "tint": Color(0.72, 0.78, 1.05)},
-	"r3_hilde": {"art": "forge", "flip": true, "tint": Color(1.2, 0.82, 0.66)},
-	"r4_elowen": {"art": "garden", "flip": true, "tint": Color(0.78, 1.08, 0.82)},
-	"r5_crown": {"art": "tower", "flip": true, "tint": Color(0.88, 0.86, 1.08)},
-	# o Sineiro vive no mesmo campanário que o Corvin: a mesma pintura dos sinos, com as mesmas cores
+	# cada arena tem a sua pintura própria (Gemini), pensada para o chefe e para o sítio onde ele está
+	"r1_coveiro": {"art": "coveiro_pit"},            # a cova escavada, caixões na terra, feixe pelo buraco do tecto
+	"r2_watch": {"art": "caedmon_watch"},            # topo da torre de vigia na tempestade
+	"r2_kennels": {"art": "ramparts", "flip": true, "tint": Color(0.72, 0.78, 1.05)},   # (serpente_lair.jpg fica para quando a Serpente entrar)
+	"r3_bellows": {"art": "automato_bellows"},       # foles colossais, pistões, vapor
+	"r3_hilde": {"art": "hilde_forge"},              # a grande forja: bigorna, fornalha, canais de metal
+	"r4_moth": {"art": "mariposa_glasshouse"},       # estufa em ruínas ao luar, casulos
+	"r4_elowen": {"art": "elowen_nursery"},          # jardim-berçário de silvas, berço pendurado
+	"r5_crown": {"art": "corvin_crown"},             # topo da torre acima das nuvens, pôr do sol
+	# o Sineiro vive no campanário dos sinos
 	"r5_sineiro": {"art": "tower", "tint": Color(0.92, 0.88, 1.1)},
 	"r5_ringers": {"art": "tower", "tint": Color(0.9, 0.86, 1.06)},
-	"r6_ozias": {"art": "cathedral", "flip": true, "tint": Color(1.06, 0.88, 1.18)},
-	"r7_twins": {"art": "sanct", "flip": true, "tint": Color(0.95, 0.74, 0.7)},
+	"r6_vael": {"art": "vael_nave"},                 # nave das fogueiras e vitrais
+	"r6_ozias": {"art": "ozias_choir"},              # coro do órgão e das mil velas
+	"r7_twins": {"art": "gemeos_sanctuary"},         # santuário gémeo a arder
 }
 const SERAPHINE_TINT := Color(0.9, 0.95, 1.35)   # o trono quando ela acorda: luz fria e dourada, o tempo parado
 const BG_ROOM := {"r1_cemetery": "crypt", "r7_throne": "throne", "r6_dome": "dome", "r1_trials": "trials", "trials": "trials", "trials_bells": "trials",

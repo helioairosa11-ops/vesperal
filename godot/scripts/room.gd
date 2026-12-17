@@ -58,7 +58,9 @@ func setup(room_id: String) -> void:
 
 ## arenas no alto (campanário do Sineiro, a subida): a parede do fundo abre-se para o céu
 ## (art/rooms/<sala>_back_open.png, feito por tools/open_back.py), fica só o parapeito em baixo
-const OPEN_SKY := ["r5_sineiro", "r5_ringers", "r5_stairs"]
+const OPEN_SKY := ["r5_sineiro", "r5_ringers", "r5_stairs",
+	# arenas com pintura própria: a parede de tijolo abre-se e fica só o rodapé
+	"r3_bellows", "r3_hilde", "r6_vael", "r6_ozias", "r7_twins"]
 
 func size_px() -> Vector2:
 	return Vector2(w * T, h * T)
