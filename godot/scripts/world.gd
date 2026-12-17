@@ -370,6 +370,7 @@ func _spawn_entities() -> void:
 		front.items = room.layers.get("front", []); front.region = String(room.layers["region"])
 	else:
 		front.items = []
+	_spawn_cloths()
 	for pr in (room.def.get("props", []) if room.layers.is_empty() else []):
 		if pr["k"] in ["lamppost", "candelabra", "brazier", "lantern", "sconce", "candles"]:
 			var L2 := PointLight2D.new(); L2.texture = light_tex; L2.color = Color(1, 0.62, 0.3); L2.energy = 0.9; L2.texture_scale = 1.1
@@ -1302,6 +1303,36 @@ func _weather_step(dt: float) -> void:
 		if w["p"].x > 700: w["p"].x -= 720
 
 # ------------------------------------------------------------------ desenho de adereços, portões, urnas, altares
+## estandartes com física: cortes da malha (colunas xs, filas vs, em fração da região) e zona presa à esquerda
+const CLOTH_CUTS := {
+	"banner": {"xs": [0.0, 0.2, 0.36, 0.5, 0.64, 0.8, 1.0], "vs": [0.0, 0.06, 0.16, 0.27, 0.38, 0.49, 0.6, 0.71, 0.82, 0.91, 1.0], "pin": 0.0},
+	"banner_w": {"xs": [0.0, 0.13, 0.3, 0.5, 0.7, 0.87, 1.0], "vs": [0.0, 0.12, 0.3, 0.48, 0.66, 0.84, 1.0], "pin": 0.0},
+}
+
+static var _cloths: Dictionary = {}
+
+## estandartes com física: lista por sala em data/cloths.json ({k, x, y = ponto de suspensão no mundo, s = escala})
+func _spawn_cloths() -> void:
+	if _cloths.is_empty():
+		var j = JSON.parse_string(FileAccess.get_file_as_string("res://data/cloths.json"))
+		_cloths = j if j is Dictionary else {"_": []}
+	var pm: Dictionary = Data.props
+	var ptex := Data.tex("res://art/sprites/props.png")
+	for e in _cloths.get(room.id, []):
+		var items = pm["items"].get(e["k"])
+		if items == null or not (e["k"] in CLOTH_CUTS):
+			continue
+		var cut: Dictionary = CLOTH_CUTS[e["k"]]
+		var c = preload("res://scripts/banner_cloth.gd").new()
+		c.setup(self, ptex, items[0], float(e.get("s", pm.get("S", 4))), Vector2(e["x"], e["y"]), cut["xs"], cut["vs"], float(cut["pin"]) * float(items[0][2]))
+		room.add_child(c)
+
+var _cloth_sfx_t := 0
+func _cloth_sfx() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _cloth_sfx_t > 250:
+		_cloth_sfx_t = now; audio.sfx("dodge", 0.3)
+
 func _draw_props() -> void:
 	if room == null:
 		return
@@ -1322,6 +1353,8 @@ func _draw_props() -> void:
 		var items = pm["items"].get(pr["k"])
 		if items == null:
 			continue
+		if pr["k"] in CLOTH_CUTS:
+			continue   # estandartes: pano com física (banner_cloth.gd)
 		var it: Array = items[0]
 		var base := Vector2(pr["x"] * T + T / 2.0, (pr["y"] + 1) * T + 1.0)
 		props_node.draw_texture_rect_region(ptex, Rect2(base - Vector2(it[4], it[5]) / S, Vector2(it[2], it[3]) / S), Rect2(it[0], it[1], it[2], it[3]), Color(0.85, 0.82, 0.86))
