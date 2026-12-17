@@ -26,6 +26,17 @@ for s, b in zip(strips, bots):
     out.alpha_composite(s, (x, top_room - b)); x += s.width + 40
 out.save(f'{tmp}_all.png')
 n = per * rows
+if 'skip' in opt:   # tira quadros que saíram mal (ex.: --skip 5,9)
+    sys.path.insert(0, 'tools')
+    from build_enemy import split
+    sk = {int(v) for v in opt['skip'].split(',')}
+    fr = [f for i, f in enumerate(split(f'{tmp}_all.png', n)) if i not in sk]
+    base = max(bo for _, _, bo in fr)
+    W2 = sum(c.shape[1] + 40 for c, _, _ in fr); H2 = int(max(c.shape[0] + (base - bo) for c, _, bo in fr)) + 2
+    o2 = Image.new('RGBA', (W2, H2), (0, 0, 0, 0)); x = 0
+    for c, _, bo in fr:
+        o2.alpha_composite(Image.fromarray(c), (x, int(base - bo))); x += c.shape[1] + 40
+    o2.save(f'{tmp}_all.png'); n = len(fr)
 h = opt.get('h')
 if not h:
     sys.path.insert(0, 'tools')
