@@ -36,7 +36,9 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seq="):
 			seq = a.substr(6)
-	if seq == "fog":
+	if seq == "fog2":
+		steps += [[0.05, "room", "r1_coveiro"], [0.05, "flag", "fog_r1_coveiro=1"], [0.05, "room", "r1_cemetery"], [0.05, "room", "r1_coveiro"], [0.05, "place", "1"], [0.8, "shot", "f1"], [0.0, "room", "r5_sineiro"], [1.5, "shot", "f2"], [0.0, "room", "r5_crown"], [1.5, "shot", "f3"], [0.0, "room", "r1_cemetery"], [1.5, "shot", "f4"], [0.3, "quit", ""]]
+	elif seq == "fog":
 		steps += [[0.05, "room", "r1_coveiro"], [0.05, "place", "4"], [1.0, "shot", "f1"], [0.0, "press", "right"], [0.6, "shot", "f2"], [0.3, "release", "right"], [1.5, "shot", "f3"], [0.0, "room", "r5_sineiro"], [0.05, "place", "4"], [1.5, "shot", "f4"], [0.3, "quit", ""]]
 	elif seq == "arenas":
 		for rm in ["r1_cemetery", "r1_coveiro", "r2_watch", "r2_kennels", "r3_bellows", "r3_hilde", "r4_moth", "r4_elowen", "r5_sineiro", "r5_crown", "r6_vael", "r6_dome", "r6_ozias", "r7_twins", "r7_throne"]:

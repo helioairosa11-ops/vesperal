@@ -110,7 +110,11 @@ func _blob(c: Vector2, rx: float, ry: float, col: Color) -> void:
 	draw_texture_rect(_soft(), Rect2(c.x - rx, c.y - ry, rx * 2.0, ry * 2.0), false, col)
 
 func _life_init() -> void:
-	life = ROOM_LIFE.get(room_id, LIFE.get(region_key, LIFE["r1"]))
+	life = ROOM_LIFE.get(room_id, LIFE.get(region_key, LIFE["r1"])).duplicate()
+	# só ficam os efeitos suaves; as formas desenhadas à mão (pássaros de riscos, estalactites, raios duros)
+	# pareciam baratas — essas vêm depois como arte pintada
+	for k in ["fliers", "swarm", "flock", "rays", "stained", "pillar", "ceiling", "roots", "candles", "wind", "dust"]:
+		life.erase(k)
 	fliers.clear(); motes.clear(); lights.clear(); drops.clear(); gusts.clear(); petals.clear()
 	for i in 22:
 		drops.append({"x": randf(), "y": randf(), "v": randf_range(0.6, 1.2), "d": randf_range(0.4, 1.0)})

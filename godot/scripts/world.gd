@@ -26,6 +26,9 @@ const BOSS_BG := {
 	"r3_hilde": {"art": "forge", "flip": true, "tint": Color(1.2, 0.82, 0.66)},
 	"r4_elowen": {"art": "garden", "flip": true, "tint": Color(0.78, 1.08, 0.82)},
 	"r5_crown": {"art": "tower", "flip": true, "tint": Color(0.88, 0.86, 1.08)},
+	# o Sineiro vive no mesmo campanário que o Corvin: a mesma pintura dos sinos, com as mesmas cores
+	"r5_sineiro": {"art": "tower", "tint": Color(0.92, 0.88, 1.1)},
+	"r5_ringers": {"art": "tower", "tint": Color(0.9, 0.86, 1.06)},
 	"r6_ozias": {"art": "cathedral", "flip": true, "tint": Color(1.06, 0.88, 1.18)},
 	"r7_twins": {"art": "sanct", "flip": true, "tint": Color(0.95, 0.74, 0.7)},
 }
@@ -732,13 +735,18 @@ func _take_item(it: Dictionary) -> void:
 	GameState.save()
 
 # ------------------------------------------------------------------ chefe
-## névoa à entrada da arena (Dark Souls): fica um pouco antes do ponto onde o chefe acorda
+## névoa à entrada da arena: só aparece depois de se morrer para este chefe (antes ninguém sabe que é arena),
+## e fica logo à porta, antes de se entrar
 func _add_fog(e: Dictionary) -> void:
+	if not GameState.flags.get("fog_" + room.id, false):
+		return
 	var fr: bool = e.get("fromRight", false)
-	var fx := boss_trigger_x + (2.0 * T if fr else -2.0 * T)
-	fx = clampf(fx, T * 2.0, room.size_px().x - T * 2.0)
+	var fx := room.size_px().x - T * 2.0 if fr else T * 2.0
+	for d in room.def.get("ents", []):
+		if d["t"] == "door" and String(d.get("open", "")) == "bossgate":
+			fx = float(d["x"]) * T + (-T * 0.5 if fr else T * 1.5)
 	var fy: float = room.floor_below(fx, float(e.get("y", 10)) * T - T * 3.0, 800.0)
-	if fy <= 0 or fy >= 1e8:
+	if fy <= 0:
 		fy = (float(e.get("y", 10)) + 1.0) * T
 	var fg = preload("res://scripts/fog_gate.gd").new()
 	fg.world = self; fg.fx = fx; fg.floor_y = fy
@@ -1147,6 +1155,9 @@ func on_boss_defeated(b) -> void:
 
 func on_player_dead() -> void:
 	dead_t = 0.0
+	# morrer para um chefe: daí em diante a entrada da arena fica marcada com névoa (como no Dark Souls / Elden Ring)
+	if boss_active and boss != null and is_instance_valid(boss) and not boss.dead:
+		GameState.flags["fog_" + GameState.room] = true
 	hud.died()
 
 func _respawn() -> void:
