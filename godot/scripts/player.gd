@@ -629,6 +629,20 @@ func _current_frame() -> Dictionary:
 	var k := anim_key
 	if action.get("type", "") == "attack":
 		var nm: String = action["name"]
+		# arma com folha própria (golpes desenhados com essa arma na mão)
+		var wsh := _wsheet()
+		if not wsh.is_empty() and wsh["meta"]["anims"].has(nm):
+			var wd: float = action[action["phase"]]
+			var wa: Dictionary = wsh["meta"]["anims"][nm]
+			if wa.get("phases") != null:
+				return Data.phase_frame(wsh, nm, action["phase"], action["t"] / maxf(wd, 0.001))
+			var wn: int = wa["frames"].size()
+			var j0 := 0.0; var j1 := wn * 0.35
+			if action["phase"] == "act":
+				j0 = wn * 0.35; j1 = wn * 0.65
+			elif action["phase"] == "rec":
+				j0 = wn * 0.65; j1 = wn
+			return Data.frame(wsh, nm, j0 + (j1 - j0) * clampf(action["t"] / maxf(wd, 0.001), 0, 0.999))
 		var stl: Dictionary = WPN.style(GameState.weapon_id, nm)
 		if stl.has("anim"):
 			nm = stl["anim"]
@@ -750,6 +764,13 @@ func _draw() -> void:
 	_last_sh = shw if useweapon else sh
 	_last_f = f
 	var wid: String = GameState.weapon_id
+	var wsh := _wsheet()
+	if useweapon and action.get("type", "") == "attack" and not wsh.is_empty() and wsh["meta"]["anims"].has(String(action["name"])):
+		_last_sh = wsh
+		Data.draw_frame(self, wsh, f, mod)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		flash_node.queue_redraw()
+		return
 	var swb := _swing()
 	if absf(swb[1]) > 0.001 or swb[2] > 0.0:
 		# peso da arma no corpo: inclina para trás na antecipação e para a frente no golpe, agacha nos pesados
@@ -827,6 +848,16 @@ func _swing() -> Array:
 			ang = float(arc[1])
 		ln = float(lean[1]) * (1.0 - ease(k, 0.5)); ex = ext * (1.0 - k)
 	return [ang, deg_to_rad(ln), dr, ex]
+
+## folha da protagonista com os golpes da arma equipada (hero2_w_<arma>), se existir
+var _wsh_cache: Dictionary = {}
+func _wsheet() -> Dictionary:
+	var wid: String = GameState.weapon_id
+	if wid == "desperto":
+		return {}
+	if not _wsh_cache.has(wid):
+		_wsh_cache[wid] = Data.sheet("hero2_w_" + wid)
+	return _wsh_cache[wid]
 
 func _draw_weapon(wid: String, f: Dictionary, g: Array, mod: Color) -> void:
 	if not wtex.has(wid):

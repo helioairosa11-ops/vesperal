@@ -222,6 +222,15 @@ func _ready() -> void:
 			[0.3, "room", "r1_plaza"], [0.1, "place", "4"], [0.4, "tap", "interact"], [0.5, "shot", "d1"], [0.0, "give", "ember_1"], [0.0, "give", "ember_2"], [0.0, "give", "ember_3"], [0.0, "give", "ember_4"], [0.0, "give", "ember_5"],
 			[0.3, "tap", "interact"], [1.2, "shot", "d2"], [0.3, "room", "r1_crypt"], [0.1, "place", "8"], [0.4, "tap", "interact"], [0.6, "shot", "s1"], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "hero":
+		# protagonista: salto, queda, aterragem, esquiva, dano e os golpes de cada arma (recortes à volta dela)
+		steps = [[0.4, "room", "r1_sanct"], [0.1, "place", "12"], [0.6, "pshot", "h00_idle"],
+			[0.0, "press", "jump"], [0.05, "pshot", "h01_jump"], [0.12, "pshot", "h02_rise"], [0.15, "pshot", "h03_apex"], [0.0, "release", "jump"], [0.2, "pshot", "h04_fall"],
+			[0.25, "pshot", "h05_land"], [0.6, "tap", "dodge"], [0.08, "pshot", "h06_dodge"], [0.1, "pshot", "h07_dodge"], [0.6, "noop", ""]]
+		for wpn in ["desperto", "malho", "alabarda", "navalhas", "espirito", "montante"]:
+			steps += [[0.1, "weapon", wpn], [0.3, "tap", "attack"], [0.06, "pshot", "a_%s_1" % wpn], [0.08, "pshot", "a_%s_2" % wpn], [0.1, "pshot", "a_%s_3" % wpn],
+				[0.12, "tap", "attack"], [0.1, "pshot", "a_%s_4" % wpn], [0.1, "pshot", "a_%s_5" % wpn], [0.8, "noop", ""]]
+		steps += [[0.3, "quit", ""]]
 	elif seq == "wk":
 		steps = [[0.4, "room", "r2_battlement"], [0.1, "place", "40"], [6.0, "shot", "w1"], [0.1, "room", "r2_wall"], [0.1, "place", "12"], [6.0, "shot", "w2"], [0.3, "quit", ""]]
 	elif seq == "trials":
@@ -545,6 +554,19 @@ func _process(delta: float) -> void:
 		print("lume ", GameState.lume)
 		return
 	match s[1]:
+		"weapon":
+			GameState.weapon_id = String(s[2])
+		"pshot":
+			var im3 := get_viewport().get_texture().get_image()
+			var pl = w.player
+			var sp3: Vector2 = w.get_viewport().get_canvas_transform() * Vector2(pl.cx, pl.bottom)
+			var k3: float = float(im3.get_width()) / w.get_viewport().get_visible_rect().size.x
+			sp3 *= k3
+			var cw := int(im3.get_width() * 0.34); var chh := int(im3.get_height() * 0.5)
+			var r3 := Rect2i(int(sp3.x) - cw / 2, int(sp3.y) - int(chh * 0.85), cw, chh).intersection(Rect2i(0, 0, im3.get_width(), im3.get_height()))
+			if r3.size.x > 10 and r3.size.y > 10:
+				im3.get_region(r3).save_png(shots_dir.path_join(s[2] + ".png"))
+			log_lines.append("%s act=%s anim=%s" % [s[2], pl.action.get("type", ""), pl.anim_key])
 		"bshot":
 			# recorte à volta dos pés do chefe (para ver se desliza)
 			var im2 := get_viewport().get_texture().get_image()
