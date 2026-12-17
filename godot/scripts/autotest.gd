@@ -36,7 +36,16 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seq="):
 			seq = a.substr(6)
-	if seq == "t_tour":
+	if seq == "lifegif":
+		for rm in ["r5_eaves", "r2_wall", "r4_pond"]:
+			steps += [[0.05, "room", rm], [0.05, "place", "3"], [1.0, "noop", ""]]
+			for i in 36: steps.append([0.12, "shot", "g_%s_%02d" % [rm, i]])
+		steps.append([0.3, "quit", ""])
+	elif seq == "life":
+		for rm in ["r1_street", "r2_wall", "r3_foundry", "r4_pond", "r5_eaves", "r6_nave", "r7_hall"]:
+			steps += [[0.05, "room", rm], [0.05, "place", "3"], [2.5, "shot", "life_" + rm], [1.5, "shot", "life2_" + rm]]
+		steps.append([0.3, "quit", ""])
+	elif seq == "t_tour":
 		# trailer: corre pelas regiões, salta e ataca
 		for rm in ["r1_street", "r1_market", "r2_wall", "r3_foundry", "r4_pond", "r5_eaves", "r6_nave", "r7_hall"]:
 			steps += [[0.05, "room", rm], [0.05, "place", "3"], [0.15, "press", "right"], [0.5, "tap", "jump"], [0.5, "tap", "attack"], [0.4, "tap", "dodge"], [0.5, "tap", "attack"], [0.4, "release", "right"]]
