@@ -338,6 +338,9 @@ func attack(nm: String) -> void:
 	face()
 	if s.get("tell", "") == "red":
 		world.audio.sfx("danger_tell", 0.7)
+	# chefes: nos golpes fortes junta-se energia no corpo durante a antecipação (vfx/boss/charge_vfx.tscn)
+	if is_boss() and (s.get("tell", "") == "red" or s.get("armor", false)) and float(s["wind"]) >= 0.3:
+		world.fx.gvfx("charge", {"pos": Vector2(cx + facing * size.x * 0.25, cy - size.y * 0.15), "dur": float(s["wind"]), "col": Color(s.get("charge_col", "#ff7a40")), "power": 1.0 + (bulk - 1.0) * 0.3})
 
 ## voz dos monstros (pack CC0 de Ogrebane): rosnado ao ver-te e ao atacar, gemido ao levar, estertor ao morrer.
 ## Grandes rosnam grave; espectros uivam com eco; cães, corvos e mariposas têm os sons próprios; os chefes têm os seus.

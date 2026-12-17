@@ -114,8 +114,9 @@ func _on_act(nm: String, _s: Dictionary) -> void:
 			world.shake(0.45); world.audio.sfx("cov_slam_fire" if phase > 0 else "cov_slam")
 			var x := cx + facing * 66
 			world.fx.dust(Vector2(x, bottom - 2), 22)
+			world.fx.gvfx("dirt", {"pos": Vector2(x, bottom - 2), "mode": "burst", "power": 1.5})
 			if phase > 0:
-				world.fx.burst(Vector2(x, bottom - 6), 16, Color(1, 0.5, 0.15), 140.0, true)
+				world.fx.gvfx("fire", {"pos": Vector2(x, bottom - 4), "mode": "burst", "power": 1.2})
 		"sweep":
 			world.audio.sfx("cov_swing_fire" if phase > 0 else "cov_swing")
 		"clods":
@@ -131,6 +132,7 @@ func _on_act(nm: String, _s: Dictionary) -> void:
 			underground = true; hittable = false
 			world.audio.sfx("cov_burrow")
 			world.fx.dust(Vector2(cx, bottom), 20)
+			world.fx.gvfx("dirt", {"pos": Vector2(cx, bottom), "mode": "burst", "power": 1.6})
 
 func _during(nm: String, _s: Dictionary, _dt: float) -> void:
 	if nm == "sweep" and randf() < 0.7:
@@ -141,14 +143,18 @@ func _during(nm: String, _s: Dictionary, _dt: float) -> void:
 			a["emerge_snd"] = true; world.audio.sfx("cov_emerge")
 		if a["t"] < 1.0:
 			vel.x = 0; target_x = player.cx
-			if randf() < 0.5:
-				world.fx.dust(Vector2(target_x + randf_range(-14, 14), bottom - 2), 1)
+			if not a.get("trail", false) and a["t"] > 0.3:
+				a["trail"] = true   # a terra mexe-se por onde ele vai sair
+				world.fx.gvfx("dirt", {"pos": Vector2(target_x, bottom - 2), "mode": "spray", "w": 30.0, "dur": 0.65, "power": 0.6})
 		elif not a.get("emerged", false):
 			a["emerged"] = true
 			pos.x = clampf(target_x - size.x / 2, 40, world.room.size_px().x - size.x - 40)
 			underground = false; hittable = true
 			world.shake(0.5)
 			world.fx.dust(Vector2(cx, bottom), 30)
+			world.fx.gvfx("dirt", {"pos": Vector2(cx, bottom), "mode": "burst", "power": 2.0})
+			if phase > 0:
+				world.fx.gvfx("fire", {"pos": Vector2(cx, bottom), "mode": "column", "w": 40.0, "h": 90.0, "dur": 0.3, "power": 1.4})
 		if a.get("emerged", false) and a["t"] < 1.2:
 			attack_boxes.append({"rect": Rect2(pos.x - 8, pos.y - 20, size.x + 16, size.y + 20), "dmg": 24.0, "id": a["id"], "unblockable": true, "parryable": false, "knock": 220.0, "src": self, "fire": phase > 0})
 

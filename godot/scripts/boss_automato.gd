@@ -70,10 +70,15 @@ func _act(nm: String, _s: Dictionary) -> void:
 		"crush":
 			world.shake(0.5); world.audio.sfx("crush"); world.audio.sfx("heavy_slam")
 			world.fx.dust(Vector2(cx + facing * 44, bottom - 2), 18)
+			world.fx.gvfx("dirt", {"pos": Vector2(cx + facing * 44, bottom - 2), "mode": "burst", "power": 1.4, "col": Color("#4a4440")})
+			world.fx.gvfx("steam", {"pos": Vector2(cx - facing * 10, bottom - 60), "mode": "jet", "dur": 0.5})
 			steam = {"t": 0.0, "id": Actor.new_attack_id()}
 			world.audio.sfx("wind")
 		"vents":
 			vent_set = 0 if vent_set == 1 else 1
+		"bellows":
+			# a fornalha da barriga abre-se e cospe um jato de fogo para a frente
+			world.fx.gvfx("fire", {"pos": Vector2(cx + facing * 30, bottom - 34), "dir": facing, "mode": "jet", "dur": float(atk["s"]["act"]), "power": 1.5})
 
 func _dur(nm: String, _s: Dictionary, dt: float) -> void:
 	match nm:
@@ -83,8 +88,6 @@ func _dur(nm: String, _s: Dictionary, dt: float) -> void:
 				player.vel.x += facing * 900.0 * dt
 				if d < 70:
 					box(Rect2(cx if facing > 0 else cx - 70, pos.y + 10, 70, 40), 10, {"parryable": false})
-			if randf() < 0.9:
-				world.fx.burst(Vector2(cx + facing * 34, bottom - 34 + randf_range(-6, 6)), 1, Color(0.86, 0.78, 0.75, 0.3), 320.0)
 		"vents":
 			var a := atk
 			var G2 := grates()
@@ -98,15 +101,16 @@ func _dur(nm: String, _s: Dictionary, dt: float) -> void:
 						xs.append(G2[i])
 				if a["t"] >= t0 and a["t"] < t1:
 					col_xs = xs
-					for x in xs:
-						if randf() < 0.25:
-							world.fx.burst(Vector2(x + randf_range(-6, 6), arena["floor"] - 2), 1, Color(1, 0.5, 0.19), 30.0, true)
+					if not a.get("w%d" % wi, false):
+						a["w%d" % wi] = true
+						for x in xs:   # aviso: as grelhas assobiam vapor antes de cuspirem fogo
+							world.fx.gvfx("steam", {"pos": Vector2(x, arena["floor"] - 2), "mode": "jet", "dur": t1 - t0, "power": 0.5})
 				elif a["t"] >= t1 and a["t"] < t1 + 0.4:
 					if not a.get("f%d" % wi, false):
 						a["f%d" % wi] = true; world.audio.sfx("fire")
+						for x in xs:
+							world.fx.gvfx("fire", {"pos": Vector2(x, arena["floor"]), "mode": "column", "w": 20.0, "h": 140.0, "dur": 0.4, "power": 1.4})
 					for x in xs:
-						if randf() < 0.8:
-							world.fx.burst_o(x + randf_range(-6, 6), arena["floor"], 1, {"vx": randf_range(-10, 10), "vy": randf_range(-420, -300), "life": 0.5, "size": randf_range(2, 4), "color": ["#ffb040", "#ff6010"].pick_random(), "add": true})
 						attack_boxes.append({"rect": Rect2(x - 11, arena["floor"] - 140, 22, 140), "dmg": 16.0, "id": a["id"] * 100 + wi * 10 + G2.find(x), "unblockable": true, "parryable": false, "knock": 160.0, "src": self, "fire": true})
 
 func _on_end(nm: String) -> void:

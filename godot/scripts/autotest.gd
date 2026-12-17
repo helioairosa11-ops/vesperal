@@ -137,6 +137,10 @@ func _ready() -> void:
 		steps = [[0.6, "room", "r5_stairs"], [0.1, "abil", "double,dash,wall"], [0.1, "tpos", "15,3"], [0.3, "poslog", "start"], [0.0, "press", "jump"], [0.22, "release", "jump"], [0.05, "press", "jump"], [0.5, "release", "jump"], [0.4, "poslog", "landed"], [0.0, "shot", "cb1"]]
 		for i in 8: steps += [[0.5, "tap", "interact"]]
 		steps += [[0.5, "poslog", "after_intro"], [0.0, "shot", "cb2"], [0.0, "press", "down"], [0.05, "tap", "jump"], [0.3, "release", "down"], [1.2, "poslog", "dropped"], [0.0, "shot", "cb3"]]
+	elif seq == "bvfx":
+		steps = [[0.6, "room", "r3_foundry"], [0.2, "place", "20"]]
+		for k in [["fire,jet,20,0.8", "fj"], ["fire,column,60,0.5", "fc"], ["fire,burst,60,0.3", "fb"], ["steam,jet,60,0.8", "sj"], ["dirt,burst,60,0.3", "db"], ["dirt,spray,60,0.8", "ds"], ["charge,gather,40,0.7", "cg"]]:
+			steps += [[0.1, "gv", k[0]], [0.25, "shot", k[1] + "1"], [0.25, "shot", k[1] + "2"], [0.9, "noop", ""]]
 	elif seq == "heavy":
 		# golpe pesado normal, depois carregado contra a parede rachada da Fossa; a seguir a forja do Hrolf
 		steps = [[0.6, "room", "r1_wake"], [0.1, "place", "4"], [0.1, "forge_kit", ""], [0.2, "face_left", ""], [0.0, "tap", "heavy"], [0.15, "shot", "h1_wind"], [0.25, "shot", "h2_act"], [0.6, "blade_log", ""],
@@ -759,6 +763,11 @@ func _process(delta: float) -> void:
 				GameState.abilities[a] = true
 		"poslog":
 			log_lines.append("%s room=%s pos=(%d,%d) vy=%d ground=%s" % [s[2], w.room.id, w.player.cx, w.player.bottom, w.player.vel.y, w.player.on_ground])
+		"gv":
+			# dispara um efeito: "tipo,modo,dx,dur" à frente da protagonista
+			var a2: PackedStringArray = String(s[2]).split(",")
+			var pp := Vector2(w.player.cx + float(a2[2]), w.player.bottom)
+			w.fx.gvfx(a2[0], {"pos": pp if not a2[0] in ["charge"] and a2[1] != "jet" else pp - Vector2(0, 30), "mode": a2[1], "dir": 1.0, "dur": float(a2[3]), "w": 24.0, "h": 120.0, "power": 1.5})
 		"met_hrolf":
 			GameState.flags["q_hrolf"] = 1
 		"talk":

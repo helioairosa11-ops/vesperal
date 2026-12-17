@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vfx/boss/boss_vfx.gd" id="1_xlyct"]
+
+[sub_resource type="Gradient" id="Gradient_aujb8"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.3, 0.7, 0.92)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.6, 1, 1, 1, 0.25, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_f0dtb"]
+gradient = SubResource("Gradient_aujb8")
+width = 20
+height = 20
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_u4urs"]
+offsets = PackedFloat32Array(0, 0.08, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0, 0.95, 0.95, 0.98, 0.9, 0.85, 0.85, 0.9, 0.5, 0.8, 0.8, 0.85, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_5k2k7"]
+gradient = SubResource("Gradient_u4urs")
+
+[sub_resource type="Curve" id="Curve_5ye7y"]
+_data = [Vector2(0, 0.6), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_5rcnc"]
+curve = SubResource("Curve_5ye7y")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_tyuwm"]
+emission_shape = 1
+emission_sphere_radius = 5.0
+direction = Vector3(0, -1, 0)
+spread = 22.0
+initial_velocity_min = 140.0
+initial_velocity_max = 240.0
+gravity = Vector3(0, -20, 0)
+damping_min = 120.0
+damping_max = 180.0
+scale_curve = SubResource("CurveTexture_5rcnc")
+color_ramp = SubResource("GradientTexture1D_5k2k7")
+turbulence_enabled = true
+turbulence_noise_strength = 3.0
+turbulence_influence_min = 0.05
+turbulence_influence_max = 0.15
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_ehieb"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_12n32"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_l5txo"]
+gradient = SubResource("Gradient_12n32")
+width = 1
+height = 1
+
+[sub_resource type="Gradient" id="Gradient_o244q"]
+colors = PackedColorArray(0.9, 0.95, 1, 0.9, 0.9, 0.95, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_5rjnd"]
+gradient = SubResource("Gradient_o244q")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_82oaq"]
+direction = Vector3(0, -1, 0)
+spread = 40.0
+initial_velocity_min = 90.0
+initial_velocity_max = 180.0
+gravity = Vector3(0, 300, 0)
+color_ramp = SubResource("GradientTexture1D_5rjnd")
+
+[node name="SteamVFX" type="Node2D" unique_id=2009029559]
+script = ExtResource("1_xlyct")
+
+[node name="Puffs" type="GPUParticles2D" parent="." unique_id=427403352]
+texture_filter = 1
+emitting = false
+amount = 60
+texture = SubResource("GradientTexture2D_f0dtb")
+lifetime = 1.1
+process_material = SubResource("ParticleProcessMaterial_tyuwm")
+metadata/jet_up = true
+metadata/tint = true
+
+[node name="Drops" type="GPUParticles2D" parent="." unique_id=1366524268]
+texture_filter = 1
+material = SubResource("CanvasItemMaterial_ehieb")
+emitting = false
+amount = 16
+texture = SubResource("GradientTexture2D_l5txo")
+lifetime = 0.6
+process_material = SubResource("ParticleProcessMaterial_82oaq")
+metadata/jet_up = true

@@ -65,6 +65,8 @@ func _act(nm: String, _s: Dictionary) -> void:
 		"hammer":
 			world.shake(0.45); world.audio.sfx("crush"); world.audio.sfx("heavy_slam")
 			world.fx.dust(Vector2(cx + facing * 40, bottom - 2), 16)
+			world.fx.gvfx("fire", {"pos": Vector2(cx + facing * 40, bottom - 2), "mode": "burst", "power": 1.3})
+			world.fx.gvfx("dirt", {"pos": Vector2(cx + facing * 40, bottom - 2), "mode": "burst", "col": Color("#5a4a40")})
 			fire_pool(cx + facing * 40)
 			_heat()
 		"sweep":
@@ -75,12 +77,13 @@ func _act(nm: String, _s: Dictionary) -> void:
 			anvil_x = player.cx
 		"eruption":
 			world.shake(0.4); world.audio.sfx("crush"); world.audio.sfx("heavy_slam"); _heat()
+			world.fx.gvfx("fire", {"pos": Vector2(cx + facing * 30, bottom - 2), "mode": "burst", "power": 1.6})
 			var W: float = world.room.size_px().x
 			atk["edir"] = 1 if player.cx > W / 2.0 else -1
 		"overheat":
 			heat = 0; must_cool = false
 			world.audio.sfx("fire", 0.6)
-			world.fx.burst(Vector2(cx + facing * 22, bottom - 4), 18, Color(1, 0.8, 0.5), 120.0, true)
+			world.fx.gvfx("steam", {"pos": Vector2(cx + facing * 22, bottom - 30), "mode": "jet", "dur": 0.8, "power": 0.8})
 			if not heat_hint:
 				heat_hint = true; world.toast(Data.t("tip_hilde_heat"))
 
@@ -125,14 +128,14 @@ func _tick_cols(dt: float) -> void:
 	for c in cols:
 		c["t"] += dt
 		if c["t"] < 0.5:
-			if randf() < 0.4:
-				world.fx.burst(Vector2(c["x"] + randf_range(-10, 10), arena["floor"] - 2), 1, Color(1, 0.5, 0.2), 40.0, true)
+			if not c.get("warn", false):
+				c["warn"] = true
+				world.fx.gvfx("dirt", {"pos": Vector2(c["x"], arena["floor"]), "mode": "spray", "w": 22.0, "dur": 0.45, "power": 0.5})
 		elif c["t"] < 0.85:
 			if not c.get("snd", false):
 				c["snd"] = true; world.audio.sfx("fire", 0.5)
+				world.fx.gvfx("fire", {"pos": Vector2(c["x"], arena["floor"]), "mode": "column", "w": 24.0, "h": 120.0, "dur": 0.35, "power": 1.6})
 			attack_boxes.append({"rect": Rect2(c["x"] - 14, arena["floor"] - 120, 28, 120), "dmg": 18.0, "id": c["id"], "unblockable": true, "parryable": false, "knock": 160.0, "src": self, "fire": true})
-			for i in 2:
-				world.fx.burst_o(c["x"] + randf_range(-10, 10), arena["floor"], 1, {"vx": randf_range(-20, 20), "vy": randf_range(-380, -220), "life": 0.5, "size": randf_range(2, 4), "color": ["#ffb040", "#ff6010"].pick_random(), "add": true})
 	cols = cols.filter(func(c): return c["t"] < 0.9)
 
 func damage_mult(_b: Dictionary) -> float:

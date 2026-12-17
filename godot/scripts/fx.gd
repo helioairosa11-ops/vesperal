@@ -118,7 +118,10 @@ func art(nm: String, x: float, y: float, o := {}) -> void:
 
 ## efeito animado da folha em pixel art (vfx_atk.gd): o = {life, col, core, sc, dir, add}
 ## efeitos de ataque feitos no Godot (vfx/*.tscn: shader + partículas + Tween): "slash", "impact", "slam"
-const GVFX := {"slash": preload("res://vfx/slash_vfx.tscn"), "impact": preload("res://vfx/impact_vfx.tscn"), "slam": preload("res://vfx/slam_vfx.tscn")}
+const GVFX := {"slash": preload("res://vfx/slash_vfx.tscn"), "impact": preload("res://vfx/impact_vfx.tscn"), "slam": preload("res://vfx/slam_vfx.tscn"),
+	# ataques dos chefes (vfx/boss/*.tscn: partículas GPU + luz + Tween)
+	"fire": preload("res://vfx/boss/fire_vfx.tscn"), "steam": preload("res://vfx/boss/steam_vfx.tscn"),
+	"dirt": preload("res://vfx/boss/dirt_vfx.tscn"), "charge": preload("res://vfx/boss/charge_vfx.tscn")}
 func gvfx(kind: String, o: Dictionary) -> void:
 	var n = GVFX[kind].instantiate()
 	get_parent().add_child(n)
