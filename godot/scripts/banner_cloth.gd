@@ -6,7 +6,7 @@ extends Node2D
 const STEP := 1.0 / 60.0
 const GRAV := 420.0
 const DAMP := 0.985
-const ITERS := 6
+const ITERS := 3
 
 var world
 var reg: Rect2          # região na folha (píxeis da folha)
@@ -16,7 +16,11 @@ var p: PackedVector2Array      # posições atuais (locais, píxeis do mundo)
 var q: PackedVector2Array      # posições anteriores
 var rest: PackedVector2Array
 var pinned: PackedByteArray
-var links: Array = []          # [a, b, comprimento]
+var la := PackedInt32Array()   # ligações: índice a
+var lb := PackedInt32Array()   # índice b
+var ll := PackedFloat32Array() # comprimento em repouso
+var _awake := true
+var _chk := 0.0
 var nx := 0
 var ny := 0
 var poly: Polygon2D
@@ -48,7 +52,6 @@ func setup(w, tex: Texture2D, it: Array, s: float, at: Vector2, xs: Array, vs: A
 			if j + 1 < ny: _link(a, a + nx)
 			if i + 1 < nx and j + 1 < ny:
 				_link(a, a + nx + 1); _link(a + 1, a + nx)
-			if j + 2 < ny: _link(a, a + 2 * nx)   # dobra: impede o pano de amarrotar como papel
 	poly = Polygon2D.new(); poly.name = "Pano"
 	poly.texture = tex; poly.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	poly.antialiased = false
@@ -63,10 +66,17 @@ func setup(w, tex: Texture2D, it: Array, s: float, at: Vector2, xs: Array, vs: A
 	add_child(poly)
 
 func _link(a: int, b: int) -> void:
-	links.append([a, b, rest[a].distance_to(rest[b])])
+	la.append(a); lb.append(b); ll.append(rest[a].distance_to(rest[b]))
 
 func _physics_process(delta: float) -> void:
-	acc_t = minf(acc_t + delta, STEP * 4.0)
+	# fora do ecrã o pano dorme (poupa muito na versão do navegador)
+	_chk -= delta
+	if _chk <= 0.0:
+		_chk = 0.25
+		_awake = _on_screen()
+	if not _awake:
+		return
+	acc_t = minf(acc_t + delta, STEP * 2.0)
 	var moved := false
 	while acc_t >= STEP:
 		acc_t -= STEP; t += STEP
@@ -99,13 +109,14 @@ func _step(dt: float) -> void:
 		q[k] = cur
 		p[k] = cur + v + a * dt * dt
 	_hits()
+	var nl := la.size()
 	for it in ITERS:
-		for l in links:
-			var i: int = l[0]; var j: int = l[1]
+		for li in nl:
+			var i: int = la[li]; var j: int = lb[li]
 			var d := p[j] - p[i]
 			var dl := d.length()
 			if dl < 0.0001: continue
-			var diff := (dl - float(l[2])) / dl
+			var diff := (dl - ll[li]) / dl
 			if pinned[i] and pinned[j]: continue
 			if pinned[i]:
 				p[j] -= d * diff
@@ -113,6 +124,14 @@ func _step(dt: float) -> void:
 				p[i] += d * diff
 			else:
 				p[i] += d * diff * 0.5; p[j] -= d * diff * 0.5
+
+func _on_screen() -> bool:
+	if world == null or world.cam == null:
+		return true
+	var vs: Vector2 = get_viewport_rect().size / world.cam.zoom
+	var c: Vector2 = world.cam.get_screen_center_position()
+	var me := Rect2(global_position - anchor / S, reg.size / S)
+	return Rect2(c - vs / 2.0, vs).grow(40.0).intersects(me)
 
 ## corpos dos atores vivos (jogador e inimigos): [retângulo no mundo, velocidade]
 func _bodies() -> Array:

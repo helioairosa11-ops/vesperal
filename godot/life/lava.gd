@@ -59,11 +59,11 @@ func _pool(r: Rect2, light_tex: Texture2D, seed: float) -> void:
 	pt.material = add
 	pool.add_child(pt)
 	# brilho quente por cima (fixo, sem piscar)
-	var n := maxi(1, int(r.size.x / 90.0))
+	var n := maxi(1, int(r.size.x / 200.0))   # poucas luzes: na versão do navegador cada luz custa caro
 	for i in n:
 		var L := PointLight2D.new(); L.texture = light_tex
 		L.color = Color(1.0, 0.42, 0.12); L.energy = 1.1
-		L.texture_scale = clampf(r.size.x / n / 110.0, 0.5, 1.3)
+		L.texture_scale = clampf(r.size.x / n / 120.0, 0.6, 1.8)
 		L.position = Vector2((i + 0.5) * r.size.x / n, 2)
 		pool.add_child(L)
 

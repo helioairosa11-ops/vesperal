@@ -374,6 +374,9 @@ func _spawn_entities() -> void:
 	if _has_lava():
 		var lv = preload("res://life/lava.gd").new(); lv.name = "LavaPools"
 		room.add_child(lv); lv.build(room, light_tex)
+	if _has_tile("^"):
+		var sp = preload("res://life/spikes.gd").new(); sp.name = "Espinhos"
+		room.add_child(sp); sp.build(room)
 	for mv in room.movers:
 		var lift = preload("res://life/lift.gd").new(); lift.name = "Elevador"
 		room.add_child(lift); lift.setup(mv, room, _has_lava())
@@ -1313,7 +1316,7 @@ func _weather_step(dt: float) -> void:
 # ------------------------------------------------------------------ desenho de adereços, portões, urnas, altares
 ## estandartes com física: cortes da malha (colunas xs, filas vs, em fração da região) e zona presa à esquerda
 const CLOTH_CUTS := {
-	"banner": {"xs": [0.0, 0.2, 0.36, 0.5, 0.64, 0.8, 1.0], "vs": [0.0, 0.06, 0.16, 0.27, 0.38, 0.49, 0.6, 0.71, 0.82, 0.91, 1.0], "pin": 0.0},
+	"banner": {"xs": [0.0, 0.25, 0.5, 0.75, 1.0], "vs": [0.0, 0.06, 0.2, 0.36, 0.52, 0.68, 0.84, 1.0], "pin": 0.0},
 	"banner_w": {"xs": [0.0, 0.13, 0.3, 0.5, 0.7, 0.87, 1.0], "vs": [0.0, 0.12, 0.3, 0.48, 0.66, 0.84, 1.0], "pin": 0.0},
 }
 
@@ -1336,8 +1339,11 @@ func _spawn_cloths() -> void:
 		room.add_child(c)
 
 func _has_lava() -> bool:
+	return _has_tile("L")
+
+func _has_tile(ch: String) -> bool:
 	for row in room.def["map"]:
-		if "L" in String(row):
+		if ch in String(row):
 			return true
 	return false
 

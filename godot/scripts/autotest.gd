@@ -145,6 +145,12 @@ func _ready() -> void:
 		steps = [[0.6, "room", "r1_cemetery"], [0.2, "place", "32"], [0.5, "shot", "g1"], [0.1, "place", "44"], [0.6, "shot", "g2"], [0.1, "room", "r1_wake"], [0.2, "place", "8"], [0.6, "shot", "g3"], [0.1, "room", "r1_street"], [0.2, "place", "20"], [0.6, "shot", "g4"]]
 	elif seq == "overlap":
 		steps = [[0.6, "room", "r1_wake"], [0.2, "tpos", "5.6,15"], [0.6, "shot", "o1"], [0.1, "room", "r1_sanct"], [0.3, "noop", ""], [0.0, "near_altar", ""], [0.6, "shot", "o2"]]
+	elif seq == "perf":
+		for rid in ["r1_wake", "r1_sanct", "r2_watch", "r3_pits", "r3_foundry", "r4_greenhouse", "r7_gallery", "r7_hall"]:
+			steps += [[0.1, "room", rid], [0.8, "perf", "load"], [1.5, "perf", rid]]
+	elif seq == "spikes":
+		steps = [[0.6, "room", "r2_wall"], [0.0, "iframes", ""], [0.1, "tpos", "70,16"], [0.8, "shot", "s1"], [0.1, "room", "r7_bridge"], [0.1, "tpos", "20,16"], [0.8, "shot", "s2"],
+			[0.1, "room", "r1_belfry"], [0.1, "tpos", "5,8"], [0.8, "shot", "s3"], [0.1, "room", "r4_roots"], [0.1, "tpos", "13,15"], [0.8, "shot", "s4"]]
 	elif seq == "lift":
 		# plataforma móvel dos Fossos: pousa em cima e deixa-se levar
 		steps = [[0.6, "room", "r3_pits"], [0.0, "iframes", ""], [0.05, "tpos", "45.5,11.5"], [0.5, "shot", "l1"]]
@@ -617,7 +623,12 @@ func _ready() -> void:
 				[0.1, "room", "r1_cemetery"], [0.8, "shot", "r_cemetery"], [0.1, "room", "r1_market"], [0.8, "shot", "r_market"], [0.5, "quit", ""]]
 	steps.append([0.5, "quit", ""])
 
+var _pf := {"n": 0, "proc": 0.0, "pmax": 0.0, "phys": 0.0, "fmax": 0.0}
 func _process(delta: float) -> void:
+	if seq == "perf":
+		var pr := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		var ph := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		_pf["n"] += 1; _pf["proc"] += pr; _pf["phys"] += ph; _pf["pmax"] = maxf(_pf["pmax"], pr); _pf["fmax"] = maxf(_pf["fmax"], ph)
 	if seq.begins_with("b_") and main.world and main.world.player:
 		main.world.player.hp = main.world.player.max_hp   # no teste dos chefes a protagonista não morre
 		main.world.player.iframes = maxf(main.world.player.iframes, 0.05)   # nem leva golpes que matam de uma vez
@@ -784,6 +795,20 @@ func _process(delta: float) -> void:
 		"abil":
 			for a in String(s[2]).split(","):
 				GameState.abilities[a] = true
+		"perf":
+			var nl := 0; var np := 0; var ni := 0
+			var st: Array = [w]
+			while not st.is_empty():
+				var n = st.pop_back()
+				if n is PointLight2D and n.visible: nl += 1
+				if (n is GPUParticles2D or n is CPUParticles2D) and n.emitting: np += 1
+				if n is CanvasItem and n.visible: ni += 1
+				st.append_array(n.get_children())
+			var nn: float = maxf(1.0, _pf["n"])
+			log_lines.append("   avg proc=%.2f max=%.2f avg phys=%.2f max=%.2f over %d frames" % [_pf["proc"] / nn, _pf["pmax"], _pf["phys"] / nn, _pf["fmax"], _pf["n"]])
+			_pf = {"n": 0, "proc": 0.0, "pmax": 0.0, "phys": 0.0, "fmax": 0.0}
+			log_lines.append("perf %s fps=%d proc=%.2fms phys=%.2fms draws=%d items=%d lights=%d particles=%d prims=%d" % [s[2], Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), ni, nl, np, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 		"iframes":
 			w.player.iframes = 999.0
 		"noiframes":
