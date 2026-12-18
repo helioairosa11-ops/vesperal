@@ -55,7 +55,11 @@ func _ready() -> void:
 		steps.append([0.3, "quit", ""])
 	elif seq == "moves":
 		steps += [[0.4, "room", "r1_street"], [0.1, "place", "6"], [0.6, "noop", ""]]
-		for w in ["navalhas", "malho", "alabarda", "montante", "espirito"]:
+		var wl: Array = ["navalhas", "malho", "alabarda", "montante", "espirito"]
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--w="):
+				wl = a.substr(4).split(",")
+		for w in wl:
 			steps += [[0.1, "weapon", w], [0.3, "noop", ""]]
 			var n := 0
 			for hit in 4:
