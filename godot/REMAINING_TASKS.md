@@ -75,7 +75,7 @@ Estado de referência: `main` em 18/12/2026, depois do commit `780ecf9` (vê `gi
 
 ### P2: quando a Gemini tiver imagens disponíveis (limite diário)
 5. Arte nova do **Corvin**: sprites, golpes e 2.ª fase (alaúde partido, braço do alaúde como lança).
-6. **Armas**: arte nova única para as 6, ícones do inventário, moveset Souls e parry próprio por arma (`scripts/weapons.gd`, `scripts/player.gd`, `art/weapons/`, `art/icons/`).
+6. **Armas**: prompts prontos para a Gemini com o moveset de cada arma, a seguir os ícones do inventário: `docs/prompts_movesets_armas.md`. Arte nova única para as 6, ícones do inventário, moveset Souls e parry próprio por arma (`scripts/weapons.gd`, `scripts/player.gd`, `art/weapons/`, `art/icons/`).
 7. **Serpente das Catacumbas**: folha nova e golpes (sai das paredes e do chão, morde, varre com a cauda, enrola-se; troca de pele na 2.ª fase). Ficheiro: `scripts/boss_matilheira.gd`, ou um novo `boss_serpente.gd` registado em `world.gd`.
 8. **Rework dos chefes** ao nível da Vael, pela ordem de `docs/rework_chefes.md` (Caedmon → Gémeos → Hilde → Autómato → Corvin → Sineiro → Coveiro → Aldric).
 9. **Mais inimigos e sprites** para dar volume e imersão.
