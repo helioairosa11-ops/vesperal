@@ -20,4 +20,4 @@ Regras importantes:
 - Commits em português, **sem qualquer menção a IA** (nem Claude, nem GPT, nem co-autores), nem créditos a IA no jogo ou no README.
 - Fala comigo em português, com frases curtas e simples.
 
-**Primeira tarefa:** deixar o **inventário e o menu de pausa mais limpos e bonitos**. Não gosto da moldura oval à volta do retrato do objeto (é exagerada) e o painel tem informação a mais. Os detalhes estão em `REMAINING_TASKS.md`, P1 ponto 0. Depois segue a ordem de `REMAINING_TASKS.md`.
+**Primeira tarefa:** o inventário e o menu de pausa já foram limpos (sem a moldura oval). Mostra-me capturas (`--seq=uishots`) e pergunta-me se quero mais ajustes. Depois segue a ordem de `REMAINING_TASKS.md` (a seguir vem a partida de teste e a verificação das entradas das arenas).

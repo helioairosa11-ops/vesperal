@@ -466,7 +466,7 @@ func _draw_list(p: Dictionary, vs: Vector2, u: float, a: float) -> void:
 	var w: float = maxf(p.get("width", 460.0) * u, (500.0 if boxed else 700.0) * k)
 	var pad_x := (96.0 if boxed else 112.0) * k
 	var top_c := (110.0 if boxed else 300.0) * k
-	var bot_c := (100.0 if boxed else 190.0) * k
+	var bot_c := (100.0 if boxed else 135.0) * k   # menos espaço vazio no fundo da moldura
 	var row_h: float = p.get("row", 52.0) * u
 	var tabs_h := 54.0 * u if p.has("tabs") else 0.0
 	var head_h := 0.0
@@ -1097,37 +1097,51 @@ func _draw_inv(p: Dictionary, vs: Vector2, u: float, a: float) -> void:
 					c.draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -d), dc + Vector2(d, 0), dc + Vector2(0, d), dc + Vector2(-d, 0)]), Color(EMBER, a))
 	if rows > 4:
 		text(c, f_label, "▼" if first_row + 4 < rows else "▲", Vector2(X.call(575.0), Y.call(1050.0)), 14 * u, Color(EMBER, 0.7 * a), 1)
-	# ---- coluna da direita: oval com o ícone, nome, descrição, relíquias equipadas
-	var oval := Rect2(X.call(1412.0), Y.call(78.0), 296.0 * s, 425.0 * s)
+	# ---- coluna da direita (versão limpa, pedida pelo dono): ícone grande sem moldura, nome, descrição curta
+	#      e os números numa linha pequena e discreta por baixo
 	var sel: Dictionary = entries[p["focus"]] if p["focus"] < entries.size() else {}
-	c.draw_texture_rect(tex("oval"), oval, false, Color(1, 1, 1, a))
+	var icon_c := Vector2(X.call(1560.0), Y.call(300.0))
 	if not sel.is_empty():
-		c.draw_texture_rect(glow, oval.grow(-oval.size.x * 0.12), false, Color(1, 0.62, 0.3, 0.2 * a))
 		var ic3 := Data.icon(String(sel["id"]))
 		if ic3:
-			var isz2 := oval.size.x * 0.6
-			c.draw_texture_rect(ic3, Rect2(oval.get_center() - Vector2(isz2, isz2) / 2.0, Vector2(isz2, isz2)), false, Color(1, 1, 1, a))
-	var dx0: float = X.call(1240.0)
-	var dw := 640.0 * s
-	rule(c, X.call(1560.0), Y.call(522.0), 340.0 * s, u, a)
-	var y: float = Y.call(560.0)
+			var isz2 := 250.0 * s
+			# só uma sombra suave por trás, para o objeto não flutuar no vazio
+			c.draw_texture_rect(glow, Rect2(icon_c - Vector2(isz2, isz2) * 0.75, Vector2(isz2, isz2) * 1.5), false, Color(0, 0, 0, 0.45 * a))
+			c.draw_texture_rect(glow, Rect2(icon_c - Vector2(isz2, isz2) * 0.55, Vector2(isz2, isz2) * 1.1), false, Color(1, 0.62, 0.3, 0.08 * a))
+			c.draw_texture_rect(ic3, Rect2(icon_c - Vector2(isz2, isz2) / 2.0, Vector2(isz2, isz2)), false, Color(1, 1, 1, a))
+	var dx0: float = X.call(1260.0)
+	var dw := 600.0 * s
+	var y: float = Y.call(500.0)
 	if sel.is_empty():
 		text(c, f_ital, Data.t("inv_empty"), Vector2(X.call(1560.0), y + 30 * u), 19 * u, Color(INK_DIM, a), 1)
 	else:
-		text(c, f_title, _inv_name(sel), Vector2(X.call(1560.0), y + 18 * u), 22 * u, Color(TITLE, a), 1, 0.04)
-		y += 30 * u
+		var nfs := _fit(f_title, _inv_name(sel), 24.0 * u, dw, 0.04)
+		text(c, f_title, _inv_name(sel), Vector2(X.call(1560.0), y + 18 * u), nfs, Color(TITLE, a), 1, 0.04)
+		y += 28 * u
 		if sel.get("equipped", false):
-			text(c, f_label, Data.t("equipped"), Vector2(X.call(1560.0), y + 12 * u), 14 * u, Color(EMBER, a), 1, 0.12)
-			y += 20 * u
-		# os anéis das relíquias só aparecem no separador das relíquias: nos outros a descrição usa esse espaço
-		var bottom: float = Y.call(842.0) if _inv_tab_name(p) == "relics" else Y.call(1010.0)
-		var desc := _inv_desc(sel)
+			text(c, f_label, Data.t("equipped"), Vector2(X.call(1560.0), y + 10 * u), 13 * u, Color(EMBER, a), 1, 0.12)
+			y += 22 * u
+		rule(c, X.call(1560.0), y + 8 * u, 220.0 * s, u, a)
+		y += 18 * u
+		var bottom: float = Y.call(842.0) if _inv_tab_name(p) == "relics" else Y.call(1000.0)
+		# descrição: o primeiro parágrafo; o resto (têmpera, números) vai para uma linha pequena no fundo
+		var parts := _inv_desc(sel).split("\n\n", false)
+		var desc := String(parts[0]) if parts.size() > 0 else ""
+		var extra := ""
+		for i in range(1, parts.size()):
+			extra += ("  ·  " if extra != "" else "") + String(parts[i]).replace("\n", "  ·  ")
 		var fs := 18.0 * u
-		while para_h(f_body, desc, dw, fs) > bottom - y - 26 * u and fs > 14.0 * u:
+		var room_h := bottom - y - (34 * u if extra != "" else 10 * u) - (22 * u if sel.has("act") else 0.0)
+		while para_h(f_body, desc, dw, fs) > room_h and fs > 14.0 * u:
 			fs -= 0.5 * u
 		para(c, f_body, desc, Vector2(dx0, y + 4 * u), dw, fs, Color(INK, a), HORIZONTAL_ALIGNMENT_CENTER)
+		# a linha dos números fica logo por baixo da descrição (não lá no fundo do painel)
+		var by := minf(bottom - (22 * u if sel.has("act") else 0.0), y + 4 * u + para_h(f_body, desc, dw, fs) + 28 * u)
+		if extra != "":
+			var efs := _fit(f_ital, extra, 16.0 * u, dw, 0.0)
+			text(c, f_ital, extra, Vector2(X.call(1560.0), by), efs, Color(Color("#e7c391"), 0.9 * a), 1)
 		if sel.has("act"):
-			text(c, f_ital, Data.t("inv_hint_unequip" if sel.get("equipped", false) else "inv_hint_use"), Vector2(X.call(1560.0), bottom), 15 * u, Color(INK_DIM, a), 1)
+			text(c, f_ital, Data.t("inv_hint_unequip" if sel.get("equipped", false) else "inv_hint_use"), Vector2(X.call(1560.0), bottom), 14 * u, Color(Color(INK_DIM, 0.8), a), 1)
 	# ranhuras de relíquia: anéis com as relíquias postas (só no separador das relíquias)
 	var n_rings := maxi(3, GameState.relic_slots) if _inv_tab_name(p) == "relics" else 0
 	var ring_w := 122.0 * s

@@ -68,12 +68,7 @@ Estado de referência: `main` em 18/12/2026, depois do commit `780ecf9` (vê `gi
    Ficheiros: `scripts/autotest.gd`, `data/rooms.json` (acrescentar `"floor"` à entidade `boss` onde faltar), `scripts/world.gd` (só se aparecer outro caso).
 
 ### P1: alta (pedidos diretos do dono, sem arte nova)
-0. **Inventário e menu de pausa mais limpos — PEDIDO MAIS RECENTE DO DONO (18/12, 08:15).** O dono não gosta da moldura oval ("os círculos à volta") do retrato do objeto escolhido no inventário: acha exagerada, com demasiada informação no painel. Quer uma interface mais limpa e bonita no inventário e no menu de pausa.
-   - Tirar a moldura oval (`tex("oval")`) e o brilho à volta em `scripts/ui.gd` → `_draw_inv`; mostrar o ícone grande sem moldura (ou numa moldura simples e discreta) e dar o espaço ao nome e à descrição.
-   - Reduzir a informação: descrição curta; números (golpe, golpe pesado) numa linha pequena e discreta em vez de parágrafo; tirar textos repetidos.
-   - Menu de pausa (`open_pause` e `_draw_list` em `ui.gd`) e menus do altar: mais leves, sem espaço vazio grande no fundo da moldura.
-   - Mostrar o resultado ao dono com capturas (`--seq=uishots`, que tira altar, viagem, pausa e as 5 abas do inventário) antes de continuar.
-   - Se for preciso arte nova (molduras/painéis), gerar na Gemini e mostrar primeiro ao dono.
+0. **Inventário e menu de pausa mais limpos — feito em 18/12** (pedido do dono): sem a moldura oval (ícone grande só com sombra suave), nome, descrição curta e os números numa linha pequena logo por baixo; menos espaço vazio no fundo das molduras dos menus (`scripts/ui.gd`: `_draw_inv`, `_draw_list`). **Falta:** confirmar com o dono se gosta; os anéis das relíquias (no separador das relíquias) ainda são os antigos — perguntar se também os quer mais discretos; molduras/painéis novos só com arte aprovada pelo dono.
 2. **Equilíbrio da cura:** baixar de 45% para cerca de 30% por frasco e alongar a animação para cerca de 1,1 s. Confirmar o valor com o dono. Ficheiro: `scripts/player.gd`.
 3. **Blocos por bioma (feito em 18/12; falta afinar com o dono):** cada região já tem material próprio (`tools/region_tiles.py`). Próximos passos: variações dentro da mesma região e mais detalhe na superfície. Pode gerar-se uma folha nova na Gemini e voltar a correr o script. Os parâmetros estão no topo do script (`REG`: painel e faixa de topo por região; `SCALE`).
 4. **Publicar uma versão jogável** depois de cada etapa (pedido permanente do dono): exportar Windows (`Vesperal.exe`) e Web, e pôr nas Releases e/ou GitHub Pages (`gh-pages`, pasta `godot/`).
@@ -102,9 +97,7 @@ Estado de referência: `main` em 18/12/2026, depois do commit `780ecf9` (vê `gi
 
 ## C. Próxima tarefa exata
 
-**Tarefa 0 (P1, pedida agora pelo dono): inventário e menu de pausa mais limpos** — ver P1, ponto 0. Ficheiro: `scripts/ui.gd` (`_draw_inv`, `_draw_list`, `open_pause`). Teste: `--seq=uishots`. Mostrar capturas ao dono.
-
-Depois:
+Primeiro, mostrar ao dono as capturas do inventário e menus novos (`--seq=uishots`) e ajustar ao gosto dele (P1, ponto 0). Depois:
 
 **Tarefa 1 (P0): partida de teste e verificação das entradas das arenas.**
 1. Para cada chefe em `BOSS_ROOMS` (`scripts/autotest.gd`), ler a entidade `boss` em `data/rooms.json` e ver por onde se entra na sala (porta `bossgate`, buraco no teto ou lado).
