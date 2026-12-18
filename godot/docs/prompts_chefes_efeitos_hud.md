@@ -1,9 +1,11 @@
-# Prompts da Gemini: chefes (um prompt por ataque), efeitos e HUD
+# Prompts para o GPT-6.3 Astra: chefes (um prompt por ataque), efeitos e HUD
 
-O objetivo é que cada chefe tenha **animação fluida e detalhada em cada ataque**, ao nível da Vael (ver `docs/rework_chefes.md`). Os prompts são **um por ataque**: a Gemini dá mais qualidade com uma só ação por imagem.
+> **Gerador: GPT-6.3 Astra (geração de imagem do ChatGPT).** Gera **uma imagem por mensagem** e mantém as referências anexadas na mesma conversa, para o chefe/arma ficar igual entre folhas. Se o GPT oferecer **fundo transparente**, pode usar-se em vez do verde #00FF00 (com fundo transparente salta-se o `key_sheet.py`, o PNG já vem recortado). Se o GPT mudar o tamanho do boneco entre quadros, pedir: "keep the exact same scale and baseline in every frame".
+
+O objetivo é que cada chefe tenha **animação fluida e detalhada em cada ataque**, ao nível da Vael (ver `docs/rework_chefes.md`). Os prompts são **um por ataque**: o GPT-6.3 Astra dá mais qualidade com uma só ação por imagem.
 
 ## Como usar
-1. **Anexar a referência do chefe** à conversa da Gemini antes de cada prompt: o quadro parado do chefe, tirado de `art/sprites/en_b_<chefe>.png`. Assim o chefe sai igual em todos os quadros.
+1. **Anexar a referência do chefe** à conversa do GPT-6.3 Astra antes de cada prompt: o quadro parado do chefe, tirado de `art/sprites/en_b_<chefe>.png`. Assim o chefe sai igual em todos os quadros.
 2. Colar o **CABEÇALHO DOS CHEFES** e depois o prompt do ataque.
 3. Os **efeitos** (fogo, luz, ondas, pó) fazem-se numa folha à parte com o **CABEÇALHO DOS EFEITOS** (fundo preto, para mistura aditiva no Godot), nunca desenhados no sprite do chefe.
 4. Montagem, com as ferramentas de `godot/tools/`:

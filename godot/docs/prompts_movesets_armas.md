@@ -1,14 +1,16 @@
-# Prompts da Gemini: moveset de cada arma (folhas de sprites da protagonista)
+# Prompts para o GPT-6.3 Astra: moveset de cada arma (folhas de sprites da protagonista)
 
-Para gerar, na Gemini, as animações de ataque do Desperto com cada uma das 6 armas, **seguindo o desenho dos ícones do inventário** (`art/icons/w_*.png`, folha original em `tools/art_src/icons_gemini_1.png`).
+> **Gerador: GPT-6.3 Astra (geração de imagem do ChatGPT).** Gera **uma imagem por mensagem** e mantém as referências anexadas na mesma conversa, para o chefe/arma ficar igual entre folhas. Se o GPT oferecer **fundo transparente**, pode usar-se em vez do verde #00FF00 (com fundo transparente salta-se o `key_sheet.py`, o PNG já vem recortado). Se o GPT mudar o tamanho do boneco entre quadros, pedir: "keep the exact same scale and baseline in every frame".
+
+Para gerar, no GPT-6.3 Astra, as animações de ataque do Desperto com cada uma das 6 armas, **seguindo o desenho dos ícones do inventário** (`art/icons/w_*.png`, folha original em `tools/art_src/icons_gemini_1.png`).
 
 ## Como usar
-1. **Uma imagem por prompt.** Cada prompt pede no máximo 3 filas (3 golpes), para a Gemini não perder qualidade.
-2. **Anexar sempre duas referências** à conversa da Gemini antes do prompt:
+1. **Uma imagem por prompt.** Cada prompt pede no máximo 3 filas (3 golpes), para o GPT-6.3 Astra não perder qualidade.
+2. **Anexar sempre duas referências** à conversa do GPT-6.3 Astra antes do prompt:
    - a folha da protagonista (`art/sprites/hero2.png`, ou uma captura dela parada);
    - o ícone da arma (`art/icons/w_<arma>.png`).
    Com as duas imagens anexadas, a cara, a capa e a arma saem iguais em todos os quadros.
-3. Colar o **CABEÇALHO COMUM** e, logo a seguir, o prompt da imagem (estão em inglês porque a Gemini segue melhor).
+3. Colar o **CABEÇALHO COMUM** e, logo a seguir, o prompt da imagem (estão em inglês porque o GPT-6.3 Astra segue melhor).
 4. Depois de gerar, passar pelo pipeline de sempre:
    - recortar a folha com `tools/key_sheet.py` (fundo verde);
    - montar com `tools/replace_anim.py` e `tools/anchor_head.py`, com a cabeça e os pés alinhados entre quadros;
@@ -222,4 +224,4 @@ ROW 3 (9 frames) — "riposte": a powerful thrust forward with both hands, then 
 - A arma é igual ao ícone do inventário e tem sempre o mesmo tamanho.
 - Os pés ficam na mesma linha (menos nos golpes no ar) e nada está cortado nas bordas.
 - O quadro do impacto é claro (corpo todo comprometido) e há quadros de seguimento e recuperação.
-- Se a Gemini juntar efeitos (rastos, brilho), pedir de novo com "no slash trails, no glow".
+- Se o GPT-6.3 Astra juntar efeitos (rastos, brilho), pedir de novo com "no slash trails, no glow".
