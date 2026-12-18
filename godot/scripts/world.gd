@@ -55,6 +55,8 @@ var light_tex: Texture2D
 var boss = null
 var boss_active := false
 var boss_trigger_x := -1.0
+var last_area_key := ""   ## última área anunciada no ecrã
+var boss_floor_y := -1.0   ## chão da arena (px): o combate só começa com o jogador lá em baixo
 var safe_pos := Vector2.INF   # último sítio firme onde a protagonista esteve (para não cair para fora numa luta)
 var boss_from_right := false
 var doors: Array = []
@@ -198,7 +200,7 @@ func load_room(id: String, global_pos: Vector2) -> void:
 	for n in npcs:
 		if is_instance_valid(n): n.queue_free()
 	npcs.clear()
-	doors.clear(); interactables.clear(); boss = null; boss_active = false; boss_trigger_x = -1.0; boss_from_right = false
+	doors.clear(); interactables.clear(); boss = null; boss_active = false; boss_trigger_x = -1.0; boss_floor_y = -1.0; boss_from_right = false
 	hud.boss = null
 	room = preload("res://scripts/room.gd").new()
 	add_child(room); move_child(room, props_node.get_index())
@@ -253,8 +255,13 @@ func load_room(id: String, global_pos: Vector2) -> void:
 	_wander_enter()
 	Audio.play_music(String(room.def.get("music", reg.get("music", "r1"))))
 	Audio.set_ambience(String(room.def.get("amb", reg.get("amb", "r1"))))
-	if room.def.get("area", "") != "":
-		hud.banner(Data.t(String(room.def["area"])))
+	# nome da área: aparece sempre que se entra numa área diferente da anterior (também ao voltar a ela)
+	var area_key := String(room.def.get("area", ""))
+	if area_key == "":
+		area_key = "reg_" + String(room.def.get("region", ""))
+	if area_key != last_area_key and Data.t(area_key) != area_key:
+		last_area_key = area_key
+		hud.banner(Data.t(area_key))
 	else:
 		hud.banner_t = minf(hud.banner_t, 0.4)
 
@@ -301,6 +308,7 @@ func _spawn_entities() -> void:
 					_add_fog(e)
 				elif e["boss"] != "coveiro" and not GameState.bosses.get(e["boss"], false) and ResourceLoader.exists("res://scripts/boss_%s.gd" % e["boss"]):
 					boss_trigger_x = float(e.get("trigger", x - 6)) * T
+					boss_floor_y = float(e["floor"]) * T if e.has("floor") else -1.0
 					boss_from_right = e.get("fromRight", false)
 					boss = load("res://scripts/boss_%s.gd" % e["boss"]).new()
 					boss.world = self
@@ -410,7 +418,8 @@ func _spawn_entities() -> void:
 func _door_shut(d: Dictionary) -> bool:
 	var o: String = d["open"]
 	if o == "bossgate":
-		return boss_active
+		# nunca fechar a porta da arena com o jogador dentro dela (ficava preso sem se mexer)
+		return boss_active and not _player_in_door(d)
 	if GameState.flags.get("short_" + String(d.get("id", "")), false):
 		return false
 	var kv := o.split(":")
@@ -466,6 +475,12 @@ func _apply_door(d: Dictionary) -> void:
 				room.dyn[k] = true
 			else:
 				room.dyn.erase(k)
+
+func _player_in_door(d: Dictionary) -> bool:
+	if player == null or not is_instance_valid(player):
+		return false
+	var r := Rect2(float(d["x"]) * T - 2.0, float(d["y"]) * T - 2.0, float(d["w"]) * T + 4.0, float(d["h"]) * T + 4.0)
+	return r.intersects(player.hurtbox())
 
 func _refresh_doors() -> void:
 	for d in doors:
@@ -822,7 +837,10 @@ func _boss_logic() -> void:
 	if boss == null or not is_instance_valid(boss):
 		return
 	var past: bool = player.cx <= boss_trigger_x if boss_from_right else player.cx >= boss_trigger_x
-	if not boss_active and not boss.dead and boss_trigger_x >= 0 and past and not player.dead and player.on_ground and player.bottom < room.size_px().y - 2.0 * T:
+	var on_arena_floor: bool = boss_floor_y < 0.0 or player.bottom >= boss_floor_y - 3.0 * T
+	if boss_active:
+		_refresh_doors()   # a porta fecha assim que o jogador sai do vão
+	if not boss_active and not boss.dead and boss_trigger_x >= 0 and past and on_arena_floor and not player.dead and player.on_ground and player.bottom < room.size_px().y - 2.0 * T:
 		boss_active = true
 		boss.visible = true
 		hud.boss = boss

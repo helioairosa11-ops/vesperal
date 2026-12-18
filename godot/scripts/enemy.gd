@@ -303,7 +303,28 @@ func sees(range_x: float, vert := 90.0) -> bool:
 func ledge_ahead(dir: int) -> bool:
 	var fx := pos.x + size.x + 2 if dir > 0 else pos.x - 2
 	var fy := bottom + 4
+	if _hazard_at(fx):
+		return true   # espinhos/lava à frente contam como precipício: os inimigos não entram lá
 	return not world.room.solid_at(Vector2(fx, fy)) and not world.room.is_platform(floori(fx / 20.0), floori(fy / 20.0))
+
+## há espinhos ou lava nesta coluna, à altura dos pés ou logo por baixo?
+func _hazard_at(fx: float) -> bool:
+	var tx := floori(fx / 20.0)
+	return world.room.is_hazard(tx, floori((bottom - 2) / 20.0)) or world.room.is_hazard(tx, floori((bottom + 4) / 20.0))
+
+var _hazard_cd := 0.0
+## se ainda assim cair (empurrão, salto), a lava e os espinhos também lhe fazem dano
+func _hazard_damage(dt: float) -> void:
+	_hazard_cd -= dt
+	if flying or _hazard_cd > 0.0 or is_boss():
+		return
+	var tx := floori(cx / 20.0)
+	var lava: bool = world.room.tile(tx, floori((bottom - 2) / 20.0)) == "L" or world.room.tile(tx, floori((bottom - 8) / 20.0)) == "L"
+	if lava or world.room.is_hazard(tx, floori((bottom - 2) / 20.0)):
+		_hazard_cd = 0.5
+		on_hit({"dmg": max_hp * (0.5 if lava else 0.25), "knock": 0.0, "hitstop": 0.0, "src": null, "unblockable": true, "id": -get_instance_id() * 7 - int(t * 10)})
+		if lava:
+			vel.y = -260.0
 
 func wall_ahead(dir: int) -> bool:
 	var fx := pos.x + size.x + 2 if dir > 0 else pos.x - 2
@@ -403,6 +424,7 @@ func tick(dt: float) -> void:
 			pos -= vel * dt; vel *= -0.3
 	else:
 		physics(dt)
+	_hazard_damage(dt)
 	if contact_dmg > 0 and not dead:
 		attack_boxes.append({"rect": Rect2(pos, size), "dmg": contact_dmg, "id": -get_instance_id() * 10 - int(t), "parryable": false, "knock": 140.0, "src": self})
 
@@ -583,6 +605,8 @@ func _turn_to(target_x: float, dt: float, delay := 0.16) -> void:
 ## ainda há chão para onde vai? (deixa descer degraus pequenos, nunca abismos)
 func _safe_step(dir: int) -> bool:
 	var fx := pos.x + size.x + 3 if dir > 0 else pos.x - 3
+	if _hazard_at(fx):
+		return false
 	if world.room.solid_at(Vector2(fx, bottom - 6)) or world.room.solid_at(Vector2(fx, pos.y + 4)):
 		return false
 	for k in range(0, 4):

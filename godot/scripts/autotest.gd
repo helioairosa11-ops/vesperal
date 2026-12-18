@@ -242,6 +242,18 @@ func _ready() -> void:
 		steps += [[0.0, "heal", ""], [0.0, "boss_hp", "0.59"], [0.0, "near_boss", "20"], [0.0, "tap", "attack"], [0.3, "noop", ""], [0.0, "boss_attack", "transform"], [0.5, "shot", "c_tr_a"], [0.7, "shot", "c_tr_b"], [1.0, "noop", ""]]
 		steps += [[0.0, "heal", ""], [0.0, "boss_attack", "lance"], [0.5, "shot", "c_lance"], [1.2, "noop", ""], [0.3, "quit", ""]]
 		seq = "b_x"
+	elif seq == "covcheck":
+		steps += [[0.4, "room", BOSS_ROOMS["coveiro"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
+		for i in 6: steps.append([0.35, "tap", "interact"])
+		steps += [[0.5, "near_boss", "60"], [0.6, "shot", "cov_a"], [0.3, "room", "r4_pond"], [0.05, "place", "8"], [1.0, "shot", "g_r4_pond"], [0.3, "quit", ""]]
+	elif seq == "grasscheck":
+		for rm in ["r1_street", "r1_cemetery", "r2_watch", "r4_pond", "r3_bellows", "r5_sineiro"]:
+			steps += [[0.3, "room", rm], [0.05, "place", "8"], [1.0, "shot", "g_" + rm]]
+		steps.append([0.3, "quit", ""])
+	elif seq == "ozias_entry":
+		# entra na arena do Ozias pelo poço de cima (como no jogo): não pode ficar preso na porta
+		steps += [[0.4, "room", BOSS_ROOMS["ozias"]], [0.0, "drop_top", ""], [3.5, "state", "aterrou"], [0.0, "shot", "oz_entry_a"]]
+		steps += [[0.0, "press", "left"], [1.0, "release", "left"], [0.0, "state", "depois_de_andar"], [0.0, "shot", "oz_entry_b"], [0.3, "quit", ""]]
 	elif seq == "fight_ozias":
 		# Ozias: golpes antigos, Excomunhão, 2.ª fase (Mitra Partida) e Cálice Derramado
 		steps += [[0.4, "room", BOSS_ROOMS["ozias"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
@@ -871,6 +883,14 @@ func _process(delta: float) -> void:
 					n.interact()
 		"blade_log":
 			log_lines.append("blade=%d ash=%d steel=%d broken=%s" % [GameState.blade, GameState.ash, GameState.count("ash_steel"), str(GameState.broken)])
+		"drop_top":
+			w.player.pos = Vector2(47.5 * 20.0, 2.0 * 20.0)
+			w.player.vel = Vector2.ZERO
+		"state":
+			var gate := false
+			for d in w.doors:
+				if String(d.get("open", "")) == "bossgate": gate = d["shut"]
+			print("STATE ", s[2], " pos=", w.player.pos, " chao=", w.player.on_ground, " boss_ativo=", w.boss_active, " porta_fechada=", gate, " preso_na_porta=", w._player_in_door(w.doors[0]) if not w.doors.is_empty() else false)
 		"place":
 			var tx := int(s[2])
 			w.player.pos = Vector2(tx * 20.0 + 4.0, w.room.floor_below(tx * 20.0 + 10.0, 100.0) - w.player.size.y)
