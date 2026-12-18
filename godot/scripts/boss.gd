@@ -5,7 +5,7 @@ extends Enemy
 ## Cada chefe é um script boss_<id>.gd que estende este e preenche _def() e _think_boss().
 
 const REWARDS := {
-	"matilheira": {"items": [["ash_heart", 1], ["w_navalhas", 1]], "ability": "dashstrike", "ash": 400},
+	"matilheira": {"items": [["ash_heart", 1]], "ability": "dashstrike", "ash": 700},
 	"caedmon": {"items": [["ember_1", 1], ["r_captain", 1]], "ability": "wall", "ash": 800},
 	"automato": {"items": [["relic_slot", 1], ["ash_steel", 2], ["w_malho", 1]], "ash": 600},
 	"hilde": {"items": [["ember_2", 1], ["hilde_hammer", 1]], "ability": "forge", "ash": 1000},

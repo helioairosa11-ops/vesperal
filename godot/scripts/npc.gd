@@ -201,7 +201,6 @@ func _maren_stock() -> Array:
 	var s := [["salt", 80, false], ["oil", 140, false], ["incense", 140, false], ["feather", 60, false],
 		["r_heron", 1500, true], ["r_anchor", 1800, true], ["r_amber", 1400, true]]
 	if not GameState.flags.get("bought_ash_steel", false): s.append(["ash_steel", 900, true])
-	if _q("maren") >= 2: s.append(["w_alabarda", 2200, true])
 	if _q("maren") >= 50: s.append(["relic_slot", 2500, true]); s.append(["r_hairshirt", 2000, true])
 	# o que é único e já se tem não volta a aparecer
 	return s.filter(func(e): return not (e[2] and GameState.has(e[0])))

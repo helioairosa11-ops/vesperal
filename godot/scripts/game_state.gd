@@ -174,6 +174,11 @@ func load_game(i := -1) -> bool:
 	room = String(d.get("room", "r1_wake")); altar_room = String(d.get("altar", ""))
 	items = d.get("items", {}); relics = d.get("relics", []); equipped = d.get("equipped", [])
 	weapons = d.get("weapons", ["desperto"]); weapon_id = String(d.get("weapon_id", "desperto"))
+	# navalhas e alabarda foram retiradas do jogo: limpar saves antigos
+	weapons = weapons.filter(func(w): return preload("res://scripts/weapons.gd").W.has(String(w)))
+	if weapons.is_empty(): weapons = ["desperto"]
+	items.erase("w_navalhas"); items.erase("w_alabarda")
+	if not preload("res://scripts/weapons.gd").W.has(weapon_id): weapon_id = "desperto"
 	relic_slots = int(d.get("relic_slots", 2))
 	blade = int(d.get("blade", 0)); broken = d.get("broken", {})
 	for k in items.keys():

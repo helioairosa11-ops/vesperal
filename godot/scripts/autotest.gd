@@ -55,7 +55,7 @@ func _ready() -> void:
 		steps.append([0.3, "quit", ""])
 	elif seq == "moves":
 		steps += [[0.4, "room", "r1_street"], [0.1, "place", "6"], [0.6, "noop", ""]]
-		var wl: Array = ["navalhas", "malho", "alabarda", "montante", "espirito"]
+		var wl: Array = ["malho", "montante", "espirito"]
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--w="):
 				wl = a.substr(4).split(",")
@@ -74,7 +74,7 @@ func _ready() -> void:
 		steps.append([0.3, "quit", ""])
 	elif seq == "vfxgif":
 		steps += [[0.4, "room", "r1_street"], [0.1, "place", "6"], [0.6, "noop", ""]]
-		for w in ["desperto", "malho", "alabarda"]:
+		for w in ["desperto", "malho", "espirito"]:
 			steps += [[0.1, "weapon", w], [0.0, "tap", "attack"]]
 			for i in 6: steps.append([0.05, "shot", "v_%s_a%d" % [w, i]])
 			steps += [[0.25, "tap", "attack"]]
@@ -386,7 +386,7 @@ func _ready() -> void:
 		steps = [[0.4, "room", "r1_sanct"], [0.1, "place", "12"], [0.6, "pshot", "h00_idle"],
 			[0.0, "press", "jump"], [0.05, "pshot", "h01_jump"], [0.12, "pshot", "h02_rise"], [0.15, "pshot", "h03_apex"], [0.0, "release", "jump"], [0.2, "pshot", "h04_fall"],
 			[0.25, "pshot", "h05_land"], [0.6, "tap", "dodge"], [0.08, "pshot", "h06_dodge"], [0.1, "pshot", "h07_dodge"], [0.6, "noop", ""]]
-		for wpn in ["desperto", "malho", "alabarda", "navalhas", "espirito", "montante"]:
+		for wpn in ["desperto", "malho", "espirito", "montante"]:
 			steps += [[0.1, "weapon", wpn], [0.3, "tap", "attack"], [0.06, "pshot", "a_%s_1" % wpn], [0.08, "pshot", "a_%s_2" % wpn], [0.1, "pshot", "a_%s_3" % wpn],
 				[0.12, "tap", "attack"], [0.1, "pshot", "a_%s_4" % wpn], [0.1, "pshot", "a_%s_5" % wpn], [0.8, "noop", ""]]
 		steps += [[0.3, "quit", ""]]
@@ -482,7 +482,7 @@ func _ready() -> void:
 		seq = "b_x"
 	elif seq == "wstyle":
 		steps = [[0.1, "spell_on", ""], [0.4, "room", "r1_street"], [0.2, "tpos", "24,15"], [0.8, "release_dirs", ""]]
-		for wid in ["navalhas", "malho", "alabarda", "montante"]:
+		for wid in ["malho", "montante"]:
 			steps += [[0.1, "weapon", wid], [0.6, "release_dirs", ""]]
 			for c in 3:
 				steps.append([0.05, "tap", "attack"])
@@ -495,7 +495,7 @@ func _ready() -> void:
 	elif seq == "wpn":
 		# vídeo: as seis armas, uma a uma, contra inimigos no salão do trono
 		steps = [[0.1, "spell_on", ""], [0.4, "room", "r7_throne"], [0.2, "place", "14"], [0.8, "release_dirs", ""]]
-		for wid in ["desperto", "navalhas", "malho", "alabarda", "espirito", "montante"]:
+		for wid in ["desperto", "malho", "espirito", "montante"]:
 			steps += [[0.1, "clear", ""], [0.1, "weapon", wid], [0.2, "spawn2", "husk:3"], [0.0, "spawn2", "sentinel:5"], [0.0, "spawn2", "crawler:7"], [0.9, "release_dirs", ""]]
 			for c in 2:
 				steps += [[0.1, "press", "right"], [0.2, "release_dirs", ""]]
@@ -903,7 +903,7 @@ func _process(delta: float) -> void:
 			for rid in Data.rooms:
 				for e in Data.rooms[rid]["ents"]:
 					if e.get("t", "") == "altar": GameState.flags["altar_" + String(e["id"])] = true
-			for wid in ["navalhas", "malho", "alabarda", "espirito", "montante"]:
+			for wid in ["malho", "espirito", "montante"]:
 				if not wid in GameState.weapons: GameState.weapons.append(wid)
 			for it in ["oil", "incense", "salt", "feather", "letter_1", "ossuary_key", "lost_bell", "chalice"]:
 				GameState.give(it)
