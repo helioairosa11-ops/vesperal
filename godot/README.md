@@ -1,5 +1,7 @@
 # Vesperal: A Última Chama — versão Godot (em construção)
 
+> **Para quem continua o desenvolvimento:** lê primeiro `GAME_MASTER_DOCUMENT.md`, `REMAINING_TASKS.md` e `NEXT_ASSISTANT.md` (nesta pasta). Este README descreve só a fase 1 e está desatualizado.
+
 Abre esta pasta no **Godot 4.7** (Importar → escolhe `project.godot`) e carrega em **F5**.
 
 ## O que já está nesta versão (fase 1)
