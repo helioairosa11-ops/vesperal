@@ -246,6 +246,13 @@ func _ready() -> void:
 		steps += [[0.4, "room", BOSS_ROOMS["coveiro"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
 		for i in 6: steps.append([0.35, "tap", "interact"])
 		steps += [[0.5, "near_boss", "60"], [0.6, "shot", "cov_a"], [0.3, "room", "r4_pond"], [0.05, "place", "8"], [1.0, "shot", "g_r4_pond"], [0.3, "quit", ""]]
+	elif seq == "uishots":
+		# ecrãs da interface: altar (descanso e viagem), pausa, inventário (todas as abas)
+		steps += [[0.4, "room", "r1_sanct"], [0.0, "ui_lit_altars", ""], [0.2, "near_altar", ""], [0.3, "tap", "interact"], [0.9, "shot", "ui_rest"],
+			[0.0, "ui_travel", ""], [0.6, "shot", "ui_travel"], [0.0, "ui_closeall", ""], [0.3, "ui_pause", ""], [0.6, "shot", "ui_pause"], [0.0, "ui_closeall", ""]]
+		for tb in ["weapons", "relics", "consumables", "key", "quest"]:
+			steps += [[0.3, "ui_inv", tb], [0.6, "shot", "ui_inv_" + tb], [0.0, "ui_closeall", ""]]
+		steps.append([0.3, "quit", ""])
 	elif seq == "biomes":
 		# um quadro por bioma, para comparar os blocos de cada região
 		for rm in ["r1_cemetery", "r1_sanct", "r2_watch", "r3_bellows", "r4_pond", "r5_sineiro", "r6_ozias", "r7_throne", "r1_crypt"]:
@@ -888,6 +895,28 @@ func _process(delta: float) -> void:
 					n.interact()
 		"blade_log":
 			log_lines.append("blade=%d ash=%d steel=%d broken=%s" % [GameState.blade, GameState.ash, GameState.count("ash_steel"), str(GameState.broken)])
+		"ui_lit_altars":
+			for rid in Data.rooms:
+				for e in Data.rooms[rid]["ents"]:
+					if e.get("t", "") == "altar": GameState.flags["altar_" + String(e["id"])] = true
+			for wid in ["navalhas", "malho", "alabarda", "espirito", "montante"]:
+				if not wid in GameState.weapons: GameState.weapons.append(wid)
+			for it in ["oil", "incense", "salt", "feather", "letter_1", "ossuary_key", "lost_bell", "chalice"]:
+				GameState.give(it)
+			for r in ["r_rosary", "r_amber", "r_lantern"]:
+				if not r in GameState.relics: GameState.relics.append(r)
+		"ui_travel":
+			var lit := []
+			for rid in Data.rooms:
+				for e in Data.rooms[rid]["ents"]:
+					if e.get("t", "") == "altar": lit.append({"room": rid, "e": e})
+			UI._open_travel(w, lit)
+		"ui_closeall":
+			UI.close_all(); w.get_tree().paused = false
+		"ui_pause":
+			UI.open_pause(w)
+		"ui_inv":
+			UI.open_inventory(w, String(s[2]))
 		"drop_top":
 			w.player.pos = Vector2(47.5 * 20.0, 2.0 * 20.0)
 			w.player.vel = Vector2.ZERO

@@ -22,6 +22,10 @@ Estado de referência: commit `7c4d30c` (`main`, 18/12/2026). Os testes automát
   - **Coveiro** passado à pixel art do jogo (`tools/pixelize_sheet.py en_b_coveiro` e `en_b_coveiro_p2`).
   - **Blocos por bioma:** os `art/rooms/*_tiles.png` das 59 salas foram repintados com um material próprio por região (cidade de calçada e cinza, santuário de arenito com cera, bastião de blocos com ferro, forja de chapas e tijolo em brasa, jardins de terra com raízes e fetos, torre de tijolo e vigas, catedral de mármore lavrado, paço de mármore negro e ouro, ossário de crânios). O material vem da folha `tools/art_src/biome_blocks_gemini.png` (na raiz do repositório) e o script é `tools/region_tiles.py`. Para reverter uma sala, usar o histórico do git. Teste: `--seq=biomes`.
   - **Sons dos ataques de luz** refeitos (`audio/sfx/light.ogg`, `audio/sfx/choir_hit.ogg`), sintetizados por `tools/sfx/gen_light_sfx.py` (na raiz do repositório). **Falta a aprovação do dono depois de os ouvir.**
+  - **Blocos um pouco mais pixel art** (`PIX = 2.5` em `tools/region_tiles.py`).
+  - **Atmosfera das salas comuns**: névoa rasteira com a cor da região e partículas próprias (cinza, brasas, esporos, pó de incenso...) — `world.gd` (`MOOD`, `_region_mood`).
+  - **Menus**: textos longos já não saem das placas (encolhem para caber; `ui.gd` `_fit`), o título não passa por baixo do X, a lista de viagem entre altares mostra nome e região em duas linhas, e o letreiro da área deixa de ficar congelado atrás dos menus.
+  - **Inventário**: ícones novos da Gemini para as 6 armas, consumíveis, chaves e as 15 relíquias + cálice (`tools/gemini_icons.py`, folhas em `tools/art_src/icons_gemini_*.png`); ícones maiores nas casas; os anéis das relíquias só aparecem no separador das relíquias e a descrição ganhou espaço e letra maior. Teste: `--seq=uishots`.
   - **Vento** das arenas do Sineiro e do Corvin muito mais discreto (`ambient/ambient_sineiro.tscn`, `ambient/ambient_corvin.tscn`: alfa ×0,35 e menos correntes).
 
 ### Parcialmente implementado
@@ -45,6 +49,9 @@ Estado de referência: commit `7c4d30c` (`main`, 18/12/2026). Os testes automát
 3. **Corvin:** arte e ataques fracos (ver acima).
 4. **Sprites com aspeto 2D/IA** em alguns objetos e adereços: ainda falta passá-los à pixel art (o Coveiro já foi). **Atenção:** a métrica automática de "alfa semitransparente" não serve para escolher quais. Testou-se `tools/pixelize_sheet.py` noutras folhas (Ozias, Corvin, Vael, gárgula…) e **ficaram piores**, por isso foram revertidas. Escolhe à vista, uma a uma, com o dono.
 5. Os `.import` e `.godot/` não estão no repositório: a primeira abertura importa tudo (alguns minutos).
+
+### Ícones ainda antigos (fazer numa próxima folha da Gemini)
+`ember_1..6`, `ab_*` (habilidades), `letter_2`, `letter_3`, `hilde_hammer`, `teodoro_medal`, `ozias_testament`, `elowen_lullaby`, `lost_bell`, `candle_fragment`, `ash_heart`, `chalice_mended`, `look_*`, `relic_slot`. O `flask` mantém-se o círio de propósito (a cura do jogo são círios).
 
 ### Recursos temporários que precisam de substituição
 - Folha da Matilheira (mastim) → Serpente das Catacumbas.

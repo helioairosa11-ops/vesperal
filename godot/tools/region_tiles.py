@@ -14,6 +14,7 @@ from PIL import Image
 SRC = os.path.join(os.path.dirname(__file__), "..", "..", "tools", "art_src", "biome_blocks_gemini.png")
 TS = 50                      # píxeis por tile nas imagens das salas
 SCALE = 0.62                 # painel da Gemini -> escala da pixel art do jogo
+PIX = 2.5                    # tamanho do píxel de arte nos tiles (0/1 = sem pixelizar)
 X = [(13, 330), (353, 670), (693, 1010)]
 Y = [(30, 330), (368, 670), (700, 1010)]
 # região -> (painel, fração da faixa de topo)
@@ -138,11 +139,18 @@ def main():
         near = np.zeros_like(mask)
         for k in range(1, 6):
             near[:-k] |= mask[k:]          # 5 px logo acima de um bloco: era o rebordo antigo, sai
-        keep &= ~near
+        green = (old[..., 1] > old[..., 0] + 12) & (old[..., 1] > old[..., 2] + 8)   # erva fica (tufos dos Jardins)
+        keep &= ~(near & ~green)
         out[keep] = old[keep]
         img = Image.fromarray(out.astype(np.uint8), "RGBA")
-        q = img.convert("RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-        img = Image.merge("RGBA", (*q.split(), img.split()[3]))
+        # um pouco mais pixel art (pedido do Hélio: "só um pouco"): 1 píxel de arte = PIX píxeis da imagem,
+        # a mesma grelha da protagonista (2,5 px da imagem = 1 unidade de jogo), com menos cores
+        if PIX > 1.0:
+            small = (max(1, round(img.width / PIX)), max(1, round(img.height / PIX)))
+            img = img.resize(small, Image.BOX).resize(img.size, Image.NEAREST)
+        q = img.convert("RGB").quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+        al = img.split()[3].point(lambda v: 255 if v > 127 else 0)
+        img = Image.merge("RGBA", (*q.split(), al))
         img.save(path)
         print(rid, rooms[rid].get("region"))
 

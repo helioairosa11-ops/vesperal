@@ -800,20 +800,94 @@ func _take_item(it: Dictionary) -> void:
 
 func _load_ambient(id: String) -> void:
 	var key := String(AMBIENT.get(id, ""))
+	var mood := key == ""
+	if mood:
+		key = "mood_" + String(room.def.get("region", "r1")) if room != null else ""
 	var cur := String(ambient.get_meta("key", "")) if ambient and is_instance_valid(ambient) else ""
 	if key == cur:
 		return
 	if ambient and is_instance_valid(ambient):
 		ambient.queue_free()
 	ambient = null
-	backdrop.ambient_on = key != ""
-	if key == "":
+	backdrop.ambient_on = not mood
+	if mood:
+		_region_mood(key)
 		return
 	ambient = load("res://ambient/ambient_%s.tscn" % key).instantiate()
 	ambient.set_meta("key", key)
 	ambient.world = self
 	ambient.z_index = -99
 	add_child(ambient)
+
+## Atmosfera das salas comuns (sem cena de ambiente própria): névoa rasteira da cor da região e
+## partículas que dizem onde estamos (cinza na cidade, brasas nas forjas, esporos nos jardins, pó de incenso na
+## catedral...). Feito com nós do Godot (ColorRect + shader de névoa, GPUParticles2D); o ambient.gd prende-o à câmara.
+const MOOD := {
+	"r1": {"fog": 0.20, "p": "ash", "n": 40, "col": Color(0.75, 0.7, 0.68, 0.55), "dir": Vector2(-0.4, 1), "spd": 14.0, "add": false},
+	"sanct": {"fog": 0.12, "p": "glow", "n": 26, "col": Color(1.0, 0.75, 0.4, 0.5), "dir": Vector2(0, -1), "spd": 8.0, "add": true},
+	"r2": {"fog": 0.22, "p": "glow", "n": 18, "col": Color(0.75, 0.85, 1.0, 0.25), "dir": Vector2(-1, 0.2), "spd": 18.0, "add": true},
+	"r3": {"fog": 0.18, "p": "glow", "n": 34, "col": Color(1.0, 0.5, 0.15, 0.85), "dir": Vector2(0.2, -1), "spd": 26.0, "add": true},
+	"r4": {"fog": 0.30, "p": "glow", "n": 30, "col": Color(0.6, 1.0, 0.75, 0.6), "dir": Vector2(0.3, -0.4), "spd": 6.0, "add": true},
+	"r5": {"fog": 0.16, "p": "ash", "n": 30, "col": Color(0.85, 0.85, 0.95, 0.4), "dir": Vector2(-1, 0.3), "spd": 20.0, "add": false},
+	"r6": {"fog": 0.18, "p": "glow", "n": 30, "col": Color(1.0, 0.85, 0.55, 0.45), "dir": Vector2(0.1, -1), "spd": 5.0, "add": true},
+	"r7": {"fog": 0.20, "p": "glow", "n": 36, "col": Color(1.0, 0.45, 0.25, 0.7), "dir": Vector2(-0.3, -1), "spd": 18.0, "add": true},
+	"crypt": {"fog": 0.24, "p": "ash", "n": 24, "col": Color(0.7, 0.75, 0.95, 0.35), "dir": Vector2(0, 1), "spd": 4.0, "add": false},
+}
+func _region_mood(key: String) -> void:
+	if room == null:
+		return
+	var reg := String(room.def.get("region", "r1"))
+	var M: Dictionary = MOOD.get(reg, MOOD["r1"])
+	var A: Node2D = load("res://ambient/ambient.gd").new()
+	A.set_meta("key", key)
+	A.world = self
+	A.z_index = -99
+	var back := Node2D.new(); back.name = "Back"; A.add_child(back)
+	var front := Node2D.new(); front.name = "Front"; front.z_index = 145; A.add_child(front)
+	# névoa rasteira (atrás das personagens) com a cor de névoa da região
+	var fc := Data.color(String(room.reg.get("fog", "#4a4450")))
+	for layer in [[back, 0.12, M["fog"], 0.62, 2.2], [front, 0.3, M["fog"] * 0.35, 0.8, 3.4]]:
+		var cr := ColorRect.new()
+		var sm := ShaderMaterial.new(); sm.shader = load("res://ambient/fog.gdshader")
+		var tint: Color = fc.lightened(0.15); tint.a = float(layer[2])
+		sm.set_shader_parameter("tint", tint)
+		sm.set_shader_parameter("band_top", float(layer[3])); sm.set_shader_parameter("band_bottom", 1.25)
+		sm.set_shader_parameter("scale", float(layer[4])); sm.set_shader_parameter("speed", Vector2(0.012, 0.0))
+		cr.material = sm; cr.set_meta("par", layer[1]); cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer[0].add_child(cr)
+	# partículas da região
+	var gp := GPUParticles2D.new()
+	gp.amount = int(M["n"]); gp.lifetime = 9.0; gp.preprocess = 9.0; gp.local_coords = false
+	gp.set_meta("span", 0.5)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(400, 260, 1)
+	var dv: Vector2 = M["dir"]
+	pm.direction = Vector3(dv.x, dv.y, 0); pm.spread = 25.0
+	pm.initial_velocity_min = float(M["spd"]) * 0.6; pm.initial_velocity_max = float(M["spd"]) * 1.4
+	pm.gravity = Vector3.ZERO
+	pm.turbulence_enabled = true; pm.turbulence_noise_strength = 0.6; pm.turbulence_noise_scale = 3.0
+	pm.scale_min = 0.5; pm.scale_max = 1.1
+	var ramp := Gradient.new()
+	var c0: Color = M["col"]
+	ramp.set_color(0, Color(c0, 0.0)); ramp.add_point(0.2, c0); ramp.add_point(0.8, c0); ramp.set_color(ramp.get_point_count() - 1, Color(c0, 0.0))
+	var gt := GradientTexture1D.new(); gt.gradient = ramp
+	pm.color_ramp = gt
+	gp.process_material = pm
+	if M["p"] == "ash" and ResourceLoader.exists("res://ambient/tex/ash.png"):
+		gp.texture = load("res://ambient/tex/ash.png")
+	else:
+		var g2 := Gradient.new(); g2.set_color(0, Color(1, 1, 1, 1)); g2.set_color(1, Color(1, 1, 1, 0))
+		var gt2 := GradientTexture2D.new(); gt2.gradient = g2; gt2.width = 8; gt2.height = 8
+		gt2.fill = GradientTexture2D.FILL_RADIAL; gt2.fill_from = Vector2(0.5, 0.5); gt2.fill_to = Vector2(1, 0.5)
+		gp.texture = gt2
+	gp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if M["add"]:
+		var cm := CanvasItemMaterial.new(); cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		gp.material = cm
+	back.add_child(gp)
+	ambient = A
+	add_child(A)
 
 # ------------------------------------------------------------------ chefe
 ## névoa à entrada da arena: só aparece depois de se morrer para este chefe (antes ninguém sabe que é arena),

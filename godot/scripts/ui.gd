@@ -161,6 +161,11 @@ func text(ci: CanvasItem, f: Font, s: String, at: Vector2, fs: float, col: Color
 		ci.draw_string(f, Vector2(x, at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, isz, col)
 		x += f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, isz).x + fs * ls
 
+## tamanho de letra que cabe na largura dada (nunca maior que fs; os textos longos encolhem em vez de sair da placa)
+func _fit(f: Font, s: String, fs: float, max_w: float, ls := 0.0) -> float:
+	var w := text_w(f, s, fs, ls)
+	return fs if w <= max_w or w <= 0.0 else maxf(fs * 0.6, fs * max_w / w)
+
 func text_w(f: Font, s: String, fs: float, ls := 0.0) -> float:
 	var isz := maxi(6, int(round(fs)))
 	if ls <= 0.0:
@@ -493,7 +498,9 @@ func _draw_list(p: Dictionary, vs: Vector2, u: float, a: float) -> void:
 			rule(c, cx, r.position.y + top_c + 38.0 * u, 110.0 * u, u, a)
 		else:
 			var tfs := 26.0 * u
-			while text_w(f_title, String(p["title"]), tfs, 0.1) > w - 330.0 * k and tfs > 14.0 * u:
+			# o título não pode passar por baixo do X nem sair da placa
+			var t_room := w - 2.0 * (128.0 * k + 34.0 * u + 14.0 * u)
+			while text_w(f_title, String(p["title"]), tfs, 0.1) > t_room and tfs > 12.0 * u:
 				tfs -= 1.0
 			text(c, f_title, String(p["title"]), Vector2(cx, r.position.y + 160.0 * k + tfs * 0.36), tfs, Color(TITLE, a), 1, 0.1)
 	# X para fechar
@@ -616,7 +623,16 @@ func _draw_row(it: Dictionary, foc: bool, r: Rect2, u: float, i: int, a: float) 
 	var fs := 19.0 * u
 	var tc := Color(Color("#fff3dc") if lit else INK, al)
 	if tp == "button":
-		text(c, f_label, String(it["label"]), Vector2(pr.position.x + pr.size.x / 2.0, cy + fs * 0.34), fs, tc, 1, 0.05)
+		var room_w := pr.size.x - 70.0 * u   # margem para as pontas da placa e as brasas
+		if it.has("sub"):
+			# duas linhas: nome em cima, informação (região...) por baixo, mais pequena
+			var f1 := _fit(f_label, String(it["label"]), 17.0 * u, room_w, 0.05)
+			var f2 := _fit(f_ital, String(it["sub"]), 14.0 * u, room_w, 0.0)
+			text(c, f_label, String(it["label"]), Vector2(pr.position.x + pr.size.x / 2.0, cy - 2.0 * u), f1, tc, 1, 0.05)
+			text(c, f_ital, String(it["sub"]), Vector2(pr.position.x + pr.size.x / 2.0, cy + 15.0 * u), f2, Color(Color("#e2d2bc") if lit else INK_DIM, al), 1)
+			return
+		var fb := _fit(f_label, String(it["label"]), fs, room_w, 0.05)
+		text(c, f_label, String(it["label"]), Vector2(pr.position.x + pr.size.x / 2.0, cy + fb * 0.34), fb, tc, 1, 0.05)
 		return
 	# linhas de definição: rótulo à esquerda, valor à direita, dentro da placa
 	var lx := pr.position.x + 34 * u
@@ -849,6 +865,7 @@ func _relabel(p: Dictionary, tabs: Array) -> void:
 
 ## M.pause
 func open_pause(world) -> void:
+	_hide_banner(world)
 	world.get_tree().paused = true
 	var p := {}
 	p = open({"title": Data.t("pause_title"), "width": 470.0, "row": 58.0, "items": [
@@ -862,6 +879,7 @@ func open_pause(world) -> void:
 
 # ================================================================== descanso no altar (M.rest do jogo web)
 func open_rest(world, altar_id: String, name_key: String) -> void:
+	_hide_banner(world)
 	world.get_tree().paused = true
 	var p := {}
 	var lit := []
@@ -875,12 +893,22 @@ func open_rest(world, altar_id: String, name_key: String) -> void:
 		{"label": Data.t("rest_leave"), "action": func(): close(p)},
 	], "on_close": func(): world.get_tree().paused = false})
 
+func _inv_tab_name(p: Dictionary) -> String:
+	return String(INV_TABS[int(p.get("tab", 0))])
+
+func _hide_banner(world) -> void:
+	if world != null and world.get("hud") != null:
+		world.hud.banner_t = 0.0
+		# com o jogo em pausa o HUD não se redesenha sozinho: sem isto o letreiro ficava congelado atrás do menu
+		if world.hud.get("c") != null: world.hud.c.queue_redraw()
+		else: world.hud.queue_redraw()
+
 func _open_travel(world, lit: Array) -> void:
 	var p := {}
 	var items := []
 	for a in lit:
 		var dest: Dictionary = a
-		items.append({"label": "%s  ·  %s" % [Data.t(String(dest["e"]["name"])), Data.t("reg_" + String(Data.rooms[dest["room"]]["region"]))],
+		items.append({"label": Data.t(String(dest["e"]["name"])), "sub": Data.t("reg_" + String(Data.rooms[dest["room"]]["region"])),
 			"action": func():
 				close_all(); world.get_tree().paused = false
 				world.load_room(String(dest["room"]), Vector2.INF)
@@ -894,6 +922,7 @@ const INV_TABS := ["weapons", "relics", "consumables", "key", "quest"]
 const INV_TAB_ICON := {"weapons": "w_desperto", "relics": "r_lantern", "consumables": "salt", "key": "letter_3", "quest": "lost_bell"}
 
 func open_inventory(world, tab := "weapons") -> void:
+	_hide_banner(world)
 	if world != null:
 		world.get_tree().paused = true
 	var p := {}
@@ -1057,7 +1086,7 @@ func _draw_inv(p: Dictionary, vs: Vector2, u: float, a: float) -> void:
 					c.draw_texture_rect(glow, cr.grow(cell * 0.2), false, Color(1, 0.6, 0.25, 0.16 * a))
 				var ic2 := Data.icon(String(e["id"]))
 				if ic2:
-					var m := cell * 0.17
+					var m := cell * 0.1   # ícones maiores dentro da casa
 					c.draw_texture_rect(ic2, cr.grow(-m), false, Color(1, 1, 1, a))
 				if int(e.get("count", 0)) > 1 or (e["id"] == "flask"):
 					text(c, f_title, str(int(e.get("count", 0))), Vector2(cr.end.x - 14 * s, cr.end.y - 12 * s), 17 * u, Color("#f6e6c6", a), 2, 0.0, 3)
@@ -1090,19 +1119,21 @@ func _draw_inv(p: Dictionary, vs: Vector2, u: float, a: float) -> void:
 		if sel.get("equipped", false):
 			text(c, f_label, Data.t("equipped"), Vector2(X.call(1560.0), y + 12 * u), 14 * u, Color(EMBER, a), 1, 0.12)
 			y += 20 * u
-		var bottom: float = Y.call(842.0)
+		# os anéis das relíquias só aparecem no separador das relíquias: nos outros a descrição usa esse espaço
+		var bottom: float = Y.call(842.0) if _inv_tab_name(p) == "relics" else Y.call(1010.0)
 		var desc := _inv_desc(sel)
-		var fs := 17.0 * u
-		while para_h(f_body, desc, dw, fs) > bottom - y - 26 * u and fs > 12.0 * u:
+		var fs := 18.0 * u
+		while para_h(f_body, desc, dw, fs) > bottom - y - 26 * u and fs > 14.0 * u:
 			fs -= 0.5 * u
 		para(c, f_body, desc, Vector2(dx0, y + 4 * u), dw, fs, Color(INK, a), HORIZONTAL_ALIGNMENT_CENTER)
 		if sel.has("act"):
 			text(c, f_ital, Data.t("inv_hint_unequip" if sel.get("equipped", false) else "inv_hint_use"), Vector2(X.call(1560.0), bottom), 15 * u, Color(INK_DIM, a), 1)
-	# ranhuras de relíquia: anéis com as relíquias postas
-	var n_rings := maxi(3, GameState.relic_slots)
+	# ranhuras de relíquia: anéis com as relíquias postas (só no separador das relíquias)
+	var n_rings := maxi(3, GameState.relic_slots) if _inv_tab_name(p) == "relics" else 0
 	var ring_w := 122.0 * s
 	var span := 470.0 * s
-	text(c, f_label, Data.t("inv_relic_slots", {"n": GameState.equipped.size(), "m": GameState.relic_slots}), Vector2(X.call(1560.0), Y.call(878.0)), 14 * u, Color(INK_DIM, a), 1, 0.06)
+	if n_rings > 0:
+		text(c, f_label, Data.t("inv_relic_slots", {"n": GameState.equipped.size(), "m": GameState.relic_slots}), Vector2(X.call(1560.0), Y.call(878.0)), 14 * u, Color(INK_DIM, a), 1, 0.06)
 	for i in n_rings:
 		var rcx: float = X.call(1560.0) + (i - (n_rings - 1) / 2.0) * (span / maxf(1, n_rings - 1) if n_rings > 1 else 0.0)
 		var rr := Rect2(rcx - ring_w / 2.0, Y.call(900.0), ring_w, ring_w * 200.0 / 180.0)
