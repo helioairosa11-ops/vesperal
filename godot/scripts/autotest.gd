@@ -246,6 +246,11 @@ func _ready() -> void:
 		steps += [[0.4, "room", BOSS_ROOMS["coveiro"]], [0.2, "bplace", ""], [0.3, "bwalk", ""], [0.9, "release", "left"], [0.0, "release", "right"]]
 		for i in 6: steps.append([0.35, "tap", "interact"])
 		steps += [[0.5, "near_boss", "60"], [0.6, "shot", "cov_a"], [0.3, "room", "r4_pond"], [0.05, "place", "8"], [1.0, "shot", "g_r4_pond"], [0.3, "quit", ""]]
+	elif seq == "biomes":
+		# um quadro por bioma, para comparar os blocos de cada região
+		for rm in ["r1_cemetery", "r1_sanct", "r2_watch", "r3_bellows", "r4_pond", "r5_sineiro", "r6_ozias", "r7_throne", "r1_crypt"]:
+			steps += [[0.3, "room", rm], [0.05, "place", "10"], [1.2, "shot", "bio_" + rm]]
+		steps.append([0.3, "quit", ""])
 	elif seq == "grasscheck":
 		for rm in ["r1_street", "r1_cemetery", "r2_watch", "r4_pond", "r3_bellows", "r5_sineiro"]:
 			steps += [[0.3, "room", rm], [0.05, "place", "8"], [1.0, "shot", "g_" + rm]]

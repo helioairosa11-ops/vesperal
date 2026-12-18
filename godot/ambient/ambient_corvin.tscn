@@ -6,8 +6,8 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
 shader = ExtResource("3")
-shader_parameter/tint = Color(1.0, 0.92, 0.9, 0.3)
-shader_parameter/lanes = 5.0
+shader_parameter/tint = Color(1.0, 0.92, 0.9, 0.10)
+shader_parameter/lanes = 3.0
 shader_parameter/speed = 1.2
 shader_parameter/curl = 0.14
 shader_parameter/width = 0.02
