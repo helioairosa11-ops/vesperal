@@ -106,3 +106,7 @@ Primeiro, mostrar ao dono as capturas do inventário e menus novos (`--seq=uisho
 4. Correr também `--seq=allrooms` e `--seq=traps` e confirmar que não há `SCRIPT ERROR`.
 
 Ficheiros a modificar: `scripts/autotest.gd`, `data/rooms.json` (e só em último caso `scripts/world.gd`).
+
+## Prompts de arte prontos
+- `docs/prompts_movesets_armas.md` — moves de cada arma.
+- `docs/prompts_chefes_efeitos_hud.md` — um prompt por ataque de cada chefe, efeitos (VFX) e novo HUD (medalhão do Lume + ícone da cinza).
